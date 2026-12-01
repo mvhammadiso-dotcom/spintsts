@@ -133,7 +133,8 @@ const FI = {
   p_play: '<path class="f" d="M9 6.6 18 12l-9 5.4z"/>'
 };
 const HEM = { heart: '❤️', heart3: '❤️', broken: '💔' };   // yurak ikonlari — iOS emoji
-const I = (n, c = 'i') => HEM[n] ? emoImg(HEM[n], 'hem ' + c) : FI[n] ? `<svg class="si fi ${c}" viewBox="0 0 24 24">${FI[n]}</svg>` : LN[n] ? `<svg class="si ${c}" viewBox="0 0 24 24"><path d="${LN[n]}"/></svg>` : `<svg class="${c}" viewBox="0 0 24 24"><path d="${P[n] || ''}"/></svg>`;
+const IMGI = { boot: '<img class="CLS imi" src="img/ui/i_kick.webp" alt="" draggable="false">', save: '<span class="CLS imk" style="-webkit-mask-image:url(img/ui/i_save.webp);mask-image:url(img/ui/i_save.webp)"></span>' };   // tepish / saqlash ikonlari
+const I = (n, c = 'i') => IMGI[n] ? IMGI[n].replace('CLS', c) : HEM[n] ? emoImg(HEM[n], 'hem ' + c) : FI[n] ? `<svg class="si fi ${c}" viewBox="0 0 24 24">${FI[n]}</svg>` : LN[n] ? `<svg class="si ${c}" viewBox="0 0 24 24"><path d="${LN[n]}"/></svg>` : `<svg class="${c}" viewBox="0 0 24 24"><path d="${P[n] || ''}"/></svg>`;
 const B3 = (icon, col = '', attrs = '') => `<button class="b3 ${col}" ${attrs}>${I(icon, '')}</button>`;
 const gIc = g => g === 'f' ? `<span class="gi2 f">${I('female')}</span>` : g === 'm' ? `<span class="gi2 m">${I('male')}</span>` : '';
 
@@ -159,7 +160,7 @@ function heartify(r) {
   if (!r) return; if (r.nodeType === 3) return hConv(r); if (r.nodeType !== 1 || HSKIP.test(r.nodeName) || r.closest('svg,.noemo')) return;
   if (!HRX.test(r.textContent)) return; const w = document.createTreeWalker(r, NodeFilter.SHOW_TEXT), l = []; while (w.nextNode()) if (HRX.test(w.currentNode.data)) l.push(w.currentNode); l.forEach(hConv);
 }
-function emoErr(el) { if (!el.dataset.f) { el.dataset.f = 1; el.src = el.src.replace('https://cdn.jsdelivr.net/npm/', 'https://unpkg.com/'); } else { const t = document.createElement('span'); t.className = 'noemo'; t.textContent = el.alt; el.replaceWith(t); } }
+function emoErr(el) { if (!el.dataset.f) { el.dataset.f = 1; el.src = el.src.replace('https://cdn.jsdelivr.net/npm/', 'https://unpkg.com/'); } else { const t = document.createElement('span'); t.className = 'noemo ' + el.className; t.textContent = el.alt; el.replaceWith(t); } }   // sinfi saqlanadi — ikon qayta qo'shilib ketmasin
 const emoHtml = s => String(s).replace(EMO_RX, m => emoImg(m));
 const hasEmo = s => { EMO_RX.lastIndex = 0; const r = EMO_RX.test(s); EMO_RX.lastIndex = 0; return r; };
 
@@ -194,7 +195,7 @@ let tab = 'gift', giftTo = null;
 const staff = () => !!me && me.role !== 'player';
 const canEmo = () => !!me && (staff() || me.vip);
 $('snd').innerHTML = I('send', ''); $('eb').innerHTML = I('smile', ''); $('sx').innerHTML = I('close', ''); $('newm').innerHTML = I('check') + ' Yangi xabarlar';
-$('sv').innerHTML = I('shield', '') + '<span id="svp"></span>';
+$('sv').innerHTML = I('save', '') + '<span id="svp"></span>';
 const ICDEF = { hrt: 'e:❤️', b1: 'h_crown', b2: 'h_wheel', b3: 'h_trophy', b4: 'h_menu', b5: 'h_gear', rf: 'h_refresh', gf: 'gift', eb: 'smile', snd: 'send', fv: 'clap', fm: 'musp',
   m_msg: 'u:img/ui/i_msg.webp', m_tab: 'table', m_inv: 'invite', m_bon: 'calendar', m_shop: 'bag', m_btl: 'bottle', m_ach: 'trophy', m_rul: 'help', m_lock: 'lock', m_unl: 'unlock', m_bg: 'palette', m_pan: 'shield',
   s_snd: 'vol', s_mus: 'music', s_prof: 'user', s_shop: 'bag', s_day: 'calendar', s_hrt: 'heart', s_inv: 'invite',
@@ -265,8 +266,8 @@ function welcome(n) {
   <p class="mt" style="margin:8px 0 2px;font-size:18px;color:var(--ink)">Xush kelibsiz!</p><p style="margin:0 0 10px;font-size:13px;font-weight:700;color:var(--t2)">Yangi o'yinchi sovg'asi</p>
   <div style="font-size:36px;font-weight:700;color:var(--acc);margin-bottom:12px">+${n} ❤</div>
   <button class="ob pill3 gr" onclick="closeM()">O'ynashni boshlash</button></div>`);
-  hap('success', 1); sfx('magic'); const [x, y] = ctr($('mb')); emit('heart', x, y, 16, { up: 3, v0: 1, v1: 4.5, life: 100 }); emit('confetti', x, y, 12, { up: 4, v0: 2, v1: 6, z0: .12, z1: .24 });
-  setTimeout(() => { if (me) { $('sc').textContent = fmtK(me.hearts); const [a, b] = ctr($('hrt')); emit('heart', a, b + 18, 10, { up: 2, v0: 1, v1: 3.5, life: 90 }); } }, 400);
+  hap('success', 1); sfx('magic'); const [x, y] = ctr($('mb')); emit('confetti', x, y, 12, { up: 4, v0: 2, v1: 6, z0: .12, z1: .24 });
+  setTimeout(() => { if (me) { $('sc').textContent = fmtK(me.hearts); const [a, b] = ctr($('hrt')); } }, 400);
 }
 
 // ---------- WebSocket ----------
@@ -333,7 +334,7 @@ const status = (t, pulse) => { const s = $('st'); if (s.textContent !== t) { s.t
 function hint(uid) {
   const h = $('hint'), i = room ? room.seats.findIndex(p => p && p.id === uid) : -1;
   if (i < 0 || uid === me.id) { h.style.display = 'none'; return; }
-  const [sx, sy] = SP[i], hx = sx + (50 - sx) * .45, hy = sy + (54.5 - sy) * .45, W = $('tbl').clientWidth, H = $('tbl').clientHeight;
+  const [sx, sy] = SP[i], hx = sx + (50 - sx) * .62, hy = sy + (54.5 - sy) * .62,   /* katta o'rindiqlar: ko'rsatkich markazga yaqinroq */ W = $('tbl').clientWidth, H = $('tbl').clientHeight;
   const a = Math.atan2((sy - hy) * H, (sx - hx) * W) * 180 / Math.PI;
   h.style.left = hx + '%'; h.style.top = hy + '%'; h.style.setProperty('--a', a + 'deg');
   h.innerHTML = 'Butilkani<br>aylantiradi<i>➜</i>'; h.style.display = 'block';
@@ -390,13 +391,13 @@ function on(m) {
   switch (m.t) {
     case 'hello': me = m.me; me.blk = m.blk || []; imgMapsSet(m); if (typeof dmBadge === 'function') { dmUnread = m.dmu || 0; dmBadge(); } gifts = m.gifts; gestures = m.gestures || []; levels = m.levels; $('sc').textContent = fmtK(me.hearts); $('rk').textContent = '★' + fmtK(me.stars); buildTray(); applyIcons(m.icons); if (!dailyCheck.done) { dailyCheck.done = 1; setTimeout(dailyCheck, 1800); }
       api('mlist', { tab: 'fav' }).then(r => { if (r.ok) mfav = r.fav; }); api('wheel').then(r => { if (r.ok) $('wdot').classList.toggle('on', !!r.free); }); break;
-    case 'costs': cost = { k: m.k, s: m.s, min: m.min }; kickTick(); break;
+    case 'costs': { const n = Date.now(); cost = { k: m.k, s: m.s, min: m.min, kAt: n + (m.kf || 0), sAt: n + (m.sf || 0) }; kickTick(); break; }
     case 'profile': ws.final = 1; onboard(); break;
     case 'subreq': ws.final = 1; subGate(m); break;
     case 'subask': subAsk(m); break;
     case 'subok': toast(`📢 ${m.ch} kanaliga obuna uchun +${m.got} ❤!`); sfx('coin'); break;
     case 'dm': case 'dmEdit': case 'dmReact': case 'dmRead': if (typeof dmOn === 'function') dmOn(m); break;
-    case 'hearts': setHearts(m.v); if (m.d) toast(m.d > 0 ? `❤ +${m.d} yurak!` : `💔 ${m.d} yurak`); if (m.d > 0) { const [x, y] = ctr($('hrt')); emit('heart', x, y + 18, 10, { up: 2, v0: 1, v1: 3.5, life: 90 }); } break;
+    case 'hearts': setHearts(m.v); if (m.d) toast(m.d > 0 ? `❤ +${m.d} yurak!` : `💔 ${m.d} yurak`); if (m.d > 0) { const [x, y] = ctr($('hrt')); } break;
     case 'gift': onGift(m); break;
     case 'gesture': onGesture(m); break;
     case 'media': playMedia(m); break;
@@ -435,14 +436,11 @@ function on(m) {
       hap(m.kiss ? 'success' : 'warning', 1); clearInterval(ptimer); $('act').style.display = 'none'; $('pn').textContent = '';
       if (m.ka) room.lips[m.to] = 1; if (m.kb) room.lips[m.from] = 1;
       if (m.kiss) {
-        $('a1').classList.add('on'); $('a2').classList.add('on');
-        const rr = document.createElement('div'); rr.className = 'rays'; $('tbl').prepend(rr); setTimeout(() => rr.remove(), 2400);
-        for (const id of ['pa', 'pb']) { const [x, y] = ctr($(id)); emit('heart', x, y, 7, { up: 2.5, v0: 1, v1: 3.5, life: 90, z0: .2, z1: .35 }); emit('confetti', x, y, 4, { up: 2, v0: 2, v1: 4.5, z0: .12, z1: .22 }); }
-        const [cx, cy] = ctr($('pair')); emit('big_confetti', cx, cy, 4, { up: 4, v0: 2, v1: 5, life: 100, z0: .1, z1: .16 });
+        $('a1').classList.add('on'); $('a2').classList.add('on');   // aylanuvchi nurlar va zarrachalar yo'q
       }
       const nA = (pl(m.from) || { name: '' }).name, nB = (pl(m.to) || { name: '' }).name;
       status(m.kiss ? "💋 O'pishdi!" : m.ka ? `💋 ${nA} o'pdi` : m.kb ? `💋 ${nB} o'pdi` : Object.values(m.ch || {}).includes('slap') ? '🖐 Shapaloq!' : "O'pishmadi");
-      if (m.kiss) sfx('kiss'); else if (!m.ka && !m.kb) sfx('thud');
+      if (!m.ka && !m.kb) sfx('thud');   // o'pish ovozi — o'pich yetib borganda (bir marta)
       for (const k in m.scores) {
         const p = pl(k), kc = m.kisses ? m.kisses[k] : undefined; if (p) { p.score = m.scores[k]; if (kc !== undefined) { p.kisses = kc; p.stars = Math.floor(kc / 2); } }
         if (k === me.id) { me.score = m.scores[k]; const got = kc !== undefined && kc > (me.kisses || 0); if (kc !== undefined) { me.kisses = kc; me.stars = Math.floor(kc / 2); $('rk').textContent = '★' + fmtK(me.stars); } if (got) buildTray(); setHearts(m.hearts[k], m.kiss ? '+1' : ''); }
@@ -467,8 +465,7 @@ function on(m) {
   }
 }
 function setHearts(v, pop) {
-  me.hearts = v; $('sc').textContent = fmtK(v); const h = $('hrt'); h.classList.remove('bump'); void h.offsetWidth; h.classList.add('bump');
-  if (pop) { const d = document.createElement('div'); d.className = 'hf'; d.textContent = pop + ' ❤'; const r = h.getBoundingClientRect(); d.style.left = r.left + 20 + 'px'; d.style.top = r.bottom + 'px'; document.body.appendChild(d); setTimeout(() => d.remove(), 1000); }
+  me.hearts = v; $('sc').textContent = fmtK(v);   // yurak qo'shilish animatsiyasi yo'q
   if ($('stk').classList.contains('on')) buildTray();
 }
 
@@ -483,21 +480,23 @@ function kickTick() {
     o.querySelector('.fg').style.strokeDashoffset = C * (1 - left / W); o.querySelector('.bt').innerHTML = Math.ceil(left / 1000) || I('boot');
   }
   const savable = ids.filter(u => kicks[u].by !== me.id && kicks[u].end > now);
-  const sv = $('sv'); sv.classList.toggle('on', savable.length > 0); $('svp').textContent = cost.s ? '❤' + cost.s : 'Bepul';
+  const sv = $('sv'); sv.classList.toggle('on', savable.length > 0); $('svp').textContent = cS() ? '❤' + cS() : 'Bepul';
   clearInterval(ktimer); if (ids.length) ktimer = setInterval(kickTick, 250);
 }
 $('sv').onclick = () => { const now = Date.now(), ids = Object.keys(kicks).filter(u => kicks[u].by !== me.id && kicks[u].end > now).sort((a, b) => kicks[a].end - kicks[b].end); if (!ids.length) return;
-  if (!staff() && cost.s && (me.hearts || 0) < cost.s) return shop('Saqlash uchun yurak yetarli emas'); S({ t: 'save', to: ids[0] }); hap('medium'); };
+  if (cS() && (me.hearts || 0) < cS()) return shop('Saqlash uchun yurak yetarli emas'); S({ t: 'save', to: ids[0] }); hap('medium'); };
+const cK = () => staff() || Date.now() >= (cost.kAt || 0) ? 0 : cost.k, cS = () => staff() || Date.now() >= (cost.sAt || 0) ? 0 : cost.s;   // bepul vaqt kelgan bo'lsa — 0
+const mmss = ms => { const t = Math.ceil(ms / 1000); return Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0'); };
 function kickDlg(id) {
   const p = pl(id); if (!p) return toast("O'yinchi stolda emas");
   modal(`<p class="mt">Haydash va saqlash</p><div class="kd"><div class="av">${av(p)}<span class="b3 rd">${I('boot', '')}</span></div>
     <p><b>${esc(p.name)}</b> ni haydaysizmi? U <b>30</b> soniyadan keyin stoldan chiqadi va <b>${cost.min}</b> daqiqa ${room.id}-stolga qayta kira olmaydi.</p></div>
     <p class="warn">DIQQAT! Kimdir saqlab qolsa, haydash ishlamaydi.</p>
-    <div class="prc">${I('boot')} Narx: ${cost.k && !staff() ? `<span class="h">❤</span> ${cost.k}` : 'Bepul'}</div>
-    <p style="text-align:center;font-size:11px;color:var(--t2);font-weight:600;margin:-6px 0 10px">Kuniga birinchi haydash bepul, keyin 5, 10, 20 ...</p>
+    <div class="prc">${I('boot')} Narx: ${cK() ? `<span class="h">❤</span> ${cK()}` : 'Bepul'}</div>
+    <p style="text-align:center;font-size:11px;color:var(--t2);font-weight:600;margin:-6px 0 10px">15 daqiqada bir marta bepul${cK() ? ` (yana ${mmss(cost.kAt - Date.now())} dan keyin)` : ''}. Oraliqda — yurak evaziga, vaqt cheklovisiz: 5, 10, 20, 40 ...</p>
     <div class="two"><button class="pill3 ol" onclick="closeM()">Bekor qilish</button><button class="pill3 rd" onclick="doKick('${esc(id)}')">Haydash</button></div>`);
 }
-function doKick(id) { if (!staff() && cost.k && (me.hearts || 0) < cost.k) return shop('Haydash uchun yurak yetarli emas'); S({ t: 'kick', to: id }); closeM(); hap('heavy'); }
+function doKick(id) { if (cK() && (me.hearts || 0) < cK()) return shop('Haydash uchun yurak yetarli emas'); S({ t: 'kick', to: id }); closeM(); hap('heavy'); }
 
 // ---------- sovg'a / imo-ishora tokchasi ----------
 const GRP = { '@m': ['male', 'bl', 'Barcha yigitlar'], '@f': ['female', 'pk', 'Barcha qizlar'], '@all': ['all', 'pu', 'Hammaga'] };
@@ -591,7 +590,7 @@ const SFX = {
   splat: () => { noise(.3, .45, 'lowpass', 1400, 200, .8); tone(170, 45, .28, 'sine', .4); noise(.18, .15, 'highpass', 3000, 1500, .7, .05); },
   magic: () => { [523, 659, 784, 1046, 1318].forEach((f, i) => tone(f, f * 1.02, .5, 'triangle', .07, i * .08)); noise(.8, .03, 'highpass', 4000, 8000, .5, .1); },
   spin: ms => { const n = Math.floor(ms / 1000 * 9); for (let i = 0; i < n; i++) { const t = (i / n) ** 1.7 * ms / 1000; tone(1200, 900, .03, 'square', .025, t); } },
-  kiss: () => { if (SFXF.kiss) return playF(SFXF.kiss, .9);   // o'pish ovozi: public/sfx/kiss.mp3
+  kiss: () => { const t = Date.now(); if (t - (SFX.kT || 0) < 900) return; SFX.kT = t; if (SFXF.kiss) return playF(SFXF.kiss, .9);   // bir vaqtda ikki o'pich — bitta ovoz   // o'pish ovozi: public/sfx/kiss.mp3
     tone(170, 140, .09, 'sine', .05); noise(.035, .45, 'bandpass', 2600, 1700, 3, .07); tone(1900, 520, .05, 'sine', .22, .07); noise(.06, .12, 'highpass', 5000, 3000, .8, .09); noise(.12, .05, 'bandpass', 900, 600, 2, .1); },
   slap: () => { noise(.07, .7, 'highpass', 2600, 1800, .7); noise(.12, .35, 'bandpass', 1400, 600, 1); tone(220, 70, .14, 'sine', .35); },
   thud: () => { tone(120, 50, .25, 'sine', .35); noise(.12, .12, 'lowpass', 600, 200); },
@@ -702,7 +701,7 @@ function onGift(m) {
   if (m.kc !== undefined) { if (B) { B.kisses = m.kc; B.stars = Math.floor(m.kc / 2); } if (m.to === me.id) { me.kisses = m.kc; me.stars = Math.floor(m.kc / 2); $('rk').textContent = '★' + fmtK(me.stars); } setTimeout(() => { const se2 = seatEl(m.to); if (se2) { let kb = se2.querySelector('.kb'); if (!kb) { kb = document.createElement('div'); kb.className = 'kb'; se2.appendChild(kb); } kb.textContent = fmtK(m.kc); kb.style.animation = 'bump .5s'; } }, 1500); }
   const batch = m.grp && lastGrp.from === m.from && lastGrp.e === m.e && Date.now() - lastGrp.t < 800;
   if (m.grp) lastGrp = { from: m.from, e: m.e, t: Date.now() };
-  const GS = giftSnd(m.e) || (m.fx === 'kiss' ? SFXF.kiss : ''); if (GS && !batch) playF(GS);   // sovg'aning o'z ovozi (o'pich — yo'lda ketayotganda)
+  const GS = giftSnd(m.e); if (GS && !batch) playF(GS);   // yo'lda — sovg'aning o'z ovozi
   const key = m.from + '|' + (m.grp || m.to) + '|' + m.e, lastL = $('chat').lastElementChild;
   if (!batch && lastL && lastL.dataset.k === key && Date.now() - (+lastL.dataset.t) < 5000 && !m.magic) {   // bir xil sovg'alar bitta qatorda: ×N
     const n = (+lastL.dataset.n || 1) + 1; lastL.dataset.n = n; lastL.dataset.t = Date.now(); let ce = lastL.querySelector('.cnt');
@@ -739,8 +738,8 @@ function onGift(m) {
       (d.mk = d.mk || []).push(m.mk); if (d.mk.length > 6) d.mk.shift(); f.remove();
       if (s2) { const ph = s2.querySelector('.ph'); const all = ph.querySelectorAll('.mk'); if (all.length >= 6) all[0].remove(); ph.insertAdjacentHTML('beforeend', markHtml(m.mk, 1));  }
       if (stick) { sfx('stick'); if (m.to === me.id) hap('medium'); }
-      else if (m.fx === 'kiss') { if (!SFXF.kiss) sfx('kiss');
-        if (s2) { s2.querySelectorAll('.gst.kissfx').forEach(x => x.remove()); const g = document.createElement('div'); g.className = 'gst kissfx'; g.innerHTML = iosEmo('💋'); s2.appendChild(g); tgMount(g);   // 💋 Telegram animatsiyasi
+      else if (m.fx === 'kiss') { sfx('kiss');   // yetib borganda — bitta o'pish ovozi
+        if (s2) { s2.querySelectorAll('.gst.kissfx').forEach(x => x.remove()); const g = document.createElement('div'); g.className = 'gst kissfx'; g.innerHTML = iosEmo('💋', 1); s2.appendChild(g); tgMount(g);   // 💋 Telegram animatsiyasi
           setTimeout(() => g.classList.add('out'), 2600); setTimeout(() => g.remove(), 3100); } }
       else { sfx('splat'); if (m.to === me.id) hap('heavy'); }
       return;
@@ -844,14 +843,14 @@ function flyFx(src, dst, img, kind) {
   if (!src || !dst) return; const [x1, y1] = ctr(src), [x2, y2] = ctr(dst), f = document.createElement('div'); f.className = 'gfl ' + kind;
   f.innerHTML = img ? `<img src="${img}" alt="" style="width:46px;height:46px">` : `<span style="font-size:46px;line-height:1">${emoImg('🖐', '')}</span>`;
   f.style.left = x1 - 23 + 'px'; f.style.top = y1 - 23 + 'px'; document.body.appendChild(f);
-  const dx = x2 - x1, dy = y2 - y1, slap = kind === 'slap'; if (!slap && SFXF.kiss) sfx('kiss');   // o'pish ovozi yo'lda
+  const dx = x2 - x1, dy = y2 - y1, slap = kind === 'slap';
   const kf = slap ? [{ transform: 'translate(0,0) scale(.6) rotate(-60deg)', opacity: 0 }, { transform: `translate(${dx * .3}px,${dy * .3 - 40}px) scale(1.5) rotate(-90deg)`, opacity: 1, offset: .35 }, { transform: `translate(${dx}px,${dy}px) scale(1.25) rotate(25deg)`, opacity: 1 }]
-    : [{ transform: 'translate(0,0) scale(.5)', opacity: 0 }, { transform: `translate(${dx * .5}px,${dy * .5 - 50}px) scale(1.4) rotateY(180deg)`, opacity: 1, offset: .5 }, { transform: `translate(${dx}px,${dy}px) scale(1) rotateY(360deg)`, opacity: 1 }];
+    : [{ transform: 'translate(0,0) scale(.6)', opacity: 0 }, { transform: `translate(${dx * .08}px,${dy * .08}px) scale(1)`, opacity: 1, offset: .08 }, { transform: `translate(${dx}px,${dy}px) scale(1)`, opacity: 1 }];   // to'g'ri chiziqda, aylanmasdan
   const T = slap ? 520 : 900; try { f.animate(kf, { duration: T, easing: slap ? 'cubic-bezier(.5,0,.9,.6)' : 'ease-in-out', fill: 'forwards' }); } catch {}
   setTimeout(() => {
     f.remove();
     if (slap) { sfx('slap'); dst.classList.remove('slapped'); void dst.offsetWidth; dst.classList.add('slapped'); emit('star', x2, y2, 8, { v0: 1.5, v1: 4, g: 0, life: 40, z0: .2, z1: .35 }); }
-    else { if (!SFXF.kiss) sfx('kiss'); dst.insertAdjacentHTML('beforeend', kissImg('lip')); emit('heart', x2, y2, 6, { up: 2, v0: .8, v1: 2.5, life: 70, z0: .18, z1: .3 }); }
+    else { sfx('kiss'); dst.insertAdjacentHTML('beforeend', kissImg('lip')); }   // yetib borganda bitta o'pish ovozi
   }, T - 20);
 }
 // ---------- iOS emoji — avatar ustida jonli harakat (aylanmaydi): har emojiga o'z harakati va zarrachalari ----------
@@ -868,11 +867,11 @@ const EA = {
   '🤭': ['giggle'], '😉': ['wink', '✨', 1, 'pop'], '😊': ['bob', '💛', 2, 'rise'], '😏': ['smirk'], '🫣': ['peek'], '🫡': ['salute'], '🤠': ['tip'], '😜': ['crazy']
 };
 const rr = (a, b) => a + Math.random() * (b - a);
-function iosEmo(e) {
+function iosEmo(e, noPt) {
   { const k = emoFile(e).toLowerCase(), v = EMOA[k] || EMOA[k.replace(/-fe0f/g, '')];   // haqiqiy animatsiya fayli bo'lsa — o'sha (video)
     if (v) return /\.(webm|mp4)$/i.test(v) ? `<div class="iew"><video class="ie vid" src="${v}" autoplay muted playsinline loop></video></div>` : `<div class="iew"><img class="ie" src="${v}" alt=""></div>`; }
   const tg = TGA.has(cpKey(e)) ? ` data-tg="${cpKey(e)}"` : '';   // Telegram animatsiyasi bo'lsa — yuklanguncha iOS harakati ko'rinadi
-  const d = EA[e] || EA[String(e).replace(/️/g, '')] || ['bob'], [an, pe, n = 0, kind = 'rise'] = d, src = pe ? EMO_CDN + emoFile(pe) + '.png' : '';
+  const d = EA[e] || EA[String(e).replace(/️/g, '')] || ['bob'], [an, pe, n0 = 0, kind = 'rise'] = d, n = noPt ? 0 : n0, src = pe ? EMO_CDN + emoFile(pe) + '.png' : '';
   let pts = '';
   for (let i = 0; i < n; i++) {
     let x, y, dx = 0, dl = .55 + i * .42, du = 1.5, sz = 24, k = kind;
@@ -900,10 +899,11 @@ function onGesture(m) {
 }
 // 🧽 yuvish: pomidor, tuxum, o'pish izlari pufakchalar bilan o'chadi (pul qoladi)
 function washFace(uid, els) {
-  const d = room && room.deco && room.deco[uid]; if (d && d.mk) { d.mk = d.mk.filter(x => x.k === 'stick'); if (!d.mk.length) delete d.mk; }
+  const d = room && room.deco && room.deco[uid], hop = o => !!o && (o.w || /(^|_)hop(_|\.|~|\?|$)/.test(String(o.e || ''))); let frog = 0;
+  if (d) { delete d.mk; if (hop(d.oth)) { delete d.oth; frog = 1; } }   // hammasi: pomidor, tuxum, o'pich, pul va qurbaqa
   if (room && room.lips) delete room.lips[uid];
   for (const el of els) { if (!el) continue;
-    el.querySelectorAll('.mk.kis,.mk.spl,.lip').forEach((x, i) => { x.style.animationDelay = i * .08 + 's'; x.classList.add('wash'); setTimeout(() => x.remove(), 1100 + i * 80); });
+    el.querySelectorAll('.mk,.lip' + (frog ? ',.dc.oth' : '')).forEach((x, i) => { x.style.animationDelay = i * .08 + 's'; x.classList.add('wash'); setTimeout(() => x.remove(), 1100 + i * 80); });
     const ph = el.querySelector('.ph') || el, b = document.createElement('div'); b.className = 'bubs';
     b.innerHTML = Array.from({ length: 7 }, (_, i) => `<i style="left:${10 + Math.random() * 80}%;--d:${(i * .12).toFixed(2)}s;--z:${(.6 + Math.random() * .7).toFixed(2)}">${emoImg('🫧', '')}</i>`).join('');
     ph.appendChild(b); setTimeout(() => b.remove(), 2200); }
@@ -1125,7 +1125,7 @@ async function spinW() {
   wInfo = r.info; if ($('wcn')) $('wcn').textContent = wChances(r.info);
   setTimeout(() => {
     wbusy = false; hap('success', 1); const [x, y] = ctr($('whl'));
-    if (r.ty === 'h') { setHearts(r.hearts, '+' + r.win); sfx(r.jack ? 'magic' : 'coin'); emit('heart', x, y, r.jack ? 30 : 12, { up: 2, v0: 1, v1: 4, life: 90 }); }
+    if (r.ty === 'h') { setHearts(r.hearts, '+' + r.win); sfx(r.jack ? 'magic' : 'coin'); }
     else if (r.ty === 'c') { me.coins = r.coins; sfx('coin'); emit('star', x, y, 10, { v0: 1, v1: 3, g: 0, life: 60 }); }
     else { sfx('sparkle'); emit('star', x, y, 10, { v0: 1, v1: 3, g: 0, life: 60 }); }
     emit('confetti', x, y, r.jack ? 24 : 8, { up: 3, v0: 2, v1: 5, z0: .12, z1: .22 });
@@ -1229,8 +1229,8 @@ async function profile(p) {
   <div class="am">${A ? `${av(A.p)}<div style="flex:1;min-width:0"><div style="color:var(--q);font-size:11px;font-weight:700">💘 MAFTUN</div><div style="font-size:15px;font-weight:700;line-height:1.15;word-break:break-word">${esc(A.p.name)}</div><div style="font-weight:700;color:var(--acc)">❤ ${A.amt}${rk(A.rank)}</div></div>` : `<div style="flex:1;text-align:center;color:var(--t3);font-weight:600;font-size:12.5px;padding:6px 0">💘 Hali maftun yo'q</div>`}</div>
   ${own ? (A ? `<button class="ob pill3 gr" onclick="openDM('${esc(A.p.id)}')">💬 Uchrashishni boshlash</button>` : '') : myAdm ? `<div class="ob amok">💘 Siz uning maftunisiz — boshqa birov olmaguncha qayta olib bo'lmaydi</div>` : `<button class="ob pill3 pk" onclick="admireDlg('${esc(p.id)}',${d.min})">💘 Maftun bo'lish (❤ ${d.min}+)</button>`}
   <div class="rb">
-  ${canKick ? B3('boot', 'rd', `title="Haydash" onclick="kickDlg('${esc(p.id)}')"`) : ''}
-  ${!own ? B3('mail', 'bl', `title="Xabar" onclick="openDM('${esc(p.id)}')"`) : ''}
+  ${canKick ? B3('boot', 'pic', `title="Tepish" onclick="kickDlg('${esc(p.id)}')"`) : ''}
+  ${!own ? B3('mail', d.mu ? 'bl' : 'gy', d.mu ? `title="Xabar" onclick="openDM('${esc(p.id)}')"` : `title="Xabar" onclick="toast('💘 Shaxsiy xabar — ikkalangiz bir-biringizga maftun bo\\'lgandan keyin. Hozircha umumiy chatda gaplashing')"`) : ''}
   ${!own && here ? B3('gift', 'or', `title="Sovg'a" onclick="giftTo=pl('${esc(p.id)}');closeM();openTray('gift')"`) : ''}
   ${own ? B3('smile', 'yl', `title="Imo-ishora" onclick="closeM();openTray('gest')"`) : myAdm ? '' : B3('heart3', 'pk', `title="Maftun" onclick="admireDlg('${esc(p.id)}',${d.min})"`)}
   ${!own && over && pe.includes('ban') ? B3('ban', 'rd', `title="Ban" onclick="qa('ban','${esc(p.id)}')"`) + B3('clock', 'yl', `title="1 soat blok" onclick="qa('temp','${esc(p.id)}')"`) : ''}
@@ -1319,7 +1319,7 @@ function dailyRender(r, got) {
     return `<div class="dd${done ? ' done' : ''}${cur ? ' cur' : ''}${cur && r.can ? ' go' : ''}"><small>${n}-kun</small><div class="dh">${I('heart')}</div><b>${fmtK(v)}</b>${done ? `<i>${I('check', '')}</i>` : ''}</div>`; }).join('')}</div>
   ${r.can ? `<button class="ob pill3 pk" onclick="dailyClaim()">Olish · ❤ ${fmtK(r.cfg[r.day - 1])}</button>` : `<div class="dnext">${got ? `<b>+${fmtK(got)} ❤ olindi!</b><br>` : 'Bugungi bonus olingan. '}Keyingisi ${hh} soat ${mm} daqiqadan keyin</div>`}<div id="out"></div>`);
 }
-async function dailyClaim() { const r = await api('daily', { claim: 1 }); if (!r.ok) return toast(r.msg || 'Xato'); setHearts(r.hearts); sfx('magic'); hap('success', 1); dailyRender(r, r.got); const [x, y] = ctr($('mb')); emit('heart', x, y, 16, { up: 3, v0: 1, v1: 4.5, life: 100 }); }
+async function dailyClaim() { const r = await api('daily', { claim: 1 }); if (!r.ok) return toast(r.msg || 'Xato'); setHearts(r.hearts); sfx('magic'); hap('success', 1); dailyRender(r, r.got); const [x, y] = ctr($('mb')); }
 
 // ---------- tugma ikonlari (creator) ----------
 const ICK = [["Tepadagi tugmalar", [['hrt', 'Yurak balansi'], ['b1', 'Pass'], ['b2', "G'ildirak"], ['b3', 'Reyting'], ['b4', 'Menyu'], ['b5', 'Sozlama'], ['rf', 'Almashtirish']]],

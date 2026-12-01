@@ -27,6 +27,7 @@ function send(from, to, p) {
   if (!to || to === from || !find(to)) return { ok: false, msg: 'Foydalanuvchi topilmadi' };
   if (hasBlocked(from, to)) return { ok: false, msg: 'Siz bu foydalanuvchini bloklagansiz' };
   if (hasBlocked(to, from)) return { ok: false, msg: "Bu foydalanuvchiga xabar yuborib bo'lmaydi" };
+  if (!core.mutual(from, to)) return { ok: false, mutual: 0, msg: "💘 Shaxsiy xabar — faqat ikkalangiz bir-biringizga maftun bo'lgandan keyin. Hozircha umumiy chatda gaplashing" };
   let t = String(p.text || '').slice(0, 1000).trim();
   if (t && !core.canEmoji(from)) t = t.replace(EMO_RE, '').trim();   // emoji — VIP / Premium pass / admin
   const img = MEDIA_RE.test(p.img || '') && /\.(jpg|png|webp)$/.test(p.img) ? p.img : '';

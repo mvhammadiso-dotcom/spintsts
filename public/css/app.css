@@ -1338,3 +1338,27 @@ img.hsv{width:36px;height:36px;margin:0;vertical-align:middle;filter:drop-shadow
 #tw[data-th=xmas1] #rose{filter:brightness(.78) saturate(.8)}
 #tw[data-th=xmas2] #rose{filter:brightness(.62) saturate(.95) sepia(.15)}
 #tw[data-th=grass] #st,#tw[data-th=grass] .nm{text-shadow:0 1px 2px #000,0 0 6px #000c}
+
+/* ===== tepish / saqlash ikonlari ===== */
+img.imi{width:1.25em;height:1.25em;object-fit:contain;display:inline-block;vertical-align:middle}
+.b3 img.imi{width:74%!important;height:74%!important}
+.imk{display:inline-block;width:1.2em;height:1.2em;background:currentColor;-webkit-mask-size:contain;mask-size:contain;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;-webkit-mask-position:center;mask-position:center;vertical-align:middle;flex:none}
+.b3 .imk{width:58%;height:58%;color:var(--ic,currentColor)}#sv .imk{width:20px;height:20px;background:var(--bl2,#2f8ff0)}
+.b3.pic{background:var(--bg2)!important;box-shadow:0 1px 3px #0002!important;border:1px solid var(--line)!important}
+.kk .bt img.imi{width:62%;height:62%}
+
+/* mashina avatar oldida qimirlamaydi (faqat kirish) */
+.dc.oth.car{animation:dcin .45s cubic-bezier(.2,.8,.2,1)!important}
+
+/* sovg'a / emoji paneli ochiqligida burchakdagi kichik pleyer xalaqit bermaydi */
+#cp.tray #mf.mini,#cp.emo #mf.mini{opacity:0!important;pointer-events:none!important;transition:opacity .2s}
+
+/* o'pishlar soni: 💋 kichikroq va son bilan bir chiziqda (o'rtada) */
+.kb,#tw.wd .kb{align-items:center!important;line-height:1!important}
+.kb:before{width:13px!important;height:13px!important;margin-right:1px!important}
+
+/* yurak qo'shilganda "sakrash" animatsiyasi yo'q */
+#hrt.bump,#hrt .bump{animation:none!important}
+#sv img.hem{width:13px!important;height:13px!important;margin:0 1px 0 0!important;vertical-align:-2px}
+/* holat yozuvi butilka tepasida — tepadagi o'yinchilar ismi ustiga tushmasin */
+#st{top:auto!important;bottom:45.5%!important;margin-bottom:13.5%!important}

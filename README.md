@@ -19,6 +19,14 @@ Telegram Stars to'lovlari uchun BotFather'da qo'shimcha sozlash shart emas (valy
 - Server 15 daqiqa bo'sh tursa uxlaydi — server o'ziga har 9 daqiqada ping yuboradi.
 
 
+## O'yin qoidalari (yangilangan)
+- **Tepish (kick)** va **saqlash**: 15 daqiqada bir marta bepul (`KICK_FREE_MIN`). Oraliqda — yurak evaziga, vaqt cheklovisiz; har pullik safar narx 2 baravar: 5, 10, 20, 40 … (hisob har kuni yangilanadi). Tepilgan o'yinchi stolga `KICK_MINUTES` (standart 10) daqiqa kira olmaydi.
+- **Shaxsiy xabar**: ikki o'yinchi bir-biriga «Maftun bo'lish» qilgandan keyingina; ungacha faqat umumiy chat. Xodimlarga (admin/CEO/creator) cheklov yo'q.
+- **Xodimlar**: CEO va creator — sovg'a va emoji bepul, yuraklari to'planib boradi (kunlik qo'shilmaydi). Admin — sovg'a yurak evaziga, emoji coin evaziga; o'yinchilarga kuniga jami 10 000 ❤ gacha qo'sha oladi (`ADMIN_GIVE`), o'ziga emas; adminning o'z balansi har kuni 11 000 ❤ ga tenglanadi (`ADMIN_DAILY`, eski balans 0).
+- **O'pish**: o'zaro o'pishda yurak qo'shilmaydi (faqat ochko); aylanuvchi nur va zarrachalar yo'q; o'pich to'g'ri chiziqda uchadi, yetib borganda bitta o'pish ovozi (`public/sfx/kiss.mp3`).
+- **Gubka 🧽 / sovun 🧼**: pomidor, tuxum, o'pich, pul va qurbaqani — hammasini yuvadi.
+- **Stolga kirish**: har kirishda (qayta kirish, boshqa stolga o'tish) avatar toza — sovg'alar va o'pich izlari qaytmaydi.
+
 ## Zaxira (backup) — hamma narsa saqlanadi
 - Botda **/creator → 💾 Zaxira nusxa**: bot sizga **to'liq zaxira zip** yuboradi (har 6 soatda o'zi ham yuboradi). Ichida: baza (o'yinchilar, yuraklar, adminlar va ularning huquqlari, barcha narxlar, sozlamalar, kanal, m. ro'yxati) + yuklangan sovg'a/butilka/ramka/chat ramka rasmlari, ikonlar va stol fonlari.
 - **Tiklash**: shu zip'ni botga **«/restore»** izohi bilan yuboring (eski `db.json` ham ishlaydi). Faqat creator. Fayl 20 MB gacha (Telegram cheklovi); sig'magan katta fayllar haqida izohda yoziladi.
@@ -27,7 +35,7 @@ Telegram Stars to'lovlari uchun BotFather'da qo'shimcha sozlash shart emas (valy
 
 ## Creator: kanal, rasm/narxlar, ikonlar (yangi)
 - **🛠 Rasm va narxlar** (Panel): bo'limlar — Sovg'alar, Butilkalar, Ramkalar, Chat ramka, Ism ramka. Har biri doim hozirgi holatda ochiladi: rasmga bosib yangisini yuklash, narxni yozish → «Saqlash» (hammada darhol). Bo'sh narx = asl, 0 = bepul. Faqat creator.
-  - Yuklangan rasmlar `DATA_DIR/items` da saqlanadi (deploydan keyin ham qoladi), `/img/x/…` orqali beriladi. Ramka rasmida o'rtasi shaffof bo'lsa avatar o'rni o'zi aniqlanadi; chat ramka rasmi 3 qismga (chap/o'rta/o'ng) avtomatik bo'linadi.
+  - Yuklangan rasmlar `DATA_DIR/items` da saqlanadi (deploydan keyin ham qoladi), `/img/x/…` orqali beriladi. Yangi ramka: «Yangi yil archasi». Ramka rasmida o'rtasi shaffof bo'lsa avatar o'rni o'zi aniqlanadi; chat ramka rasmi 3 qismga (chap/o'rta/o'ng) avtomatik bo'linadi.
   - Chat va ism ramkalari narxi alohida; «Chat + Ism» birga — chegirma bilan (`NP_BOTH_K`).
 - **🎛 Ikonlar**: tepadagi tugmalar, chat paneli, ≡ menyu, sozlamalar va pleyerdagi barcha ikonlar — tayyor ikon, emoji yoki o'z rasmingiz (`DATA_DIR/icons`).
 - **📢 Kanal obunasi**: kanal (standart `@thespln`), obuna bonusi (har kimga bir marta), cheklov: *yo'q* — obuna bo'lmasa ham o'ynaydi (chatda taklif kartasi), *bor* — obuna bo'lmaguncha kira olmaydi («Kanalga o'tish» / «Tekshirish»). Creator/CEO/adminlarga cheklov yo'q. **Bot kanalda admin bo'lishi shart.**

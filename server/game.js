@@ -68,9 +68,7 @@ function join(ws, want, skip) {   // want: stol raqami (raqam orqali kirish — 
   }
   const uid = ws.uid, seat = bestSeat(r); r.seats[seat] = uid; ws.room = r.id;
   { const u = user(uid); u.rt = [r.id, ...(u.rt || []).filter(x => x !== r.id)].slice(0, 10); }   // so'nggi 10 ta stol
-  { const u = user(uid), now = Date.now(), d = u.deco;   // sovg'alar va o'pich izlari stoldan stolga o'tadi (DECO_TTL davomida)
-    if (d && now - (d.t || 0) < DECO_TTL) { const o = {}; for (const k of ['hat', 'drk', 'oth', 'mk']) if (d[k]) o[k] = d[k]; if (Object.keys(o).length) r.deco[uid] = o; }
-    if (u.lipsT && now - u.lipsT < DECO_TTL) r.lips[uid] = 1; }
+  { const u = user(uid); delete u.deco; delete u.lipsT; delete r.deco[uid]; delete r.lips[uid]; }   // stolga har kirishda toza: sovg'alar va o'pich izlari yo'q
   send(ws, roomState(r)); bcast(r, { t: 'join', seat, p: card(uid), deco: r.deco[uid] || null, lips: r.lips[uid] ? 1 : 0 });
   if (r.state === 'wait') nextTurn(r);
 }
@@ -118,9 +116,9 @@ function choice(ws, v) {
 function resolve(r) {
   if (r.state !== 'choose') return; r.state = 'result';
   const a = r.turn, b = r.target, ka = r.ch[a] === 'kiss', kb = r.ch[b] === 'kiss', both = ka && kb;
-  const give = u => { const x = user(u); x.kisses = (x.kisses || 0) + 1; x.score = (x.score || 0) + 5; r.lips[u] = 1; x.lipsT = Date.now(); };
+  const give = u => { const x = user(u); x.kisses = (x.kisses || 0) + 1; x.score = (x.score || 0) + 5; r.lips[u] = 1; };
   if (ka) give(b); if (kb) give(a);
-  if (both) for (const u of [a, b]) { const x = user(u); x.score += 5; x.hearts = (x.hearts || 0) + 1; }   // o'zaro o'pish bonusi
+  if (both) for (const u of [a, b]) { const x = user(u); x.score += 5; }   // o'zaro o'pish bonusi (faqat ochko, yurak qo'shilmaydi)
   for (const u of [a, b]) user(u).games = (user(u).games || 0) + 1;
   touch();
   bcast(r, { t: 'result', from: a, to: b, ka, kb, kiss: both, ch: { [a]: r.ch[a] || '', [b]: r.ch[b] || '' }, kisses: { [a]: user(a).kisses || 0, [b]: user(b).kisses || 0 },
@@ -232,8 +230,8 @@ function gift(ws, m) {
   const tos = grp ? members(r).filter(u => u !== ws.uid && (grp === '@all' || user(u).gender === grp[1])) : [String(m.to)].filter(u => u !== ws.uid);
   if (!tos.length) return notice(ws, grp === '@f' ? "Stolda qizlar yo'q" : grp === '@m' ? "Stolda yigitlar yo'q" : "O'yinchi topilmadi");
   if (!grp && seatOf(r, tos[0]) < 0) return notice(ws, "O'yinchi stoldan chiqib ketgan");
-  const u = user(ws.uid), free = core.allOpen(ws.uid);
-  if (!free) { const why = core.locked(u, g); if (why) return notice(ws, '🔒 ' + why); }
+  const u = user(ws.uid), free = core.freeGifts(ws.uid); core.adminDay(ws.uid);   // CEO/creator — bepul; admin — yurak evaziga
+  if (!core.allOpen(ws.uid)) { const why = core.locked(u, g); if (why) return notice(ws, '🔒 ' + why); }
   const qty = g.magic ? Math.min(50, Math.max(1, parseInt(m.qty) || 1)) : 1, cost = g.c * qty * tos.length;
   if (!free && (u.hearts || 0) < cost) return notice(ws, `💔 Yurak yetarli emas (❤ ${cost} kerak)`, { shop: 1 });
   if (!free) u.hearts -= cost;
@@ -247,8 +245,7 @@ function gift(ws, m) {
       mk = g.fx === 'stick' ? { e: g.e, k: 'stick', x: rnd(30, 70), y: rnd(30, 72), a: rnd(-28, 28), s: rnd(90, 112) / 100 } : { e: g.e, k: g.fx, x: rnd(18, 82), y: rnd(18, 82), a: rnd(-40, 40), s: rnd(85, 120) / 100 };
       if (g.fx === 'kiss') { const t = user(to); t.kisses = (t.kisses || 0) + qty; }   // o'pich sovg'asi — profil o'pishlari +1
       (d.mk = d.mk || []).push(mk); if (d.mk.length > 6) d.mk.shift();
-    } else d[slot] = { e: g.e, m: g.m ? 1 : 0 };
-    { const t = user(to); t.deco = { hat: d.hat, drk: d.drk, oth: d.oth, mk: d.mk, t: Date.now() }; }   // foydalanuvchiga saqlanadi
+    } else d[slot] = Object.assign({ e: g.e, m: g.m ? 1 : 0 }, /(^|_)hop(_|\.|$)/.test(g.gk || '') ? { w: 1 } : {});   // w: gubka bilan yuviladi (qurbaqa)
     bcast(r, { t: 'gift', from: ws.uid, to, e: g.e, h: u.hearts || 0, qty, magic: !!g.magic, mono: g.m ? 1 : 0, slot: g.fx ? '' : slot, fx: g.fx || '', mk, kc: g.fx === 'kiss' ? user(to).kisses || 0 : undefined, grp: tos.length > 1 ? grp : '' });
   }
   u.gs = (u.gs || 0) + tos.length; touch();
@@ -270,7 +267,7 @@ function gesture(ws, m) {
   const g = (k && (list.find(x => temoji.key(x.e) === k) || core.GESTURES.find(x => temoji.key(x.e) === k))) || list[i], r = rooms.get(ws.room); if (!r || !g) return;
   const now = Date.now(); if (now - (lastG.get(ws.uid) || 0) < 1500) return; lastG.set(ws.uid, now);
   const u = user(ws.uid), why = core.gestureLock(u, ws.uid, g); if (why) return notice(ws, '🔒 ' + why);
-  const free = core.allOpen(ws.uid);
+  const free = core.freeGifts(ws.uid);   // emoji: CEO/creator bepul, admin — coin evaziga
   if (!free && core.coinsOf(u) < g.c) return notice(ws, '🪙 Stiker coin yetarli emas', { coins: 1 });
   if (!free) u.coins = core.coinsOf(u) - g.c; u.gx = (u.gx || 0) + 1; touch();
   const clean = WASHK.has(temoji.key(g.e)) ? wash(r, ws.uid) : 0;
@@ -279,14 +276,14 @@ function gesture(ws, m) {
 // 🧽 / 🧼: o'z yuzidagi pomidor, tuxum va o'pish izlarini yuvadi (pul kabi yopishgan sovg'alar qoladi)
 function wash(r, uid) {
   const u = user(uid), d = r.deco[uid]; let n = 0;
-  const keep = a => (a || []).filter(x => x.k === 'stick');
-  if (d && d.mk) { const k = keep(d.mk); n += d.mk.length - k.length; if (k.length) d.mk = k; else delete d.mk; }
-  if (u.deco && u.deco.mk) { const k = keep(u.deco.mk); if (k.length) u.deco.mk = k; else delete u.deco.mk; }
-  if (r.lips[uid]) { delete r.lips[uid]; n++; } if (u.lipsT) u.lipsT = 0;
+  const dirty = o => !!o && (o.w || /(^|_)hop(_|\.|~|\?|$)/.test(String(o.e || '')));
+  if (d && d.mk && d.mk.length) { n += d.mk.length; delete d.mk; }   // pomidor, tuxum, o'pich, pul — hammasi
+  if (d && dirty(d.oth)) { delete d.oth; n++; }   // qurbaqa
+  if (r.lips[uid]) { delete r.lips[uid]; n++; }
   touch(); return n ? 1 : 0;
 }
 // ---- haydash (kick): 30 soniya ichida hech kim saqlamasa, o'yinchi shu stoldan KICK_MIN daqiqaga chiqariladi
-function costs(uid) { return { t: 'costs', k: core.costOf(uid, 'k'), s: core.costOf(uid, 's'), min: core.KICK_MIN }; }
+function costs(uid) { return { t: 'costs', k: core.costOf(uid, 'k'), s: core.costOf(uid, 's'), kf: core.freeIn(uid, 'k'), sf: core.freeIn(uid, 's'), min: core.KICK_MIN }; }
 function kick(ws, m) {
   const r = rooms.get(ws.room), to = String(m.to || ''); if (!r) return;
   if (to === ws.uid || seatOf(r, to) < 0) return notice(ws, "O'yinchi stolda emas");
@@ -352,7 +349,7 @@ function chat(ws, m) {
 dm.setOnline(uid => { const w = online.get(String(uid)); return w && w.readyState === 1 ? { room: w.room || 0 } : null; });
 function connect(ws, u, noJoin) {
   const old = online.get(u.id); if (old && old !== ws) { send(old, { t: 'kicked', msg: 'Boshqa qurilmadan kirildi' }); old.close(); }
-  ws.uid = u.id; online.set(u.id, ws);
+  ws.uid = u.id; online.set(u.id, ws); core.adminDay(u.id);   // admin: yangi kunda balans 11 000
   send(ws, Object.assign({ t: 'hello', me: card(u.id), gifts: loadGifts(), gestures: gestList(), levels: core.LEVELS, emoji: core.canEmoji(u.id), icons: db.icons || {}, blk: u.blk || [], dmu: dm.unreadTotal(u.id) }, imgMaps()));
   send(ws, costs(u.id));
   if (!noJoin) join(ws);

@@ -73,13 +73,13 @@ const server = http.createServer(async (req, res) => {
     if (core.isBanned(u) && !core.isAdmin(u.id)) return json(res, { ok: false, msg: banMsg(u), banned: true }, 403);
     const id = u.id, a = core.A;
     switch (url.pathname) {
-      case '/api/me': return json(res, { ok: true, me: core.pub(id) });
+      case '/api/me': core.adminDay(id); return json(res, { ok: true, me: core.pub(id) });
       case '/api/profile': {
         const D = require('./db'), tu = D.find(String(b.id)); if (!tu) return json(res, { ok: false });
         const U = Object.values(D.db.users), rk = f => U.filter(x => (x[f] || 0) > (tu[f] || 0)).length + 1;
         let adm = null, au;
         if (tu.adm && (au = D.find(tu.adm.id))) adm = { p: core.pub(au.id), amt: tu.adm.amt, rank: U.filter(x => x.adm && x.adm.amt > tu.adm.amt).length + 1, url: (tu.id === id && au.username) ? 'https://t.me/' + au.username : '' };
-        return json(res, { ok: true, p: core.pub(tu.id), rank: { k: rk('kisses'), s: rk('score') }, adm, min: core.admireMin(tu) });
+        return json(res, { ok: true, p: core.pub(tu.id), rank: { k: rk('kisses'), s: rk('score') }, adm, min: core.admireMin(tu), mu: core.mutual(id, tu.id) });
       }
       case '/api/admire': return json(res, a.admire(id, b.to, b.amount));
       case '/api/mlist': {

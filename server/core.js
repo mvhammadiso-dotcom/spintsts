@@ -55,7 +55,7 @@ const FRAMES = [
   ['u04', "Oltin to'lqin", 'b', FP], ['u06', 'Oltin lenta', 'b', FP], ['u10', 'Olmos qator', 'b', FP], ['u11', 'Ipak lenta', 'b', FP],
   ['u14', "Shoh yo'li", 'b', FP], ['u17', 'Billur', 'b', FP], ['u18', 'Saroy naqshi', 'b', FP], ['u19', "Oltin o'ram", 'b', FP],
   ['u20', 'Oltin yurak', 'b', FP], ['u24', 'Malika', 'b', FP], ['u27', 'Klassik oltin', 'b', FP], ['u29', 'Olmos yurak', 'b', FP],
-  ['lion', 'Qirol sher', 'b', +process.env.LION_PRICE || 1500], ['w1', 'Qanotlar', 'b', FP], ['w2', 'Pushti ajdar', 'c', 0], ['w3', 'Qora ajdar', 'b', FP], ['w4', "Ko'k toj", 'b', FP], ['b1', 'Muzey', 'b', FP], ['b2', 'Barokko', 'b', FP],
+  ['lion', 'Qirol sher', 'b', +process.env.LION_PRICE || 1500], ['xmas', 'Yangi yil archasi', 'b', FP], ['w1', 'Qanotlar', 'b', FP], ['w2', 'Pushti ajdar', 'c', 0], ['w3', 'Qora ajdar', 'b', FP], ['w4', "Ko'k toj", 'b', FP], ['b1', 'Muzey', 'b', FP], ['b2', 'Barokko', 'b', FP],
   ['sevgi', 'Sevgi', 'b', FP], ['neon', 'Neon', 'b', FP],
   ['uz', "O'zbekiston", 'b', FP], ['kz', "Qozog'iston", 'b', FP], ['tj', 'Tojikiston', 'b', FP], ['tm', 'Turkmaniston', 'b', FP],
   ['kg', "Qirg'iziston", 'b', FP], ['az', 'Ozarbayjon', 'b', FP], ['tr', 'Turkiya', 'b', FP], ['ru', 'Rossiya', 'b', FP],
@@ -242,17 +242,26 @@ function gestureLock(u, id, g) {
   return '';
 }
 const canEmoji = id => isAdmin(id) || hasVip(user(id));   // chatda emoji: VIP / Premium pass / admin
-// ---- Haydash (kick) va saqlash: kunlik birinchisi bepul, keyin 5, 10, 20, 40 ...
-const today = () => Math.floor(Date.now() / 86400000);
+// ---- Tepish (kick) va saqlash: 15 daqiqada bir marta bepul; oraliqda — yurak evaziga, vaqt cheklovisiz,
+// har pullik safar narx 2 baravar: 5, 10, 20, 40 ... (hisob har kuni yangilanadi, Toshkent vaqti)
+const FREE_MS = (+process.env.KICK_FREE_MIN || 15) * 60000;
 const stepCost = n => n <= 0 ? 0 : Math.min(100000, 5 * 2 ** (n - 1));
-function costOf(id, kind) { if (isAdmin(id)) return 0; const u = user(id), d = u[kind + 'd'] === today() ? (u[kind + 'n'] || 0) : 0; return stepCost(d); }
-function useCost(id, kind) {   // {ok, cost} — yurakni yechib, hisoblagichni oshiradi
-  const u = user(id), cost = costOf(id, kind);
-  if (cost && (u.hearts || 0) < cost) return { ok: false, cost };
-  if (cost) u.hearts -= cost;
-  if (!isAdmin(id)) { if (u[kind + 'd'] !== today()) { u[kind + 'd'] = today(); u[kind + 'n'] = 0; } u[kind + 'n']++; }
+const freeIn = (id, kind) => isAdmin(id) ? 0 : Math.max(0, (user(id)[kind + 'f'] || 0) + FREE_MS - Date.now());   // bepulgacha qolgan ms
+function costOf(id, kind) { if (isAdmin(id) || !freeIn(id, kind)) return 0; const u = user(id), n = u[kind + 'd'] === jackDay() ? (u[kind + 'n'] || 0) : 0; return stepCost(n + 1); }
+function useCost(id, kind) {   // {ok, cost}
+  const u = user(id); if (isAdmin(id)) return { ok: true, cost: 0 };
+  if (!freeIn(id, kind)) { u[kind + 'f'] = Date.now(); touch(); return { ok: true, cost: 0, free: 1 }; }
+  const cost = costOf(id, kind); if ((u.hearts || 0) < cost) return { ok: false, cost };
+  u.hearts -= cost; if (u[kind + 'd'] !== jackDay()) { u[kind + 'd'] = jackDay(); u[kind + 'n'] = 0; } u[kind + 'n']++;
   touch(); return { ok: true, cost };
 }
+// ---- Xodimlar: CEO va creator — sovg'a/emoji bepul; admin — sovg'a yurakka, emoji coin'ga; adminga har kuni 11 000 ❤ (eski balans 0 bo'ladi)
+const freeGifts = id => isCreator(id) || isCeo(id);
+const ADMIN_DAILY = +process.env.ADMIN_DAILY || 11000, ADMIN_GIVE = +process.env.ADMIN_GIVE || 10000;
+function adminDay(id) { if (role(id) !== 'admin') return false; const u = user(id), d = jackDay(); if (u.adD === d) return false; u.adD = d; u.hearts = ADMIN_DAILY; touch(); return true; }
+// shaxsiy xabar: ikkalasi bir-biriga maftun bo'lgan bo'lsa (xodimlarga cheklov yo'q)
+const admiredBy = (x, by) => !!x && ((x.admH && x.admH[by]) || (x.adm && String(x.adm.id) === by));
+const mutual = (a, b) => !!(isAdmin(a) || isAdmin(b) || (admiredBy(find(String(b)), String(a)) && admiredBy(find(String(a)), String(b))));
 const KICK_MIN = +process.env.KICK_MINUTES || 10, KICK_WAIT = 30;
 
 // ---- Do'stlarni taklif qilish: oddiy do'st -> refCfg.n ❤, Telegram Premium do'st -> refCfg.p ❤ (creator o'zgartiradi)
@@ -374,6 +383,12 @@ const A = {
   hearts(actor, id, amount) {
     if (!can(actor, 'hearts')) return NOPE; id = num(id); amount = parseInt(amount);
     if (!id || !amount || Math.abs(amount) > 1000000) return R(false, "ID yoki miqdor noto'g'ri (masalan 50 yoki -20)");
+    if (role(actor) === 'admin') {   // admin: kuniga jami 10 000 ❤ gacha, o'ziga qo'sha olmaydi (unga har kuni 11 000 beriladi)
+      if (String(id) === String(actor) && amount > 0) return R(false, `O'zingizga qo'sha olmaysiz — sizga har kuni ❤ ${ADMIN_DAILY} beriladi`);
+      if (amount > 0) { const a = user(actor), used = a.hgD === jackDay() ? (a.hgN || 0) : 0;
+        if (used + amount > ADMIN_GIVE) return R(false, `Kunlik limit ❤ ${ADMIN_GIVE}. Bugun yana ❤ ${Math.max(0, ADMIN_GIVE - used)} qo'sha olasiz`);
+        a.hgD = jackDay(); a.hgN = used + amount; }
+    }
     const u = user(id); u.hearts = Math.max(0, (u.hearts || 0) + amount); touch(); notifyHook(id, { t: 'hearts', v: u.hearts, d: amount });
     return R(true, amount > 0 ? `❤️ ${id} ga ${amount} yurak qo'shildi. Hozir: ${u.hearts}` : `💔 ${id} dan ${-amount} yurak ayirildi. Hozir: ${u.hearts}`);
   },
@@ -386,7 +401,7 @@ const A = {
     if (!(amount >= min && amount <= 1000000)) return R(false, `Kamida ❤ ${min} kerak`);
     if (!free && (u.hearts || 0) < amount) return R(false, '💔 Yurak yetarli emas');
     if (!free) { u.hearts -= amount; notifyHook(actor, { t: 'hearts', v: u.hearts, d: -amount }); }
-    t.adm = { id: String(actor), amt: amount }; u.am = (u.am || 0) + 1; touch();
+    t.adm = { id: String(actor), amt: amount }; (t.admH = t.admH || {})[String(actor)] = 1; u.am = (u.am || 0) + 1; touch();   // admH: kimlar maftun bo'lgan (shaxsiy xabar uchun)
     notifyHook(to, { t: 'notice', msg: `💘 ${u.name} sizga maftun bo'ldi (❤ ${amount})` });
     return R(true, `💘 Siz endi ${t.name} ning maftunisiz`);
   },
@@ -414,6 +429,6 @@ const A = {
     return R(true, `ADMINLAR:\n${l.join('\n') || '—'}\n\nCEO:\n${c.join('\n') || '—'}`);
   },
 };
-module.exports = { btImg, frPrice, npC, npN, npPrice, btPrice, nameplates, NAMEPLATES, npOf, nnOf, bottles, BOTTLES, onSale, daily, dailyCfg, isSuper, isBoss, frames, FRAMES, coinsOf, wheelBuy, coinBuy, COIN_PACKS, refCfg, refMark, refCredit, refInfo, GESTURES, gestureLock, canEmoji, costOf, useCost, KICK_MIN, KICK_WAIT, SPECIAL, TPRICE, tableFree, PERMS, permsOf, can, rank, isCeo, PACKS, PASS, CHANCE_PACKS, hasPass, wheel, wheelInfo, passApi, achList, credit, product, admireMin, LEVELS, MAGIC_COST, locked, CREATOR, isCreator, isAdmin, role, hasVip, isBanned, banLeft, badges, allOpen, pub, A, starsOf,
+module.exports = { freeIn, freeGifts, adminDay, mutual, ADMIN_DAILY, ADMIN_GIVE, btImg, frPrice, npC, npN, npPrice, btPrice, nameplates, NAMEPLATES, npOf, nnOf, bottles, BOTTLES, onSale, daily, dailyCfg, isSuper, isBoss, frames, FRAMES, coinsOf, wheelBuy, coinBuy, COIN_PACKS, refCfg, refMark, refCredit, refInfo, GESTURES, gestureLock, canEmoji, costOf, useCost, KICK_MIN, KICK_WAIT, SPECIAL, TPRICE, tableFree, PERMS, permsOf, can, rank, isCeo, PACKS, PASS, CHANCE_PACKS, hasPass, wheel, wheelInfo, passApi, achList, credit, product, admireMin, LEVELS, MAGIC_COST, locked, CREATOR, isCreator, isAdmin, role, hasVip, isBanned, banLeft, badges, allOpen, pub, A, starsOf,
   notify: (uid, o) => notifyHook(uid, o),
   setHooks: (k, s, n, ic, fr) => { kickHook = k; statsHook = s; notifyHook = n; if (ic) iconsHook = ic; if (fr) frameHook = fr; } };

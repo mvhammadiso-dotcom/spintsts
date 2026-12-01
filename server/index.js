@@ -43,6 +43,18 @@ const server = http.createServer(async (req, res) => {
     if (core.isBanned(u) && !core.isAdmin(u.id)) { req.resume(); return json(res, { ok: false, msg: banMsg(u) }, 403); }
     return require('./media').dmUpload(req, res, json);
   }
+  if (req.method === 'GET' && url.pathname.startsWith('/img/x/')) return require('./items').serve(req, res, url.pathname.slice(7));
+  if (req.method === 'POST' && url.pathname === '/api/itemimg') {   // creator: sovg'a/butilka/ramka uchun yangi rasm
+    const u = login(String(req.headers['x-init'] || '')); if (!u) { req.resume(); return json(res, { ok: false, msg: 'Avtorizatsiya xato' }, 401); }
+    if (!core.isCreator(u.id)) { req.resume(); return json(res, { ok: false, msg: 'Faqat creator' }, 403); }
+    return require('./items').upload(req, res, json, String(req.headers['x-base'] || ''), String(req.headers['x-part'] || ''));
+  }
+  if (req.method === 'GET' && url.pathname.startsWith('/media/ic/')) return require('./media').icServe(req, res, url.pathname.slice(10));
+  if (req.method === 'POST' && url.pathname === '/api/icupload') {   // creator: o'z ikon rasmi
+    const u = login(String(req.headers['x-init'] || '')); if (!u) { req.resume(); return json(res, { ok: false, msg: 'Avtorizatsiya xato' }, 401); }
+    if (!core.isCreator(u.id)) { req.resume(); return json(res, { ok: false, msg: 'Faqat creator' }, 403); }
+    return require('./media').icUpload(req, res, json);
+  }
   if (req.method === 'GET' && url.pathname.startsWith('/media/bg/')) return require('./media').bgServe(req, res, url.pathname.slice(10));
   if (req.method === 'POST' && url.pathname === '/api/bgupload') {   // stol foni uchun rasm
     const u = login(String(req.headers['x-init'] || '')); if (!u) { req.resume(); return json(res, { ok: false, msg: 'Avtorizatsiya xato' }, 401); }
@@ -111,6 +123,7 @@ const server = http.createServer(async (req, res) => {
       case '/api/tracks': {
         const M = require('./media');
         if (b.src === 'up') return json(res, { ok: true, list: M.listOf(u, 'ups') });
+        if (b.src === 'ch') { const d = M.mch(); return json(res, { ok: true, ch: d.ch, list: d.list.map(M.view).filter(Boolean) }); }
         let prof = [], msg = '';
         if (process.env.BOT_TOKEN) { const r = await require('./bot').profileAudios(id); if (r.ok) prof = r.list.map(a => M.view(M.fromTg(a))).filter(Boolean); else msg = "Telegram profil musiqalarini o'qib bo'lmadi (" + r.msg + ')'; }
         else msg = 'BOT_TOKEN sozlanmagan';
@@ -121,6 +134,7 @@ const server = http.createServer(async (req, res) => {
       case '/api/dmh': { const r = dm.history(id, String(b.peer || ''), b.before); if (r.ok) { dm.read(id, b.peer); notify(String(b.peer), { t: 'dmRead', peer: id, at: Date.now() }); } return json(res, r); }
       case '/api/dms': return json(res, dm.search(id, b.q));
       case '/api/dmb': { const r = dm.block(id, b.peer, !!b.on); return json(res, r); }
+      case '/api/sub': return json(res, await require('./sub').check(id, true));
       case '/api/wheel': return json(res, b.spin ? core.wheel(id) : b.buyH !== undefined ? core.wheelBuy(id, b.buyH) : Object.assign({ ok: true, hearts: u.hearts || 0 }, core.wheelInfo(id)));
       case '/api/daily': return json(res, core.daily(id, !!b.claim));
       case '/api/bottles': return json(res, core.bottles(id, b));
@@ -138,6 +152,11 @@ const server = http.createServer(async (req, res) => {
         else if (f === 'removeAdmin') r = a.removeAdmin(id, b.id); else if (f === 'cbadge') r = a.cbadge(id, b.text, b.color); else if (f === 'refcfg') r = a.refcfg(id, b.n, b.p, b.b); else if (f === 'setPerms') r = a.setPerms(id, b.id, b.perms); else if (f === 'adminList') r = a.adminList(id); else if (f === 'ceo') r = a.ceo(id, b.id, b.on, b.text, b.color); else if (f === 'icons') r = a.icons(id, b.icons); else if (f === 'daily') r = a.daily(id, b.d);
         else if (f === 'gprice') r = game.giftPrice(id, b.prices);
         else if (f === 'bprice') r = game.bottlePrice(id, b.prices);
+        else if (f === 'itemsGet') r = game.itemsGet(id, String(b.ty || ''));
+        else if (f === 'subinfo') r = core.isCreator(id) ? Object.assign({ ok: true }, await require('./sub').info(id)) : { ok: false, msg: 'Faqat creator' };
+        else if (f === 'subcfg') r = await require('./sub').setCfg(id, b);
+        else if (f === 'gw') r = await require('./sub').gwCreate(id, b);
+        else if (f === 'items') r = game.itemsSave(id, b);
         else if (f === 'pass') r = a.pass(id, b.id, b.days); else if (f === 'admins') r = a.admins(id);
         else if (f === 'broadcast') r = core.isBoss(id) ? (require('./bot').broadcast(String(b.text || '').slice(0, 1000)), { ok: true, msg: '📣 Yuborilmoqda...' }) : { ok: false, msg: 'Faqat creator' };
         else r = { ok: false, msg: 'Noma\'lum amal' };
@@ -157,7 +176,7 @@ const server = http.createServer(async (req, res) => {
 
 const wss = new WebSocketServer({ server, path: '/ws', maxPayload: 2048 });
 wss.on('connection', ws => {
-  let bucket = 24, authed = false;
+  let bucket = 24, authed = false, pend = false;
   const iv = setInterval(() => { bucket = Math.min(24, bucket + 10); }, 1000);
   const alive = setInterval(() => { if (ws.dead) return ws.terminate(); ws.dead = true; ws.ping(); }, 25000);
   ws.on('pong', () => { ws.dead = false; });
@@ -166,11 +185,20 @@ wss.on('connection', ws => {
     if (--bucket < 0) return;
     let m; try { m = JSON.parse(raw); } catch { return; }
     if (!authed) {
-      if (m.t !== 'auth') return; const u = login(m.initData || '');
+      if (pend || m.t !== 'auth') return; const u = login(m.initData || '');
       if (!u) { game.send(ws, { t: 'error', msg: 'Avtorizatsiya xato' }); return ws.close(); }
       if (core.isBanned(u) && !core.isAdmin(u.id)) { game.send(ws, { t: 'banned', msg: banMsg(u) }); return ws.close(); }
       if (!u.gender || !(u.age >= 18)) { game.send(ws, { t: 'profile' }); return ws.close(); }
-      authed = true; clearTimeout(hs); return game.connect(ws, u, !!m.noJoin);
+      const SUB = require('./sub');
+      const go = () => { authed = true; clearTimeout(hs); game.connect(ws, u, !!m.noJoin);
+        if (SUB.enabled()) SUB.check(u.id).then(s => { if (!s.on || ws.readyState !== 1) return;   // obuna bonusi / taklif
+          if (s.got) { game.send(ws, { t: 'hearts', v: s.hearts, d: 0 }); game.send(ws, { t: 'subok', got: s.got, ch: s.ch }); }
+          else if (!s.member && !s.unknown) game.send(ws, Object.assign({ t: 'subask' }, s)); }).catch(() => {}); };
+      if (SUB.locked(u.id)) {   // cheklov: obuna bo'lmaguncha kira olmaydi
+        pend = true; return SUB.check(u.id, true).then(s => { pend = false; if (ws.readyState !== 1) return;
+          if (s.on && !s.member && !s.unknown) { game.send(ws, Object.assign({ t: 'subreq' }, s)); return ws.close(); } go(); }).catch(() => { pend = false; go(); });
+      }
+      return go();
     }
     // har bir xabarda blokni qayta tekshirish
     if (core.isBanned(user(ws.uid)) && !core.isAdmin(ws.uid)) { game.send(ws, { t: 'banned', msg: banMsg(user(ws.uid)) }); return ws.close(); }

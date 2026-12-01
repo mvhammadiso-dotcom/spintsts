@@ -50,23 +50,26 @@ const EMB = {
 const FRI = {"lion":[420,420,36,31,354,357,0],"u01":[210,202,28,30,182,175,0],"u02":[208,208,31,33,179,177,0],"u03":[211,208,27,22,181,178,0],"u04":[205,224,22,38,181,192,0],"u05":[211,229,31,51,182,199,0],"u06":[204,226,30,51,176,201,0],"u07":[210,227,27,38,182,192,0],"u08":[208,207,28,28,179,178,0],"u09":[211,225,26,41,183,200,1],"u10":[205,206,28,31,174,176,0],"u11":[211,204,30,28,185,179,0],"u12":[209,202,21,21,186,185,0],"u13":[210,218,26,42,185,199,0],"u14":[208,226,29,38,181,191,0],"u15":[211,222,31,34,178,185,1],"u16":[205,216,29,31,174,175,0],"u17":[211,199,33,28,180,171,0],"u18":[209,224,32,42,176,185,0],"u19":[210,217,27,28,183,183,0],"u20":[208,228,25,44,184,198,0],"u21":[211,220,25,38,184,201,0],"u22":[205,229,26,49,176,194,0],"u23":[211,218,28,30,186,192,0],"u24":[206,229,30,37,178,197,0],"u25":[210,237,35,49,176,197,1],"u26":[208,222,30,31,183,192,0],"u27":[211,217,26,31,183,186,0],"u28":[205,224,22,30,182,187,0],"u29":[211,221,33,44,182,191,0],"u30":[207,231,27,45,181,202,0],"w1":[225,215,45,43,178,183,1],"w2":[234,236,67,61,169,170,1],"w3":[236,236,57,51,179,173,1],"w4":[395,420,34,76,361,359,0],"b1":[289,300,39,38,249,262,0],"b2":[295,300,49,50,246,251,0]};
 // TOP va daraja ramkalari ham rasm ramkalardan
 const FMAP = { t50: 'u09', t25: 'u13', t10: 'u30', t3: 'u15', t1: 'u25', kumush: 'u03', oltin: 'u01', platina: 'u08', qahrabo: 'u16', ametist: 'u21', topaz: 'u28', marvarid: 'u12', safir: 'u26', yoqut: 'u23', zumrad: 'u07', brilliant: 'u02' };
-const fimgKey = k => FRI[FMAP[k] || k] ? (FMAP[k] || k) : '';
+const FIMG = {};   // creator yuklagan ramka rasmlari: k -> { u: url, m: [W, H, x0, y0, x1, y1, dumaloq] }
+const fimgKey = k => FIMG[k] ? k : FRI[FMAP[k] || k] ? (FMAP[k] || k) : '';
+const fmeta = key => (FIMG[key] && FIMG[key].m) || FRI[key];
+const fsrc = key => FIMG[key] ? FIMG[key].u : `img/frames/${key}.webp?v=${AV}`;
 const frameOk = k => !!k && (!!fimgKey(k) || !!FRD[k]);
-const frameRound = k => { const f = FRI[fimgKey(k)]; return !!(f && f[6]); };
+const frameRound = k => { const f = fmeta(fimgKey(k)); return !!(f && f[6]); };
 // ism taxtachasi bor ramkalar: [x0, y0, x1, y1] (rasm piksellarida)
 const FNP = { w2: [70, 185, 168, 208] };
 function frameImg(k, cls = '', name = '') {
-  const key = fimgKey(k), f = FRI[key]; if (!f) return '';
+  const key = fimgKey(k), f = fmeta(key); if (!f) return '';
   const [W, H, x0, y0, x1, y1] = f, ins = .035, s = (1 - 2 * ins) / Math.max(x1 - x0, y1 - y0);
   const P = v => (v * 100).toFixed(2) + '%', box = `left:${P(.5 - (x0 + x1) / 2 * s)};top:${P(.5 - (y0 + y1) / 2 * s)};width:${P(W * s)};height:${P(H * s)}`;
-  const np = FNP[key];
-  if (!np) return `<img class="frm fimg ${cls}" src="img/frames/${key}.webp?v=${AV}" alt="" draggable="false" style="${box}">`;
+  const np = FIMG[key] ? null : FNP[key];
+  if (!np) return `<img class="frm fimg ${cls}" src="${fsrc(key)}" alt="" draggable="false" style="${box}">`;
   const nm = String(name || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   return `<span class="frm fimg fnw ${cls}" style="${box}"><img src="img/frames/${key}.webp?v=${AV}" alt="" draggable="false"><b class="fnp" style="left:${P(np[0] / W)};top:${P(np[1] / H)};width:${P((np[2] - np[0]) / W)};height:${P((np[3] - np[1]) / H)}">${nm}</b></span>`;
 }
-const frameNamed = k => !!FNP[fimgKey(k)];
+const frameNamed = k => !FIMG[fimgKey(k)] && !!FNP[fimgKey(k)];
 // ramka avatardan qancha chiqib turadi (avatar o'lchamiga nisbatan)
-const frameExt = k => { const f = FRI[fimgKey(k)]; if (!f) return .2; const [W, H, x0, y0, x1, y1] = f, s = .93 / Math.max(x1 - x0, y1 - y0); return Math.max(x0 * s, (W - x1) * s, y0 * s, (H - y1) * s); };
+const frameExt = k => { const f = fmeta(fimgKey(k)); if (!f) return .2; const [W, H, x0, y0, x1, y1] = f, s = .93 / Math.max(x1 - x0, y1 - y0); return Math.max(x0 * s, (W - x1) * s, y0 * s, (H - y1) * s); };
 let frN = 0;
 function frameSvg(k, cls = '', name = '') {
   if (fimgKey(k)) return frameImg(k, cls, name);

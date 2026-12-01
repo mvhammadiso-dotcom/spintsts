@@ -3,6 +3,7 @@ const fs = require('fs'), path = require('path');
 const { db, touch, user } = require('./db');
 const core = require('./core');
 const dm = require('./dm');
+const itemsX = require('./items');   // creator yuklagan sovg'a/butilka/ramka rasmlari
 const DECO_TTL = (+process.env.DECO_HOURS || 24) * 3600000;   // avatar sovg'alari necha soat saqlanadi
 const THEMES = ['wood', 'birch', 'wood2', 'walnut', 'dark', 'green', 'blue', 'purple', 'rose', 'damask', 'deco', 'cream'];
 const SEATS = 12, TURN_MS = 15000, SPIN_MS = 4000, CHOOSE_MS = 10000;
@@ -145,10 +146,66 @@ function loadGifts() {
     return g;
   });
   list = list.concat([{ e: 'img/special/magic.webp?v=' + MAGIC_V, gk: 'magic', c: core.MAGIC_COST, magic: 1, s: 0, k: 0, slot: 'drk' }]);
-  const P = db.gprice || {};   // creator o'rnatgan narxlar (fayl nomidagi narx o'rniga)
-  for (const g of list) { g.c0 = g.c; if (P[g.gk] !== undefined) g.c = P[g.gk]; }
+  const P = db.gprice || {}, IM = db.gimg || {};   // creator o'rnatgan narx va rasm (fayl nomidagi o'rniga)
+  for (const g of list) { g.c0 = g.c; if (P[g.gk] !== undefined) g.c = P[g.gk]; if (IM[g.gk] && itemsX.exists(IM[g.gk])) { g.e0 = g.e; g.e = 'img/x/' + IM[g.gk]; } }
   giftCache = { t: Date.now(), list };
   return giftCache.list;
+}
+// ---- creator: rasm va narxlar muharriri (sovg'alar, butilkalar, ramkalar, chat/ism ramkalari)
+const imgMaps = () => ({
+  bimg: Object.fromEntries(Object.entries(db.bimg || {}).filter(([, f]) => itemsX.exists(f)).map(([k, f]) => [k, 'img/x/' + f])),
+  fimg: Object.fromEntries(Object.entries(db.fimg || {}).filter(([, o]) => itemsX.exists(o.f)).map(([k, o]) => [k, { u: 'img/x/' + o.f, m: o.m }])),
+  npimg: Object.fromEntries(Object.entries(db.npimg || {}).filter(([, o]) => itemsX.exists(o.f)).map(([k, o]) => [k, { u: 'img/x/' + o.f, L: 'img/x/' + o.L, M: 'img/x/' + o.M, R: 'img/x/' + o.R, m: o.m }])) });
+const bcastAll = o => { const s = JSON.stringify(o); for (const w of online.values()) if (w.readyState === 1) w.send(s); };
+function priceSet(store, keys, prices) {
+  const cur = Object.assign({}, db[store] || {}); let n = 0;
+  for (const [k, v] of Object.entries(prices || {})) {
+    if (!keys.has(k)) continue;
+    if (v === '' || v === null || v === undefined) { if (k in cur) { delete cur[k]; n++; } continue; }
+    const p = Number(v); if (!Number.isInteger(p) || p < 0 || p > GP_MAX) return { err: "Narx noto'g'ri (0 — 1 000 000 butun son)" };
+    if (cur[k] !== p) { cur[k] = p; n++; }
+  }
+  for (const k of Object.keys(cur)) if (!keys.has(k)) delete cur[k];
+  return { cur, n };
+}
+const NUMS = (m, n) => Array.isArray(m) && m.length >= n && m.slice(0, n).every(v => Number.isFinite(+v) && +v >= 0 && +v <= 4000);
+const okFrameMeta = m => NUMS(m, 6) && +m[2] < +m[4] && +m[3] < +m[5] && +m[4] <= +m[0] && +m[5] <= +m[1];
+const okNpMeta = m => NUMS(m, 6) && +m[2] < +m[3] && +m[3] <= +m[0] && +m[4] + +m[5] < +m[1] && /^#[0-9a-f]{6}$/i.test(String(m[6] || ''));
+const TYPES = { gift: "Sovg'a", bottle: 'Butilka', frame: 'Ramka', np: 'Chat ramkasi', nn: 'Ism ramkasi' };
+function itemsGet(uid, ty) {
+  if (!core.isCreator(uid)) return { ok: false, msg: 'Faqat creator' };
+  const M = imgMaps();
+  if (ty === 'gift') return { ok: true, ty, list: loadGifts().map(g => ({ k: g.gk, img: g.e, img0: g.e0 || g.e, ov: !!g.e0, p: g.c, p0: g.c0, m: g.m ? 1 : 0, kind: g.kind || '' })) };
+  if (ty === 'bottle') return { ok: true, ty, list: core.BOTTLES.map(b => ({ k: b[0], n: b[1], img: M.bimg[b[0]] || `img/bottles/${b[0]}.webp`, img0: `img/bottles/${b[0]}.webp`, ov: !!M.bimg[b[0]], p: core.btPrice(b), p0: b[2] })) };
+  if (ty === 'frame') return { ok: true, ty, list: core.FRAMES.map(f => ({ k: f[0], n: f[1], c: f[2], v: f[3], img: M.fimg[f[0]] ? M.fimg[f[0]].u : '', ov: !!M.fimg[f[0]], p: core.frPrice(f), p0: f[3] })) };
+  if (ty === 'np' || ty === 'nn') return { ok: true, ty, list: core.NAMEPLATES.map(f => ({ k: f[0], n: f[1], img: M.npimg[f[0]] ? M.npimg[f[0]].u : `img/nameplates/${f[0]}.webp`, img0: `img/nameplates/${f[0]}.webp`, ov: !!M.npimg[f[0]], p: ty === 'np' ? core.npC(f) : core.npN(f), p0: f[2] })) };
+  return { ok: false, msg: "Noma'lum bo'lim" };
+}
+function itemsSave(uid, b) {
+  if (!core.isCreator(uid)) return { ok: false, msg: 'Faqat creator' };
+  const ty = String(b.ty || ''); if (!TYPES[ty]) return { ok: false, msg: "Noma'lum bo'lim" };
+  const imgs = b.imgs && typeof b.imgs === 'object' && !Array.isArray(b.imgs) ? b.imgs : {}, meta = b.meta && typeof b.meta === 'object' ? b.meta : {};
+  const keys = new Set(ty === 'gift' ? loadGifts().map(g => g.gk) : ty === 'bottle' ? core.BOTTLES.map(x => x[0]) : ty === 'frame' ? core.FRAMES.map(x => x[0]) : core.NAMEPLATES.map(x => x[0]));
+  const pkeys = ty === 'frame' ? new Set(core.FRAMES.filter(f => f[2] === 'b').map(f => f[0])) : keys;   // narx faqat sotiladigan ramkalarda
+  const store = { gift: 'gprice', bottle: 'bprice', frame: 'fprice', np: 'npprice', nn: 'nnprice' }[ty];
+  const ps = priceSet(store, pkeys, b.prices); if (ps.err) return { ok: false, msg: ps.err };
+  // rasmlar
+  const istore = { gift: 'gimg', bottle: 'bimg', frame: 'fimg', np: 'npimg', nn: 'npimg' }[ty], icur = Object.assign({}, db[istore] || {}); let ni = 0;
+  for (const [k, v] of Object.entries(imgs)) {
+    if (!keys.has(k)) continue;
+    if (v === '' || v === null) { if (k in icur) { delete icur[k]; ni++; } continue; }
+    const bs = itemsX.base(ty === 'gift' ? k : (ty === 'bottle' ? 'bt_' : ty === 'frame' ? 'fr_' : 'np_') + k);
+    if (ty === 'gift' || ty === 'bottle') { if (!itemsX.okFile(v, bs)) return { ok: false, msg: 'Rasm topilmadi — qayta yuklang' }; icur[k] = v; ni++; }
+    else if (ty === 'frame') { const m = meta[k]; const dm = itemsX.okFile(v, bs) && itemsX.dims(v); if (!itemsX.okFile(v, bs) || !okFrameMeta(m) || (dm && (dm[0] !== +m[0] || dm[1] !== +m[1]))) return { ok: false, msg: "Ramka rasmi xato — qayta yuklang" }; icur[k] = { f: v, m: m.slice(0, 7).map(x => Math.round(+x || 0)) }; ni++; }
+    else { const m = meta[k]; if (!v || typeof v !== 'object' || !itemsX.okFile(v.f, bs) || !itemsX.okFile(v.L, bs, 'L') || !itemsX.okFile(v.M, bs, 'M') || !itemsX.okFile(v.R, bs, 'R') || !okNpMeta(m) || (itemsX.dims(v.f) && (itemsX.dims(v.f)[0] !== +m[0] || itemsX.dims(v.f)[1] !== +m[1]))) return { ok: false, msg: 'Chat ramka rasmi xato — qayta yuklang' };
+      icur[k] = { f: v.f, L: v.L, M: v.M, R: v.R, m: [...m.slice(0, 6).map(x => Math.round(+x || 0)), String(m[6])] }; ni++; }
+  }
+  db[store] = ps.cur; db[istore] = icur; touch();
+  if (ty === 'gift') { giftCache.t = 0; bcastAll({ t: 'gifts', gifts: loadGifts() }); }
+  else if (ty === 'bottle') bcastAll({ t: 'bottles', list: core.bottles().list, bimg: imgMaps().bimg });
+  else if (ty === 'frame') bcastAll({ t: 'frimg', map: imgMaps().fimg });
+  else bcastAll({ t: 'npimg', map: imgMaps().npimg });
+  const n = ps.n + ni; return Object.assign(itemsGet(uid, ty), { msg: n ? `✅ ${TYPES[ty]}: ${n} ta o'zgarish saqlandi` : "O'zgarish yo'q" });
 }
 // sovg'a narxlarini o'zgartirish — FAQAT creator. map: { gk: narx | '' (asl narxga qaytarish) }
 const GP_MAX = 1000000;
@@ -264,6 +321,7 @@ function media(ws, m) {
   const r = rooms.get(ws.room); if (!r) return;
   let kind = m.kind === 'video' ? 'video' : m.kind === 'audio' ? 'audio' : 'music', id = String(m.id || ''), title = String(m.title || 'YouTube').slice(0, 120), src = '', perf = '';
   if (kind === 'audio') { const t = db.tracks && db.tracks[id]; if (!t) return notice(ws, 'Musiqa topilmadi'); src = '/media/t/' + id; title = t.title || 'Musiqa'; perf = t.perf || ''; }
+  else if (kind === 'music') return notice(ws, "🎵 Musiqa faqat Telegram'dan qo'yiladi (YouTube — faqat video)");
   else if (!/^[\w-]{11}$/.test(id)) return;
   // boshqalar faqat 1 daqiqadan keyin almashtira oladi (qo'ygan odam va adminlar — istalgan payt)
   if (r.media && r.media.by !== ws.uid && !core.isAdmin(ws.uid)) { const left = MEDIA_LOCK - Math.floor((Date.now() - r.media.at) / 1000); if (left > 0) return notice(ws, `🎵 Musiqani ${left} soniyadan keyin almashtirish mumkin`); }
@@ -295,7 +353,7 @@ dm.setOnline(uid => { const w = online.get(String(uid)); return w && w.readyStat
 function connect(ws, u, noJoin) {
   const old = online.get(u.id); if (old && old !== ws) { send(old, { t: 'kicked', msg: 'Boshqa qurilmadan kirildi' }); old.close(); }
   ws.uid = u.id; online.set(u.id, ws);
-  send(ws, { t: 'hello', me: card(u.id), gifts: loadGifts(), gestures: gestList(), levels: core.LEVELS, emoji: core.canEmoji(u.id), icons: db.icons || {}, blk: u.blk || [], dmu: dm.unreadTotal(u.id) });
+  send(ws, Object.assign({ t: 'hello', me: card(u.id), gifts: loadGifts(), gestures: gestList(), levels: core.LEVELS, emoji: core.canEmoji(u.id), icons: db.icons || {}, blk: u.blk || [], dmu: dm.unreadTotal(u.id) }, imgMaps()));
   send(ws, costs(u.id));
   if (!noJoin) join(ws);
 }
@@ -367,4 +425,4 @@ function bottle(ws, m) {
   r.bottle = b[0]; r.btBy = { id: ws.uid, name: u.name, until: now + BT_LOCK }; persist(r); touch();
   bcast(r, { t: 'bottle', k: b[0], n: b[1], by: u.name, uid: ws.uid, left: BT_LOCK });
 }
-module.exports = { giftPrice, bottlePrice, bottle, recent, media, mediaStop, mediaEnd, gift, gesture, kick, save, list, switchRoom, lock, theme, access, connect, disconnect, spin, choice, chat, send, online, leave, join, rooms };
+module.exports = { itemsGet, itemsSave, imgMaps, giftPrice, bottlePrice, bottle, recent, media, mediaStop, mediaEnd, gift, gesture, kick, save, list, switchRoom, lock, theme, access, connect, disconnect, spin, choice, chat, send, online, leave, join, rooms };

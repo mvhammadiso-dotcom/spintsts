@@ -18,6 +18,10 @@ function reg(t) {
 const view = id => { const t = tracks()[id]; return t ? { id, title: t.title, perf: t.perf || '', dur: t.dur || 0 } : null; };
 const addTo = (u, key, id) => { u[key] = [id, ...(u[key] || []).filter(x => x !== id)].slice(0, 60); touch(); };
 const listOf = (u, key) => (u[key] || []).map(view).filter(Boolean);
+// musiqa kanali (m.): kanalga joylangan musiqalar — bot kanalda admin bo'lsa yangi postlar o'zi qo'shiladi
+const mch = () => { const d = db.mch || (db.mch = {}); d.ch = d.ch || process.env.MUSIC_CHANNEL || '@mrlistm'; d.list = d.list || []; return d; };
+const chMatch = chat => { if (!chat) return false; const c = mch().ch; return /^@/.test(c) ? String(chat.username || '').toLowerCase() === c.slice(1).toLowerCase() : String(chat.id) === c; };
+function chAdd(a) { const id = fromTg(a), d = mch(); d.list = [id, ...d.list.filter(x => x !== id)].slice(0, 1000); touch(); return id; }
 const fromTg = a => reg({ key: 'tg:' + (a.file_unique_id || a.file_id), fid: a.file_id, title: a.title || (a.file_name || 'Audio').replace(/\.[^.]+$/, ''), perf: a.performer || '', dur: a.duration || 0 });
 
 function prune() {
@@ -97,6 +101,24 @@ function bgUpload(req, res, json) {
     prune(); json(res, { ok: true, url: '/media/bg/' + file });
   });
 }
+// creator ikonlari: alohida papka (DATA_DIR/icons), avtomatik tozalanmaydi; 1 MB gacha, faqat rasm
+const IDIR = path.join(DIR, 'icons'); try { fs.mkdirSync(IDIR, { recursive: true }); } catch {}
+function icUpload(req, res, json) {
+  const ext = BGX[String(req.headers['content-type'] || '').split(';')[0].trim()];
+  if (!ext) { req.resume(); return json(res, { ok: false, msg: 'Faqat rasm (png, webp, jpg)' }, 415); }
+  const LIM = 1024 * 1024, chunks = []; let n = 0, bad = false;
+  req.on('data', c => { n += c.length; if (n > LIM) { if (!bad) { bad = true; json(res, { ok: false, msg: 'Ikon 1 MB dan katta' }, 413); req.destroy(); } } else chunks.push(c); });
+  req.on('end', () => {
+    if (bad) return; const buf = Buffer.concat(chunks); if (buf.length < 100) return json(res, { ok: false, msg: "Rasm bo'sh" }, 400);
+    const file = 'ic_' + crypto.createHash('sha1').update(buf).digest('hex').slice(0, 16) + ext;
+    try { fs.writeFileSync(path.join(IDIR, file), buf); } catch { return json(res, { ok: false, msg: "Saqlab bo'lmadi" }, 500); }
+    json(res, { ok: true, url: '/media/ic/' + file });
+  });
+}
+function icServe(req, res, name) {
+  if (!/^ic_[0-9a-f]{16}\.(jpg|png|webp)$/.test(name)) { res.writeHead(404); return res.end(); }
+  fs.readFile(path.join(IDIR, name), (e, d) => { if (e) { res.writeHead(404); return res.end(); } res.writeHead(200, { 'Content-Type': BGT[path.extname(name)], 'Cache-Control': 'public, max-age=604800, immutable' }); res.end(d); });
+}
 function bgServe(req, res, name) {
   if (!/^bg_[0-9a-f]{16}\.(jpg|png|webp)$/.test(name)) { res.writeHead(404); return res.end(); }
   fs.readFile(path.join(MDIR, name), (e, d) => { if (e) { res.writeHead(404); return res.end(); } res.writeHead(200, { 'Content-Type': BGT[path.extname(name)], 'Cache-Control': 'public, max-age=86400' }); res.end(d); });
@@ -130,4 +152,4 @@ function dmServe(req, res, name) {
   if (!/^dm_[0-9a-f]{16}\.(jpg|png|webp|webm|ogg|m4a|mp3|aac)$/.test(name)) { res.writeHead(404); return res.end(); }
   rangeSend(req, res, path.join(MDIR, name), DMT[path.extname(name)]);
 }
-module.exports = { dmUpload, dmServe, bgOk, bgUpload, bgServe, upload, serve, fromTg, addTo, listOf, view, tracks, MAX };
+module.exports = { mch, chMatch, chAdd, icUpload, icServe, dmUpload, dmServe, bgOk, bgUpload, bgServe, upload, serve, fromTg, addTo, listOf, view, tracks, MAX };

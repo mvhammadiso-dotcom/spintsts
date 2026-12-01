@@ -1,7 +1,7 @@
 // Telegram bot (long polling, bog'liqliksiz). Admin/Creator menyu ID orqali tekshiriladi.
 const fs = require('fs'), path = require('path');
 const core = require('./core'), { db, user } = require('./db');
-const TOKEN = process.env.BOT_TOKEN, API = `https://api.telegram.org/bot${TOKEN}/`;
+const TOKEN = process.env.BOT_TOKEN, API = `${process.env.TG_API || 'https://api.telegram.org'}/bot${TOKEN}/`;
 const D = require('./db');
 const WH = require('crypto').createHash('sha256').update(String(TOKEN)).digest('hex').slice(0, 32);   // webhook yo'li va maxfiy kalit
 const webUrl = () => (process.env.PUBLIC_URL || process.env.RENDER_EXTERNAL_URL || '').replace(/\/+$/, '');
@@ -64,7 +64,9 @@ async function onMessage(m) {
   const au = m.audio || (m.document && /^audio\//.test(m.document.mime_type || '') ? m.document : null);
   if (au && m.chat.type === 'private') {   // botga yuborilgan musiqa -> o'yindagi "Telegram" bo'limiga
     if ((au.file_size || 0) > 20 * 1024 * 1024) return say(chat, '❗ Fayl 20 MB dan katta — Telegram bot uni yuklay olmaydi');
-    const M = require('./media'), tid = M.fromTg(au); M.addTo(user(id), 'tgm', tid);
+    const M = require('./media'), fwd = (m.forward_origin && m.forward_origin.chat) || m.forward_from_chat;
+    if (fwd && M.chMatch(fwd) && core.isAdmin(id)) { const t = M.chAdd(au); return say(chat, `🎵 «${M.view(t).title}» — m. (${M.mch().ch}) ro'yxatiga qo'shildi.`); }   // kanaldagi eski musiqalarni import
+    const tid = M.fromTg(au); M.addTo(user(id), 'tgm', tid);
     return say(chat, `✅ «${M.view(tid).title}» qo'shildi.\nO'yinda 🎵 → Telegram bo'limidan stolga qo'ying.`, playKb());
   }
   const existed = require('./db').find(id), eligible = !existed || (!existed.gender && !existed.refBy);
@@ -89,7 +91,9 @@ async function onMessage(m) {
   return say(chat, `🍾 Spin the Bottle'ga xush kelibsiz, ${m.from.first_name}!\n${b ? '🏷 ' + b + '\n' : ''}❤ Yurak: ${u.hearts || 0}  ·  ⭐ Ball: ${u.score}${un ? `\n💬 O'qilmagan xabarlar: ${un}` : ''}\n\n` + (kb ? "Tanlang 👇" : 'Webapp manzili hali tayyor emas, biroz kuting...'), kb);
 }
 async function onCallback(q) {
-  const id = String(q.from.id), chat = q.message.chat.id, [k, v] = q.data.split(':');
+  const id = String(q.from.id), [k, v] = String(q.data || '').split(':');
+  if (k === 'gw') return require('./sub').gwClaim(q, v);   // kanaldagi "Olish" tugmasi — hamma uchun
+  const chat = q.message && q.message.chat.id;
   tg('answerCallbackQuery', { callback_query_id: q.id });
   if (!core.isAdmin(id)) return;
   if (k === 'b' && core.isCreator(id)) return backup(true);
@@ -133,10 +137,15 @@ async function restore(m) {
     D.replaceAll(j); return say(m.chat.id, `✅ Tiklandi: ${Object.keys(j.users).length} foydalanuvchi`);
   } catch (e) { return say(m.chat.id, '❗ Tiklab bo\'lmadi: ' + e.message); }
 }
-function handleUpdate(up) {
-  (up.message ? onMessage(up.message) : up.callback_query ? onCallback(up.callback_query) : up.pre_checkout_query ? onPre(up.pre_checkout_query) : Promise.resolve()).catch(e => console.error('bot:', e.message));
+function onChannel(p) {   // musiqa kanaliga yangi post: audio bo'lsa m. ro'yxatiga
+  const M = require('./media'), au = p.audio || (p.document && /^audio\//.test(p.document.mime_type || '') ? p.document : null);
+  if (au && M.chMatch(p.chat) && (au.file_size || 0) <= 20 * 1024 * 1024) M.chAdd(au);
+  return Promise.resolve();
 }
-const ALLOWED = ['message', 'callback_query', 'pre_checkout_query'];
+function handleUpdate(up) {
+  (up.channel_post ? onChannel(up.channel_post) : up.message ? onMessage(up.message) : up.callback_query ? onCallback(up.callback_query) : up.pre_checkout_query ? onPre(up.pre_checkout_query) : Promise.resolve()).catch(e => console.error('bot:', e.message));
+}
+const ALLOWED = ['message', 'callback_query', 'pre_checkout_query', 'channel_post'];
 async function start() {
   const me = await tg('getMe'); if (!me.ok) return console.error('BOT_TOKEN xato:', me.description);
   console.log('Bot: @' + me.result.username); BOTNAME = me.result.username;

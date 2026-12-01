@@ -126,17 +126,21 @@ function resolve(r) {
 const D = (e, c, s = 0, k = 0) => ({ e, c, s, k });
 const DEFAULT_GIFTS = [D('🌹', 1), D('🍓', 1), D('☕', 1), D('💐', 2), D('🍾', 2, 0, 3), D('🧸', 3, 0, 5), D('👑', 3, 4), D('🎂', 4, 6), D('💎', 5, 10)];
 let giftCache = { t: 0, list: null };
+const MAGIC_V = (() => { try { return Math.floor(fs.statSync(path.join(__dirname, '..', 'public', 'img', 'special', 'magic.webp')).mtimeMs / 1000).toString(36); } catch { return '1'; } })();
 function loadGifts() {
   if (giftCache.list && Date.now() - giftCache.t < 10000) return giftCache.list;
   const dir = path.join(__dirname, '..', 'public', 'img', 'gifts'); let f = [];
-  try { f = fs.readdirSync(dir).filter(x => /\.(png|webp|jpe?g|gif|svg)$/i.test(x)).sort((a, b) => a.localeCompare(b, undefined, { numeric: true })); } catch {}
+  // tartib: o'pich/pomidor/tuxum → o'yinning asl sovg'alari (g###) → creator qo'shgan sovg'alar (b###) eng oxirida
+  const rk = x => /^a\d/.test(x) ? 0 : /^b\d/.test(x) ? 2 : 1;
+  try { f = fs.readdirSync(dir).filter(x => /\.(png|webp|jpe?g|gif|svg)$/i.test(x)).sort((a, b) => rk(a) - rk(b) || a.localeCompare(b, undefined, { numeric: true })); } catch {}
+  const ver = x => { try { return '?v=' + Math.floor(fs.statSync(path.join(dir, x)).mtimeMs / 1000).toString(36); } catch { return ''; } };   // rasm yangilansa — kesh yangilanadi
   let list = DEFAULT_GIFTS;
   if (f.length) list = f.map(x => {
-    const g = { e: 'img/gifts/' + encodeURIComponent(x), c: 1, s: 0, k: 0 };
+    const g = { e: 'img/gifts/' + encodeURIComponent(x) + ver(x), c: 1, s: 0, k: 0 };
     for (const t of x.replace(/\.[^.]+$/, '').split('_')) { let m; if (t === 'm') g.m = 1; else if (t === 'hat' || t === 'drk') g.slot = t; else if (t === 'kis') g.fx = 'kiss'; else if (t === 'spl') g.fx = 'splat'; else if (t === 'egg') g.fx = 'egg'; else if (t === 'stk') g.fx = 'stick'; else if (t === 'vid') g.kind = 'video'; else if (t === 'mus') g.kind = 'music'; else if (/^\d+$/.test(t)) g.c = Math.min(+t, 100000); else if ((m = t.match(/^s(\d+)$/i))) g.s = +m[1]; else if ((m = t.match(/^k(\d+)$/i))) g.k = +m[1]; else if ((m = t.match(/^car(\d+)$/))) g.car = +m[1]; else if ((m = t.match(/^h(\d+)$/))) g.give = Math.min(+m[1], 100000); }
     return g;
   });
-  giftCache = { t: Date.now(), list: list.concat([{ e: 'img/special/magic.svg', c: core.MAGIC_COST, magic: 1, s: 0, k: 0, slot: 'drk' }]) };
+  giftCache = { t: Date.now(), list: list.concat([{ e: 'img/special/magic.webp?v=' + MAGIC_V, c: core.MAGIC_COST, magic: 1, s: 0, k: 0, slot: 'drk' }]) };
   return giftCache.list;
 }
 // to: o'yinchi ID, yoki guruh: '@f' (barcha qizlar), '@m' (barcha yigitlar), '@all' (hamma)

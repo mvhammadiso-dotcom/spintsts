@@ -98,6 +98,7 @@ const LN = {
   dice: 'M4 4h16v16H4zM8.5 8.5h.01M15.5 15.5h.01M12 12h.01M15.5 8.5h.01M8.5 15.5h.01',
   calendar: 'M4 5h16v16H4zM4 10h16M8 3v4M16 3v4M8 14h.01M12 14h.01M16 14h.01M8 17.5h.01M12 17.5h.01',
   frame: 'M3.5 3.5h17v17h-17zM7 7h10v10H7z',
+  bag: 'M5 8h14l-1.2 12.5H6.2zM9 8V6.5a3 3 0 016 0V8', user: 'M12 12a4 4 0 100-8 4 4 0 000 8zM4.5 20.5c.8-3.6 3.8-5.5 7.5-5.5s6.7 1.9 7.5 5.5',
   coin: 'M12 2.5a9.5 9.5 0 1 0 0 19 9.5 9.5 0 0 0 0-19zM15 9c-.4-1-1.6-1.6-3-1.6-1.8 0-3 .9-3 2.1 0 2.8 6 1.5 6 4.3 0 1.2-1.3 2.2-3 2.2-1.5 0-2.7-.6-3.1-1.6M12 5.5v2M12 16.5v2',
   reply: 'M9 7 4 12l5 5M4 12h10a6 6 0 0 1 6 6v1',
   hash: 'M5 9h15M4 15h15M10 3 8 21M16 3l-2 18',
@@ -259,12 +260,19 @@ function drawSeats() {
     e.className = 'seat' + (p ? '' : ' empty') + (p && !prev[p.id] ? ' nw' : '') + (p && p.vip ? ' vip' : '') + (p && frameOk(p.frame) ? ' hasfr' + (frameRound(p.frame) ? ' fround' : '') + (frameNamed(p.frame) ? ' fnamed' : '') : '');
     if (p && vipHide.has(p.id)) e.style.visibility = 'hidden';
     const q = SP[i] || [50, 50]; e.style.left = q[0] + '%'; e.style.top = q[1] + '%';
-    e.innerHTML = p ? `${av(p).replace(/<\/div>$/, marksHtml(p.id) + '</div>')}${p.frame ? frameSvg(p.frame, '', p.name) : ''}${p.kisses ? `<div class="kb">${fmtK(p.kisses)}</div>` : ''}${lipHtml(p.id)}${decoHtml(p.id)}<div class="nm">${label(p)}</div>` : '<div class="ph"></div>';
+    e.innerHTML = p ? `${av(p).replace(/<\/div>$/, marksHtml(p.id) + '</div>')}${p.frame ? frameSvg(p.frame, '', p.name) : ''}${p.kisses ? `<div class="kb">${fmtK(p.kisses)}</div>` : ''}${lipHtml(p.id)}${decoHtml(p.id)}${p.nn && NPL[p.nn] ? `<div class="nm nmp">${nnHtml(p.nn, p)}</div>` : `<div class="nm">${label(p)}</div>`}` : '<div class="ph"></div>';
     if (p) { e.dataset.uid = p.id; e.onclick = () => seatTap(p); }
     t.appendChild(e); seatEls[i] = e;
   });
-  drawSeats.p = cur; mark(); hdr(); kickTick();
+  drawSeats.p = cur; mark(); hdr(); kickTick(); requestAnimationFrame(clampNames);
 }
+// stoldagi ism ramkasi stol chetidan chiqib ketmasin
+function clampNames() {
+  const tr = $('tbl').getBoundingClientRect();
+  document.querySelectorAll('#tbl .nm.nmp').forEach(n => { n.style.marginLeft = '0px'; const r = n.getBoundingClientRect(); let dx = 0;
+    if (r.right > tr.right - 3) dx = tr.right - 3 - r.right; if (r.left + dx < tr.left + 3) dx = tr.left + 3 - r.left; if (dx) n.style.marginLeft = dx + 'px'; });
+}
+addEventListener('resize', () => requestAnimationFrame(clampNames));
 // 1-bosish: o'zingiz — animatsiyali emoji, boshqa odam — sovg'a. 2-bosish: profil menyusi
 function seatTap(p) {
   const on = $('stk').classList.contains('on'); hap('light');
@@ -403,7 +411,7 @@ function on(m) {
     case 'icons': applyIcons(m.icons); break;
     case 'bottle': if (room) { room.bottle = m.k; room.btBy = { name: m.by, left: m.left }; } setBtl(); sys(`🍾 ${m.by} stolga «${m.n}» butilkasini qo'ydi`); sfx('pop');
       { const b = $('btl'); b.classList.remove('btin'); void b.offsetWidth; b.classList.add('btin'); } if ($('md').classList.contains('on') && document.querySelector('.btg')) { btSel = m.k; renderBottles(); } if (m.uid === me.id) hap('success', 1); break;
-    case 'card': if (room && room.seats[m.seat] && room.seats[m.seat].id === m.p.id) { room.seats[m.seat] = m.p; drawSeats(); } if (m.p.id === me.id) { me.frame = m.p.frame; me.np = m.p.np; } break;
+    case 'card': if (room && room.seats[m.seat] && room.seats[m.seat].id === m.p.id) { room.seats[m.seat] = m.p; drawSeats(); } if (m.p.id === me.id) { me.frame = m.p.frame; me.np = m.p.np; me.nn = m.p.nn; } break;
     case 'notice': toast(m.msg); if (m.shop) shop(m.msg); else if (m.coins) coinShop(m.msg); else if (m.pass) emoLocked(); break;
     case 'banned': ws.final = 1; show('login'); $('go').style.display = 'none'; $('bar0').style.display = 'none'; $('lmsg').textContent = m.msg || 'Siz bloklangansiz'; break;
     case 'kicked': case 'error': ws.final = 1; show('login'); $('go').style.display = 'none'; $('bar0').style.display = 'none'; $('lmsg').textContent = m.msg || 'Xato'; break;
@@ -725,19 +733,41 @@ function flyFx(src, dst, img, kind) {
     else { sfx('kiss'); dst.insertAdjacentHTML('beforeend', kissImg('lip')); emit('heart', x2, y2, 6, { up: 2, v0: .8, v1: 2.5, life: 70, z0: .18, z1: .3 }); }
   }, T - 20);
 }
-const GANIM = ['g-bnc', 'g-beat', 'g-flt', 'g-bnc', 'g-beat'];
-const NOTO = 'https://fonts.gstatic.com/s/e/notoemoji/latest/';
-const cpOf = (e, fe) => [...String(e)].map(c => c.codePointAt(0).toString(16)).filter(h => fe || h !== 'fe0f').join('_');
-function liveEmo(e) {   // jonli (animatsiyali) emoji: avval to'liq kod, keyin fe0f'siz, oxiri — iOS rasm
-  const a = NOTO + cpOf(e, 1) + '/512.webp', b = NOTO + cpOf(e, 0) + '/512.webp', c = EMO_CDN + emoFile(e) + '.png';
-  return `<img class="lv" src="${a}" data-n="${b}" data-f="${c}" alt="" draggable="false" onload="if(this.src.indexOf('gstatic')>0)this.parentNode.classList.add('live')" onerror="if(this.dataset.n&&this.src!==this.dataset.n){this.src=this.dataset.n;this.dataset.n=''}else{this.onerror=null;this.src=this.dataset.f}">`;
+// ---------- iOS emoji — avatar ustida jonli harakat (aylanmaydi): har emojiga o'z harakati va zarrachalari ----------
+// [harakat, zarracha emoji, soni, zarracha turi: fall — ko'zdan yosh, side — kulgidan otilgan yosh, rise — ko'tariladi, pop — atrofda chaqnaydi]
+const EA = {
+  '😂': ['laugh', '💧', 6, 'side'], '🤣': ['laugh', '💧', 6, 'side'], '😭': ['sob', '💧', 8, 'fall'], '😢': ['sad', '💧', 3, 'fall1'], '🥺': ['tremble', '💧', 2, 'fall1'],
+  '❤️': ['beat', '❤️', 5, 'rise'], '❤': ['beat', '❤️', 5, 'rise'], '🥰': ['beat', '💕', 5, 'rise'], '😍': ['beat', '❤️', 5, 'rise'], '😘': ['kiss', '❤️', 3, 'kiss'], '💋': ['kiss', '❤️', 4, 'rise'],
+  '😡': ['angry', '💢', 3, 'pop'], '😱': ['scream', '❗', 2, 'pop'], '🤔': ['think', '❔', 2, 'rise'], '🙄': ['roll'], '😴': ['sleep', '💤', 3, 'zz'],
+  '👍': ['thumb', '✨', 4, 'pop'], '👏': ['clap', '✨', 5, 'pop'], '🙏': ['pray', '✨', 3, 'pop'], '🔥': ['flick', '✨', 3, 'rise'], '❤️‍🔥': ['flick', '🔥', 3, 'rise'],
+  '💎': ['shine', '✨', 5, 'pop'], '👑': ['shine', '✨', 5, 'pop'], '🥳': ['party', '🎉', 4, 'pop'], '🤑': ['bounce', '💵', 4, 'rise'], '😎': ['nod', '✨', 2, 'pop'],
+  '🤩': ['pulse', '⭐', 5, 'pop'], '😈': ['wob', '🔥', 2, 'rise'], '🤡': ['wob'], '🤪': ['crazy'], '🤯': ['blast', '💥', 2, 'pop'], '🌹': ['sway', '🌸', 3, 'rise'],
+  '💐': ['sway', '🌸', 3, 'rise'], '💔': ['break', '💧', 2, 'fall1'], '😇': ['bob', '✨', 3, 'pop'], '🥂': ['clink', '✨', 3, 'pop'], '🤗': ['hug', '💛', 3, 'rise'],
+  '🤭': ['giggle'], '😉': ['wink', '✨', 1, 'pop'], '😊': ['bob', '💛', 2, 'rise'], '😏': ['smirk'], '🫣': ['peek'], '🫡': ['salute'], '🤠': ['tip'], '😜': ['crazy']
+};
+const rr = (a, b) => a + Math.random() * (b - a);
+function iosEmo(e) {
+  const d = EA[e] || EA[String(e).replace(/️/g, '')] || ['bob'], [an, pe, n = 0, kind = 'rise'] = d, src = pe ? EMO_CDN + emoFile(pe) + '.png' : '';
+  let pts = '';
+  for (let i = 0; i < n; i++) {
+    let x, y, dx = 0, dl = .55 + i * .42, du = 1.5, sz = 24, k = kind;
+    if (kind === 'fall') { x = i % 2 ? 60 : 24; y = 44; dl = .5 + Math.floor(i / 2) * .5 + (i % 2) * .22; du = 1.05; sz = 16; }
+    else if (kind === 'fall1') { x = 26; y = 46; dl = .7 + i * .9; du = 1.3; sz = 16; k = 'fall'; }
+    else if (kind === 'side') { x = i % 2 ? 66 : 14; y = 34; dx = i % 2 ? 55 : -55; dl = .5 + Math.floor(i / 2) * .5; du = .95; sz = 17; }
+    else if (kind === 'pop') { x = rr(-8, 82); y = rr(-8, 70); dl = .5 + i * .38; du = .9; sz = 22; }
+    else if (kind === 'zz') { x = 62 + i * 6; y = 8 - i * 4; dx = 14; dl = .5 + i * .6; du = 1.8; sz = 18 + i * 5; k = 'rise'; }
+    else if (kind === 'kiss') { x = 58; y = 38; dx = rr(20, 45); dl = .9 + i * .55; du = 1.4; sz = 22; k = 'rise'; }
+    else { x = rr(5, 70); y = rr(10, 35); dx = rr(-18, 18); }
+    pts += `<img class="pt pt-${k}" src="${src}" alt="" style="left:${x.toFixed(0)}%;top:${y.toFixed(0)}%;width:${sz}%;--dx:${dx.toFixed(0)}%;animation-delay:${dl.toFixed(2)}s;animation-duration:${du}s">`;
+  }
+  return `<div class="iew"><img class="ie a-${an}" src="${EMO_CDN + emoFile(e)}.png" alt="" draggable="false">${pts}</div>`;
 }
 function onGesture(m) {
   if (m.uid === me.id && m.c !== undefined) { me.coins = m.c; if ($('stk').classList.contains('on') && tab === 'gest') buildTray(); } sfx('pop');
   const targets = [seatEl(m.uid)]; if ($('pair').style.display === 'block') { if (room.from === m.uid) targets.push($('pa')); else if (room.target === m.uid) targets.push($('pb')); }
   for (const el of targets) {
     if (!el) continue; el.querySelectorAll('.gst').forEach(x => x.remove());
-    const d = document.createElement('div'); d.className = 'gst'; d.innerHTML = `<div class="${GANIM[m.i % GANIM.length]}">${liveEmo(m.e)}</div>`; el.appendChild(d);
+    const d = document.createElement('div'); d.className = 'gst'; d.innerHTML = iosEmo(m.e); el.appendChild(d);
     setTimeout(() => d.classList.add('out'), 3800); setTimeout(() => d.remove(), 4300);
   }
   const [x, y] = seatXY(m.uid); emit(/❤|💋|🥰|😍|😘|🌹|💐/.test(m.e) ? 'heart' : 'star', x, y, 6, { up: 1.5, v0: .8, v1: 2.5, life: 60, z0: .2, z1: .32 });
@@ -774,7 +804,7 @@ const canLock = () => me && ((me.perms || []).includes('lock') || isOwner());
 const canBg = () => me && room && (!room.owner || isOwner() || (me.perms || []).includes('bg'));   // hamma (sotib olingan stolda — egasi)
 $('b4').onclick = e => {
   e.stopPropagation(); const p = $('pop');
-  const it = [['mail', "openMsgs('game')", 'Xabarlar', 'bl'], ['table', 'tables()', 'Stollar', 'or'], ['invite', 'invite()', 'Taklif', 'gr'], ['calendar', 'dailyUI()', 'Bonus', 'pk'], ['frame', 'framesUI()', 'Ramkalar', 'yl'], ['bottle', 'bottlesUI()', 'Butilka', 'gr'], ['trophy', 'ach()', 'Yutuqlar', 'yl'], ['help', 'rules()', 'Qoidalar', 'gy']];
+  const it = [['mail', "openMsgs('game')", 'Xabarlar', 'bl'], ['table', 'tables()', 'Stollar', 'or'], ['invite', 'invite()', 'Taklif', 'gr'], ['calendar', 'dailyUI()', 'Bonus', 'pk'], ['bag', 'shopUI()', 'Shop', 'yl'], ['bottle', 'bottlesUI()', 'Butilka', 'gr'], ['trophy', 'ach()', 'Yutuqlar', 'yl'], ['help', 'rules()', 'Qoidalar', 'gy']];
   if (canLock()) it.push([room && room.locked ? 'unlock' : 'lock', "S({t:'lock'})", 'Qulf', 'yl']);
   if (canBg()) it.push(['palette', 'themeDlg()', 'Fon', 'pk']);
   if (staff()) it.push(['shield', 'panel()', 'Panel', 'pu']);
@@ -796,7 +826,7 @@ function settings() {
   modal(`<p class="mt">Sozlamalar</p><div class="uisel">${U.map(([k, i, t]) => `<button class="${uiPref === k ? 'on' : ''}" onclick="setUI('${k}')">${I(i)}${t}</button>`).join('')}</div><div class="lr">${av(me)}<div class="n">${label(me)}</div></div><div style="margin:4px 0 8px">${bdg(me.badges, me.role)}</div>
   <div class="stt"><div><b>${fmtK(me.kisses || 0)}</b><small>💋 o'pish</small></div><div><b>${fmtK(me.hearts || 0)}</b><small>❤ yurak</small></div><div><b>${fmtK(me.coins || 0)}</b><small>🪙 coin</small></div></div>
   <div class="pinf"><button class="idc" onclick="copyId('${esc(me.id)}')">ID ${esc(me.id)} ${I('copy')}</button><span>⭐ ${me.stars || 0} · ${esc(me.level || '')}</span></div>
-  <div style="display:flex;gap:8px"><button class="ob pill3 yl" onclick="framesUI()">${I('frame')} Ramkalar</button><button class="ob pill3 pk" onclick="dailyUI()">${I('calendar')} Kunlik bonus</button></div>
+  <div style="display:flex;gap:8px"><button class="ob pill3 yl" onclick="shopUI('prof')">${I('bag')} Shop</button><button class="ob pill3 pk" onclick="dailyUI()">${I('calendar')} Kunlik bonus</button></div>
   <button class="ob pill3 ${SND.on ? 'bl' : 'ol'}" id="sndb" onclick="toggleSnd()">${SND.on ? '🔊 Ovoz yoqilgan' : '🔇 Ovoz o\'chirilgan'}</button>
   <button class="ob pill3" onclick="closeM();onboard()">Jins / yoshni o'zgartirish</button><button class="ob pill3 gr" onclick="shop()">❤ Yurak sotib olish</button>`);
 }
@@ -837,17 +867,17 @@ async function shop(why) {
   modal(`<div class="hdb" style="background:linear-gradient(#f2593a,#e8903c);text-align:center"><h4>❤ Yuraklar do'koni</h4><small>${why ? esc(why) + ' · ' : ''}Sizda: ❤ ${r.hearts}</small></div>
   <div class="shp">${r.packs.map((p, n) => `<div class="hpk" style="animation-delay:${n * .04}s"><svg class="hsv" viewBox="0 0 24 24"><path d="${P.heart}"/></svg><b>${p.h}</b><button class="pill3 yl sbtn" onclick="buy('${p.k}')">${I('star')}${p.s}</button></div>`).join('')}</div>
   <div class="pcard">${I('crown', 'pcrown')}<div><b>Premium pass · 30 kun</b>VIP, 7-stol, chatda emoji, VIP imo-ishoralar, pass mukofotlari${r.has ? '<br>✅ Faol' : ''}</div><button class="pill3 yl sbtn" onclick="buy('pass')">${I('star')}${r.pass.s}</button></div>
-  <div class="pcard npcard" onclick="npUI()"><img class="npico" src="img/nameplates/a_lion.webp" alt=""><div><b>Chat ism ramkalari</b>Ismingiz chatda bezakli ramkada chiqadi · ❤ evaziga</div><button class="pill3 yl sbtn">Ochish</button></div>
+  <div class="pcard npcard" onclick="shopUI('chat')"><img class="npico" src="img/nameplates/a_lion.webp" alt=""><div><b>Shop: ramkalar</b>Profil, ism va chat ramkalari · ❤ evaziga</div><button class="pill3 yl sbtn">Ochish</button></div>
   <p style="text-align:center;color:var(--t2);font-size:11px;font-weight:700;margin:8px 0 0">To'lov Telegram Stars ⭐ orqali</p><div id="out"></div>`);
 }
 // ---------- chat ism ramkalari (do'kon) ----------
 const NPL = {"a_lion":[440,93,107,333,26,26,"#1c1a17"],"a_tiger":[440,92,109,330,21,28,"#1c1a17"],"a_wolf":[440,92,117,323,22,21,"#f7e2a6"],"a_snake":[440,90,110,331,22,21,"#f7e2a6"],"a_monkey":[440,95,109,330,24,23,"#f7e2a6"],"a_bear":[440,89,112,327,26,22,"#f7e2a6"],"a_dragon":[440,93,121,318,26,23,"#f7e2a6"],"a_eagle":[440,97,107,332,27,27,"#f7e2a6"],"a_giraffe":[440,100,109,330,32,19,"#f7e2a6"],"flame":[440,177,81,359,47,47,"#141414"],"baroque":[440,119,46,394,31,25,"#3b2608"],"ruby":[440,108,42,398,16,16,"#f7e2a6"],"crystal":[440,130,97,348,37,30,"#f7e2a6"],"minimal":[440,147,93,349,35,35,"#f7e2a6"],"crown":[440,166,172,381,96,33,"#f7e2a6",0.13,0.386,0.332,0.912],"blue":[440,188,190,391,73,69,"#1c3aa6",0.155,0.23,0.389,0.775],"royal":[440,204,132,389,77,55,"#f7e2a6"]};   // [W,H, o'rta qism x0,x1, tepa/past chiziq T,B, matn rangi, (avatar doirasi)]
-function npBubble(k, inner, p) {
-  const m = NPL[k]; if (!m) return inner; const [W, H, xa, xb, T, B, col, cx0, cy0, cx1, cy1] = m, d = `img/nameplates/${k}`;
+function npBubble(k, inner, p, fs) {
+  const m = NPL[k]; if (!m) return inner; const [W, H, xa, xb, T, B, col, cx0, cy0, cx1, cy1] = m, d = `img/nameplates/${k}`, q = `.webp?v=${AV}`;
   const circ = cx0 !== undefined && p ? `<span class="npa" style="left:calc(${(cx0 * W).toFixed(1)}px * var(--s));top:calc(${(cy0 * H).toFixed(1)}px * var(--s));width:calc(${((cx1 - cx0) * W).toFixed(1)}px * var(--s));height:calc(${((cy1 - cy0) * H).toFixed(1)}px * var(--s))">${av(p)}</span>` : '';
   const dark = parseInt(col.slice(1, 3), 16) < 128;
-  return `<div class="npb${dark ? ' dk' : ''}" data-np="${k}" style="--fc:${({ blue: '#2c50c4', crown: '#e0902a' })[k] || '#d4ad5c'};--H:${H};--T:${T};--B:${B};--MW:${xb - xa};--LW:${xa};--RW:${W - xb};color:${col}"><span class="npLw"><img class="npL" src="${d}_L.webp" alt="" draggable="false">${circ}</span>`
-    + `<div class="npM" style="border-image-source:url(${d}_M.webp);border-image-slice:${T} 0 ${B} 0 fill"><div class="npc">${inner}</div></div><img class="npR" src="${d}_R.webp" alt="" draggable="false"></div>`;
+  return `<div class="npb${dark ? ' dk' : ''}${fs ? ' fix' : ''}" data-np="${k}" style="${fs ? `--s:${fs.toFixed(3)};` : ''}--fc:${({ blue: '#2c50c4', crown: '#e0902a' })[k] || '#d4ad5c'};--H:${H};--T:${T};--B:${B};--MW:${xb - xa};--LW:${xa};--RW:${W - xb};color:${col}"><span class="npLw"><img class="npL" src="${d}_L${q}" alt="" draggable="false">${circ}</span>`
+    + `<div class="npM" style="border-image-source:url(${d}_M${q});border-image-slice:${T} 0 ${B} 0 fill"><div class="npc">${inner}</div></div><img class="npR" src="${d}_R${q}" alt="" draggable="false"></div>`;
 }
 // ramka o'lchami matnga moslanadi: bir xil masshtab (bezaklar cho'zilmaydi), faqat o'rta qism eniga cho'ziladi
 function npFit(el) {
@@ -856,19 +886,34 @@ function npFit(el) {
   for (let i = 0; i < 4; i++) { el.style.setProperty('--s', s.toFixed(3)); const h = c.offsetHeight + 2, ns = Math.min(smax, Math.max(smin, h / ph)); if (Math.abs(ns - s) < .008) break; s = ns; }
   el.style.setProperty('--s', s.toFixed(3)); el.classList.toggle('ov', c.offsetHeight + 2 > ph * s + 1);   // uzun matn: ramka pastga davom etadi
 }
+// stoldagi ism ramkasi: matn joyi ~15px, umumiy balandlik 44px dan oshmaydi
+const nnScale = k => { const m = NPL[k]; return m ? Math.min(15 / (m[1] - m[4] - m[5]), 44 / m[1]) : 1; };
+const nnHtml = (k, p) => npBubble(k, `<span class="nnt">${label(p)}</span>`, p, nnScale(k));
+// ---------- SHOP: profil ramkasi / ism ramkasi / chat ramkasi / chat + ism ----------
+let shopTab = 'prof';
+const SHOPT = [['prof', 'frame', 'Profil ramkasi'], ['name', 'user', 'Ism ramkasi'], ['chat', 'mail', 'Chat ramkasi'], ['both', 'sparkle', 'Chat + Ism']];
+const shopHead = () => `<div class="hdb shhd"><h4>🛍 Shop</h4><small>Sizda: ❤ ${fmtK(me.hearts || 0)}</small></div><div class="shtabs">${SHOPT.map(([k, ic, n]) => `<button class="${shopTab === k ? 'on' : ''}" onclick="shopUI('${k}')">${I(ic)}<span>${n}</span></button>`).join('')}</div>`;
+function shopUI(t) { if (t) shopTab = t; return shopTab === 'prof' ? framesUI() : npUI(); }
 let npData = null, npSel = '';
-async function npUI(msg) { const r = await api('nameplates'); if (!r.ok) return toast(r.msg || 'Xato'); npData = r; npSel = r.cur || (r.list[0] || {}).k || ''; renderNp(msg); }
+async function npUI(msg) { const r = await api('nameplates'); if (!r.ok) return toast(r.msg || 'Xato'); npData = r; const c = npCur(); npSel = c || (npSel && r.list.some(x => x.k === npSel) ? npSel : (r.list[0] || {}).k || ''); renderNp(msg); }
+const npCur = () => { const r = npData; return shopTab === 'name' ? r.curN : shopTab === 'chat' ? r.cur : r.cur && r.cur === r.curN ? r.cur : ''; };
+const npOwnS = x => shopTab === 'name' ? x.ownN : shopTab === 'chat' ? x.own : x.own && x.ownN;
+const npPriceS = x => shopTab === 'both' ? (x.own || x.ownN ? x.v : x.vb) : x.v;
 function renderNp(msg) {
-  const r = npData, f = r.list.find(x => x.k === npSel), sc = $('mb') ? $('mb').scrollTop : 0;
-  const act = !f ? '' : r.cur === f.k ? `<button class="pill3 gy" onclick="npAct({use:''})">Olib tashlash</button>` : f.own ? `<button class="pill3 bl" onclick="npAct({use:'${f.k}'})">Qo'yish</button>`
-    : `<button class="pill3 pk" onclick="npAct({buy:'${f.k}'})">${I('heart')} ${fmtK(f.v)} · Sotib olish</button>`;
-  const demo = f ? `<div class="npdemo"><div class="cm npx"><div class="a"${NPL[f.k] && NPL[f.k].length > 7 ? ' style="visibility:hidden"' : ''}>${av(me)}</div><div class="t"><b class="who npn" style="color:${esc(nameCol(me.id))}">${esc(me.name)}</b>${npBubble(f.k, '<div class="tx">Salom hammaga! 👋<span class="tm">12:00</span></div>', me)}</div></div></div>` : '';
-  const tile = x => `<div class="nptl${r.cur === x.k ? ' on' : ''}${npSel === x.k ? ' sel' : ''}" onclick="npPick('${x.k}')">${r.cur === x.k ? `<i class="ok">${I('check', '')}</i>` : ''}<div class="npv">${npBubble(x.k, '<div class="tx">Salom! 👋</div>', me)}</div><b>${esc(x.n)}</b>${x.own ? '<small class="tp">Sizda</small>' : `<small>${I('heart')}${fmtK(x.v)}</small>`}</div>`;
-  modal(`<div class="hdb nphd"><h4>Chat ism ramkalari</h4><small>Ismingiz chatda shu ramkada chiqadi · Sizda: ❤ ${fmtK(r.hearts)}</small></div>${demo}<div class="npinf"><b>${f ? esc(f.n) : ''}</b>${act}</div><div class="npg">${r.list.map(tile).join('')}</div><div id="out"></div>`);
-  document.querySelectorAll('#mb .npb').forEach(npFit); $('mb').scrollTop = sc; if (msg) out({ ok: true, msg });
+  const r = npData, sc = shopTab, f = r.list.find(x => x.k === npSel), cur = npCur(), top = $('mb') && $('mb').querySelector('.shtabs') ? $('mb').scrollTop : 0;
+  const act = !f ? '' : cur === f.k ? `<button class="pill3 gy" onclick="npAct({use:''})">Olib tashlash</button>` : npOwnS(f) ? `<button class="pill3 bl" onclick="npAct({use:'${f.k}'})">Qo'yish</button>`
+    : `<button class="pill3 pk" onclick="npAct({buy:'${f.k}'})">${I('heart')} ${fmtK(npPriceS(f))} · Sotib olish</button>`;
+  const chatDemo = k => `<div class="cm npx"><div class="a"${NPL[k] && NPL[k].length > 7 ? ' style="visibility:hidden"' : ''}>${av(me)}</div><div class="t"><b class="who npn" style="color:${esc(nameCol(me.id))}">${esc(me.name)}</b>${npBubble(k, '<div class="tx">Salom hammaga! 👋<span class="tm">12:00</span></div>', me)}</div></div>`;
+  const nameDemo = k => `<div class="nndemo"><div class="nnav">${av(me)}</div><div class="nm nmp">${nnHtml(k, me)}</div></div>`;
+  const demo = f ? `<div class="npdemo">${sc === 'name' ? nameDemo(f.k) : sc === 'chat' ? chatDemo(f.k) : nameDemo(f.k) + chatDemo(f.k)}</div>` : '';
+  const hint = { name: "Stolda avataringiz ostidagi ismingiz shu ramkada chiqadi", chat: "Chatdagi xabarlaringiz shu ramka ichida chiqadi", both: "Bitta ramka — ham stoldagi ismingizga, ham chat xabarlaringizga (arzonroq)" }[sc];
+  const tile = x => { const on = cur === x.k, own = npOwnS(x);
+    return `<div class="nptl${on ? ' on' : ''}${npSel === x.k ? ' sel' : ''}" onclick="npPick('${x.k}')">${on ? `<i class="ok">${I('check', '')}</i>` : ''}<div class="npv">${sc === 'chat' ? npBubble(x.k, '<div class="tx">Salom! 👋</div>', me) : nnHtml(x.k, me)}</div><b>${esc(x.n)}</b>${own ? '<small class="tp">Sizda</small>' : `<small>${I('heart')}${fmtK(npPriceS(x))}</small>`}</div>`; };
+  modal(`${shopHead()}<p class="shhint">${hint}</p>${demo}<div class="npinf"><b>${f ? esc(f.n) : ''}</b>${act}</div><div class="npg">${r.list.map(tile).join('')}</div><div id="out"></div>`);
+  document.querySelectorAll('#mb .npb:not(.fix)').forEach(npFit); $('mb').scrollTop = top; if (msg) out({ ok: true, msg });
 }
 function npPick(k) { npSel = k; hap('light'); renderNp(); }
-async function npAct(x) { const r = await api('nameplates', x); if (!r.ok) return /Yurak/.test(r.msg || '') ? shop(r.msg) : toast(r.msg || 'Xato'); npData = r; me.np = r.cur; setHearts(r.hearts); sfx(x.buy ? 'coin' : 'pop'); hap('success', 1); renderNp(r.msg); }
+async function npAct(x) { x.sc = shopTab; const r = await api('nameplates', x); if (!r.ok) return /Yurak/.test(r.msg || '') ? shop(r.msg) : toast(r.msg || 'Xato'); npData = r; me.np = r.cur; me.nn = r.curN; setHearts(r.hearts); sfx(x.buy ? 'coin' : 'pop'); hap('success', 1); renderNp(r.msg); }
 async function buy(item, after) {
   const r = await api('buy', { item }); if (!r.ok) return out(r);
   const done = async () => { const m = await api('me'); if (m.ok) { me = m.me; setHearts(me.hearts); } if (after) after(); else if ($('md').classList.contains('on')) out({ ok: true, msg: '✅ ' + (r.msg || "To'lov qabul qilindi") }); };
@@ -1026,14 +1071,14 @@ async function framesUI(msg) { const r = await api('frames'); if (!r.ok) return 
 const myFace = () => `<div class="ph" style="background:${avBg(me)}">${me.photo ? `<img src="${esc(me.photo)}" referrerpolicy="no-referrer" onerror="this.remove()">` : esc((me.name || '?')[0].toUpperCase())}</div>`;
 function frNeed(f) { return f.c === 'c' ? 'Faqat creator uchun — ismingiz pastdagi taxtachada yoziladi' : f.c === 'v' ? '👑 VIP uchun: Telegram Premium yoki Premium pass' : f.c === 't' ? `🏆 Reytingda TOP ${f.v} ga kiring (o'pishlar bo'yicha). Hozir: ${frData.rank}-o'rin` : f.c === 'l' ? `⭐ ${f.v} yulduz yig'ing. Sizda: ${frData.stars} ⭐` : ''; }
 function renderFrames(msg) {
-  const r = frData, f = r.list.find(x => x.k === frSel), sc = $('mb') ? $('mb').scrollTop : 0;
+  shopTab = 'prof'; const r = frData, f = r.list.find(x => x.k === frSel), sc = $('mb') && $('mb').querySelector('.frg') ? $('mb').scrollTop : 0;
   const act = !f ? (r.cur ? `<button class="pill3 gy" onclick="frAct({use:''})">Ramkani yechish</button>` : '')
     : r.cur === f.k ? `<button class="pill3 gy" onclick="frAct({use:''})">Yechish</button>`
     : f.own ? `<button class="pill3 bl" onclick="frAct({use:'${f.k}'})">Kiyish</button>`
     : f.c === 'b' ? `<button class="pill3 pk" onclick="frAct({buy:'${f.k}'})">${I('heart')} ${fmtK(f.v)} · Sotib olish</button>` : `<p style="margin:0;color:#e5383b;font-weight:600">${I('lock')} Yopiq</p>`;
   const tile = x => `<div class="frc${r.cur === x.k ? ' on' : ''}${frSel === x.k ? ' sel' : ''}" onclick="frPick('${x.k}')">${r.cur === x.k ? `<i class="ok">${I('check', '')}</i>` : ''}<div class="frp${frameRound(x.k) ? ' fround' : ''}${frameExt(x.k) > .38 ? ' fwide' : ''}"><div class="ph"></div>${frameSvg(x.k)}</div><b>${esc(x.n)}</b>
     ${x.own ? (x.c === 'b' ? '<small class="tp">Sizda</small>' : x.c === 'c' ? '<small class="tp">👑 Creator</small>' : '<small class="tp">Ochiq</small>') : x.c === 'b' ? `<small>${I('heart')}${fmtK(x.v)}</small>` : x.c === 'v' ? '<small class="lk">👑 VIP</small>' : x.c === 't' ? `<small class="lk">🏆 TOP ${x.v}</small>` : `<small class="lk">🔒 ⭐${x.v}</small>`}</div>`;
-  modal(`<div class="frtop"><div class="frbig${f && frameRound(f.k) ? ' fround' : ''}${f && frameExt(f.k) > .38 ? ' fwide' : ''}">${myFace()}${f ? frameSvg(f.k, '', me.name) : ''}</div><div class="frinf"><b>${f ? esc(f.n) : "Ramkasiz"}</b><p>${f ? (f.own || f.c === 'b' ? `«${esc(f.n)}» bezagini avatar va ismingizga qo'llang` : frNeed(f)) : 'Avataringiz ramkasiz ko\'rinadi'}</p>${act}</div></div>
+  modal(`${shopHead()}<div class="frtop"><div class="frbig${f && frameRound(f.k) ? ' fround' : ''}${f && frameExt(f.k) > .38 ? ' fwide' : ''}">${myFace()}${f ? frameSvg(f.k, '', me.name) : ''}</div><div class="frinf"><b>${f ? esc(f.n) : "Ramkasiz"}</b><p>${f ? (f.own || f.c === 'b' ? `«${esc(f.n)}» bezagini avatar va ismingizga qo'llang` : frNeed(f)) : 'Avataringiz ramkasiz ko\'rinadi'}</p>${act}</div></div>
   <div class="frg"><div class="frc none${!r.cur ? ' on' : ''}${!frSel ? ' sel' : ''}" onclick="frPick('')"><div class="frp">${I('close', '')}</div><b>yo'q</b><small class="lk">&nbsp;</small></div>${r.list.map(tile).join('')}</div><div id="out"></div>`);
   $('mb').scrollTop = sc; if (msg) out({ ok: true, msg });
 }
@@ -1041,14 +1086,14 @@ function frPick(k) { frSel = k; hap('light'); renderFrames(); }
 async function frAct(x) { const r = await api('frames', x); if (!r.ok) return /Yurak/.test(r.msg || '') ? shop(r.msg) : toast(r.msg || 'Xato'); frData = r; me.frame = r.cur; setHearts(r.hearts); sfx(x.buy ? 'coin' : 'pop'); hap('success', 1); renderFrames(r.msg); }
 
 // ---------- stol butilkasi: navbat kimda bo'lsa, o'shaning butilkasi ----------
-function setBtl() { const k = (room && room.bottle) || 'green', img = $('btl').querySelector('img'), src = `img/bottles/${k}.webp`; if (img && !img.getAttribute('src').endsWith(src)) img.setAttribute('src', src); }
+function setBtl() { const k = (room && room.bottle) || 'green', img = $('btl').querySelector('img'), src = `img/bottles/${k}.webp?v=${AV}`; if (img && !img.getAttribute('src').endsWith(src)) img.setAttribute('src', src); }
 let btList = null, btSel = '';
 async function bottlesUI() { if (!btList) { const r = await api('bottles'); if (!r.ok) return toast(r.msg || 'Xato'); btList = r.list; } btSel = (room && room.bottle) || 'green'; renderBottles(); }
 function renderBottles() {
   const cur = (room && room.bottle) || 'green', b = btList.find(x => x.k === btSel) || btList[0], by = room && room.btBy;
   const act = cur === b.k ? `<button class="pill3 gy" disabled>✓ Stolda turibdi</button>` : `<button class="pill3 pk" onclick="btSet('${b.k}')">${b.p && !staff() ? `${I('heart')} ${fmtK(b.p)} · ` : ''}Stolga qo'yish</button>`;
-  modal(`<div class="frtop"><div class="btbig"><img src="img/bottles/${b.k}.webp" alt=""></div><div class="frinf"><b>${esc(b.n)}</b><p>Tanlangan butilka stoldagi <b>hamma o'yinchi</b> uchun aylanadi${by && by.name ? `<br><span style="color:var(--t3)">Hozirgisini ${esc(by.name)} qo'ygan</span>` : ''}</p>${act}</div></div>
-  <div class="frg btg">${btList.map(x => `<div class="frc${cur === x.k ? ' on' : ''}${btSel === x.k ? ' sel' : ''}" onclick="btPick('${x.k}')">${cur === x.k ? `<i class="ok">${I('check', '')}</i>` : ''}<img class="bti" src="img/bottles/${x.k}.webp" alt="" loading="lazy"><b>${esc(x.n)}</b>${x.p ? `<small>${I('heart')}${fmtK(x.p)}</small>` : '<small class="tp">Bepul</small>'}</div>`).join('')}</div><div id="out"></div>`);
+  modal(`<div class="frtop"><div class="btbig"><img src="img/bottles/${b.k}.webp?v=${AV}" alt=""></div><div class="frinf"><b>${esc(b.n)}</b><p>Tanlangan butilka stoldagi <b>hamma o'yinchi</b> uchun aylanadi${by && by.name ? `<br><span style="color:var(--t3)">Hozirgisini ${esc(by.name)} qo'ygan</span>` : ''}</p>${act}</div></div>
+  <div class="frg btg">${btList.map(x => `<div class="frc${cur === x.k ? ' on' : ''}${btSel === x.k ? ' sel' : ''}" onclick="btPick('${x.k}')">${cur === x.k ? `<i class="ok">${I('check', '')}</i>` : ''}<img class="bti" src="img/bottles/${x.k}.webp?v=${AV}" alt="" loading="lazy"><b>${esc(x.n)}</b>${x.p ? `<small>${I('heart')}${fmtK(x.p)}</small>` : '<small class="tp">Bepul</small>'}</div>`).join('')}</div><div id="out"></div>`);
 }
 function btPick(k) { btSel = k; hap('light'); renderBottles(); }
 function btSet(k) { S({ t: 'bottle', k }); hap('light'); }

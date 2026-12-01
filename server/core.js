@@ -47,7 +47,7 @@ function locked(u, g) {
   return '';
 }
 const allOpen = id => isAdmin(id);
-const pub = id => { const u = user(id); return { id: u.id, name: u.name, photo: u.photo, gender: u.gender || '', age: u.age || 0, score: u.score, kisses: u.kisses || 0, stars: starsOf(u), lvl: lvlOf(u), level: LEVELS[lvlOf(u)][0], hearts: u.hearts || 0, role: role(id), perms: permsOf(id), badges: badges(id), vip: hasVip(u), pass: hasPass(u), coins: coinsOf(u), frame: frameOf(id, u), np: npOf(id, u), sup: isSuper(id) }; };
+const pub = id => { const u = user(id); return { id: u.id, name: u.name, photo: u.photo, gender: u.gender || '', age: u.age || 0, score: u.score, kisses: u.kisses || 0, stars: starsOf(u), lvl: lvlOf(u), level: LEVELS[lvlOf(u)][0], hearts: u.hearts || 0, role: role(id), perms: permsOf(id), badges: badges(id), vip: hasVip(u), pass: hasPass(u), coins: coinsOf(u), frame: frameOf(id, u), np: npOf(id, u), nn: nnOf(id, u), sup: isSuper(id) }; };
 // ---- Ramkalar: sotiladigan (❤), davlat (❤), TOP (reyting o'rni), daraja (⭐ yulduz) ----
 const FP = +process.env.FRAME_PRICE || 500;
 const FRAMES = [
@@ -68,19 +68,29 @@ const NPP = +process.env.NP_PRICE || 500, NPP2 = +process.env.NP_PRICE_VIP || 10
 const NAMEPLATES = [['a_lion', 'Sher', NPP], ['a_tiger', "Yo'lbars", NPP], ['a_wolf', "Bo'ri", NPP], ['a_snake', 'Ilon', NPP], ['a_monkey', 'Maymun', NPP],
   ['a_bear', 'Ayiq', NPP], ['a_dragon', 'Ajdar', NPP], ['a_eagle', 'Burgut', NPP], ['a_giraffe', 'Jirafa', NPP], ['baroque', 'Barokko', NPP], ['ruby', 'Yoqut', NPP],
   ['flame', 'Qora tikan', NPP], ['minimal', 'Oltin naqsh', NPP], ['crystal', 'Feniks', NPP2], ['royal', 'Qirollik', NPP2], ['crown', 'Qirol toji', NPP2], ['blue', "Ko'k gulzor", NPP2]];
-const npOwn = (id, u, k) => isAdmin(id) || (u.npo || []).includes(k);
-const npOf = (id, u) => { u = u || user(id); return u.np && NAMEPLATES.some(x => x[0] === u.np) && npOwn(id, u, u.np) ? u.np : ''; };
+// sc: 'chat' — chat xabari ramkasi, 'name' — stoldagi ism ramkasi, 'both' — ikkalasi birga (chegirma bilan)
+const NP_BOTH = +process.env.NP_BOTH_K || 1.6;
+const npKey = sc => sc === 'name' ? ['nno', 'nn'] : ['npo', 'np'];
+const npOwn = (id, u, k, sc = 'chat') => isAdmin(id) || (u[npKey(sc)[0]] || []).includes(k);
+const npOf = (id, u) => { u = u || user(id); return u.np && NAMEPLATES.some(x => x[0] === u.np) && npOwn(id, u, u.np, 'chat') ? u.np : ''; };
+const nnOf = (id, u) => { u = u || user(id); return u.nn && NAMEPLATES.some(x => x[0] === u.nn) && npOwn(id, u, u.nn, 'name') ? u.nn : ''; };
+const npPrice = (f, sc) => sc === 'both' ? Math.round(f[2] * NP_BOTH / 10) * 10 : f[2];
 function nameplates(id, act) {
-  const u = user(id); u.npo = u.npo || []; let msg = '';
+  const u = user(id); u.npo = u.npo || []; u.nno = u.nno || []; let msg = '';
+  const sc = act && ['chat', 'name', 'both'].includes(act.sc) ? act.sc : 'chat', scs = sc === 'both' ? ['chat', 'name'] : [sc];
+  const what = { chat: 'chat ramkasi', name: 'ism ramkasi', both: 'chat va ism ramkasi' }[sc];
   if (act && act.buy) { const f = NAMEPLATES.find(x => x[0] === act.buy); if (!f) return { ok: false, msg: 'Ramka topilmadi' };
-    if (npOwn(id, u, f[0])) return { ok: false, msg: 'Bu ramka sizda bor' };
-    if ((u.hearts || 0) < f[2]) return { ok: false, msg: `💔 Yurak yetarli emas (❤ ${f[2]} kerak)` };
-    u.hearts -= f[2]; u.npo.push(f[0]); u.np = f[0]; msg = `🏷 «${f[1]}» ism ramkasi olindi va qo'yildi`; touch(); frameHook(id); }
+    const need = scs.filter(x => !npOwn(id, u, f[0], x)); if (!need.length) return { ok: false, msg: 'Bu ramka sizda bor' };
+    const price = sc === 'both' && need.length === 2 ? npPrice(f, 'both') : f[2] * need.length;
+    if ((u.hearts || 0) < price) return { ok: false, msg: `💔 Yurak yetarli emas (❤ ${price} kerak)` };
+    u.hearts -= price; for (const x of need) u[npKey(x)[0]].push(f[0]); for (const x of scs) u[npKey(x)[1]] = f[0];
+    msg = `🏷 «${f[1]}» ${what} olindi va qo'yildi`; touch(); frameHook(id); }
   else if (act && act.use !== undefined) { const v = String(act.use), f = NAMEPLATES.find(x => x[0] === v);
     if (v && !f) return { ok: false, msg: 'Ramka topilmadi' };
-    if (f && !npOwn(id, u, f[0])) return { ok: false, msg: 'Avval sotib oling' };
-    u.np = f ? f[0] : ''; msg = u.np ? `🏷 «${f[1]}» qo'yildi` : 'Ism ramkasi olib tashlandi'; touch(); frameHook(id); }
-  return { ok: true, msg, hearts: u.hearts || 0, cur: npOf(id, u), list: NAMEPLATES.map(f => ({ k: f[0], n: f[1], v: f[2], own: npOwn(id, u, f[0]) })) };
+    if (f && scs.some(x => !npOwn(id, u, f[0], x))) return { ok: false, msg: 'Avval sotib oling' };
+    for (const x of scs) u[npKey(x)[1]] = f ? f[0] : ''; msg = f ? `🏷 «${f[1]}» ${what} qo'yildi` : `${what[0].toUpperCase() + what.slice(1)} olib tashlandi`; touch(); frameHook(id); }
+  return { ok: true, msg, hearts: u.hearts || 0, cur: npOf(id, u), curN: nnOf(id, u),
+    list: NAMEPLATES.map(f => ({ k: f[0], n: f[1], v: f[2], vb: npPrice(f, 'both'), own: npOwn(id, u, f[0], 'chat'), ownN: npOwn(id, u, f[0], 'name') })) };
 }
 // ---- Stol butilkasi: yurak evaziga tanlanadi, stoldagi hamma uchun bir xil
 const BOTTLES = [['green', 'Klassik', 0], ['white', 'Oq', +process.env.BOTTLE_PRICE_1 || 300], ['wave', 'Qizil vino', +process.env.BOTTLE_PRICE_2 || 500],
@@ -383,5 +393,5 @@ const A = {
     return R(true, `ADMINLAR:\n${l.join('\n') || '—'}\n\nCEO:\n${c.join('\n') || '—'}`);
   },
 };
-module.exports = { nameplates, NAMEPLATES, npOf, bottles, BOTTLES, onSale, daily, dailyCfg, isSuper, isBoss, frames, FRAMES, coinsOf, wheelBuy, coinBuy, COIN_PACKS, refCfg, refMark, refCredit, refInfo, GESTURES, gestureLock, canEmoji, costOf, useCost, KICK_MIN, KICK_WAIT, SPECIAL, TPRICE, tableFree, PERMS, permsOf, can, rank, isCeo, PACKS, PASS, CHANCE_PACKS, hasPass, wheel, wheelInfo, passApi, achList, credit, product, admireMin, LEVELS, MAGIC_COST, locked, CREATOR, isCreator, isAdmin, role, hasVip, isBanned, banLeft, badges, allOpen, pub, A, starsOf,
+module.exports = { nameplates, NAMEPLATES, npOf, nnOf, bottles, BOTTLES, onSale, daily, dailyCfg, isSuper, isBoss, frames, FRAMES, coinsOf, wheelBuy, coinBuy, COIN_PACKS, refCfg, refMark, refCredit, refInfo, GESTURES, gestureLock, canEmoji, costOf, useCost, KICK_MIN, KICK_WAIT, SPECIAL, TPRICE, tableFree, PERMS, permsOf, can, rank, isCeo, PACKS, PASS, CHANCE_PACKS, hasPass, wheel, wheelInfo, passApi, achList, credit, product, admireMin, LEVELS, MAGIC_COST, locked, CREATOR, isCreator, isAdmin, role, hasVip, isBanned, banLeft, badges, allOpen, pub, A, starsOf,
   setHooks: (k, s, n, ic, fr) => { kickHook = k; statsHook = s; notifyHook = n; if (ic) iconsHook = ic; if (fr) frameHook = fr; } };

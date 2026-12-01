@@ -56,7 +56,7 @@ Admin/creator menyusi botda: /admin, /creator; o'yinda ☰ → 🛡 panel.
   Bir kun o'tkazib yuborilsa — 1-kundan. Miqdorlarni creator o'zgartiradi (o'yinda Panel → Kunlik bonus yoki botda /creator → 📅). Kun chegarasi `TZ_OFFSET` (standart +5).
 - 🍾 **Butilka** (☰ → Butilka) stolga tegishli: kimdir yurak to'lab tanlasa, stoldagi **hamma** uchun shu butilka aylanadi. Qo'ygan odamdan boshqasi uni `BOTTLE_LOCK` (standart 120 soniya) o'tgach almashtira oladi; admin/creator tekin. Klassik bepul, Oq ❤300, Qizil vino ❤500, Oltin shampan ❤1000, Konyak ❤1000, Billur grafin ❤2000, 14 ta ichimlik ❤200–300. Sotib olingan (maxsus) stolda butilka saqlanib qoladi.
 - 🖼 **Ramkalar** (yangi to'plam, siz bergan rasmlar: `public/img/frames/*.webp`): 17 ta ❤500, 2 ta VIP (Premium uchun bepul), TOP 50/25/10/3/1 va 11 ta daraja ramkasi; «Qirol sher» ❤1500 (`LION_PRICE`); «Pushti ajdar» — faqat creator uchun, pastki taxtachada ismi yoziladi; «Ko'k toj» (`w4`) — ❤500; eski chizilganlardan 10 tasi qoldi (8 davlat, Sevgi, Neon).
-- 🏷 **Chat ism ramkalari** (Do'kon → «Chat ism ramkalari»): ramka chatdagi xabarning o'zini o'rab turadi (bezaklar xabar chetlarida, matn ramka ichida; ramka matn uzunligiga moslashadi, bezaklar cho'zilmaydi). 17 ta: 9 ta hayvonli (sher, yo'lbars, bo'ri, ilon, maymun, ayiq, ajdar, burgut, jirafa), Barokko, Yoqut, Qora tikan, Oltin naqsh — ❤500 (`NP_PRICE`); Feniks, Qirollik, Qirol toji, Ko'k gulzor — ❤1000 (`NP_PRICE_VIP`). Qirol toji va Ko'k gulzorda avatar doira ichida chiqadi. Admin/creator uchun bepul. Rasmlar: `public/img/nameplates/`.
+- 🛍 **Shop** (☰ → Shop): to'rt bo'lim — **Profil ramkasi** (avatar ramkalari), **Ism ramkasi** (stolda avatar ostidagi ism bezakli plashkada chiqadi), **Chat ramkasi** (chatdagi xabar ramka ichida chiqadi; ramka matn uzunligiga moslashadi, bezaklar cho'zilmaydi), **Chat + Ism** (bitta dizayn ikkalasiga, arzonroq: narx × `NP_BOTH_K`, standart 1.6). 17 ta dizayn: 9 ta hayvonli (sher, yo'lbars, bo'ri, ilon, maymun, ayiq, ajdar, burgut, jirafa), Barokko, Yoqut, Qora tikan, Oltin naqsh — ❤500 (`NP_PRICE`); Feniks, Qirollik, Qirol toji, Ko'k gulzor — ❤1000 (`NP_PRICE_VIP`). Admin/creator uchun bepul. Rasmlar: `public/img/nameplates/`.
 - 🎨 **Stol fonlari**: 6 ta rangli + 3 ta naqshli — Damask (bordo), Art-deko (butilka rasmdagi doira ichida aylanadi), Krem naqsh (`public/img/bg/`).
 - Profil kartasida: ❤ yurak, 🪙 coin va ID (bosilsa nusxa olinadi).
 - Musiqa/video: YouTube (havola yopishtiriladi; nom bo'yicha qidirish uchun `YT_API_KEY`).
@@ -92,7 +92,9 @@ Admin/creator menyusi botda: /admin, /creator; o'yinda ☰ → 🛡 panel.
 - Miqdorlarni creator o'zgartiradi: o'yinda 🛡 Panel → 🎁 Taklif va bonus, yoki botda /creator → 🤝 Taklif va 🎁 bonus.
 
 ## Sovg'alar (yangi to'plam)
+- Tartib: o'pich/pomidor/tuxum → o'yinning asl sovg'alari (`g###`) → siz qo'shgan sovg'alar (`b###`) eng oxirida. Rasm yangilansa, Telegram keshi avtomatik yangilanadi (URL ga versiya qo'shiladi).
 - 232 ta sovg'a `public/img/gifts/`: o'yinning asl sovg'alari (`g###`) qaytarildi + 71 ta yangi (`b###`) va o'pich, pomidor, tuxum, sehrli ichimlik. Yangilari: gullar, ayiqcha, shirinliklar, ichimliklar (avatar yonida turadi), bayroqlar, kepka/toj/tiara (boshga kiyiladi), ichki kiyimlar, atir, sumka, zargarlik, soat, texnika, pul, oltin, zahar (hazil), 8 ta mashina.
+- Sehrli ichimlik — siz bergan sehrli suv rasmi (`public/img/special/magic.webp`). Uzuklar ichidagi va gulchambar o'rtasidagi oq joylar shaffof qilindi; Qatar bayrog'ining oq qismi va o'zbek bayroqchasi qayta chizildi.
 - Barcha rasmlar (yangi sovg'alar, butilkalar, asl sovg'alar) AI fon-o'chirgich (rembg, isnet-general-use) bilan qayta kesilgan: bayroqlarning oq qismlari, uzuk toshlari, zanjir, qalyon shlangi to'liq; oq hoshiyalar olib tashlangan. Ramkalardagi ortiqcha zarrachalar tozalangan, ajdarho (w3) ramka yorug' fonda ham to'liq.
 - Fayl nomi: `b014_2_drk.webp` → tartib, narx (❤), joy. `_hat` — boshga, `_drk` — ichimlik, `_car3` — mashina (3 = motor ovozi turi). Narxni o'zgartirish uchun faylni qayta nomlang.
 - **Mashina** yuborilsa: stol bo'ylab yurib boradi, orqasidan tutun chiqadi, har birining motor ovozi har xil (Mercedes silliq, BMW sport, Porsche, G-class dizel, Rolls jimjit, Ferrari V8 otishlari bilan, Lamborghini V12, kulrang Lambo turbo), yetib borgach signal chaladi va avatar yonida turadi.
@@ -126,7 +128,7 @@ Admin/creator menyusi botda: /admin, /creator; o'yinda ☰ → 🛡 panel.
 - Eslatma: Render bepul rejasida rasm va ovozli xabar fayllari server qayta ishga tushganda o'chadi (matnlar db.json zaxirasida saqlanadi).
 
 ## Dizayn
-- Animatsiyali emoji (stiker) avatar ustida **haqiqatan harakatlanadi**: Google Noto animatsiyali emoji (CC BY 4.0, fonts.gstatic.com) ishlatiladi; topilmasa — iOS emoji rasmi.
+- Imo-ishora emojilari — **iOS (Apple) emoji** ko'rinishida va avatar ustida jonli harakatlanadi: har biriga o'z harakati (😂 kulib chayqaladi va yoshlari otiladi, 😭 yig'laydi — ko'zidan yosh oqadi, ❤️ uradi va yuraklar ko'tariladi, 😴 💤 chiqaradi, 😡 qizarib titraydi va h.k.). Aylanmaydi.
 - Sovg'alar bosilganda yoki uchganda aylanmaydi — tirikdek siqilib-cho'zilib suzadi; avatardagi sovg'alar ham "tirik": shapka tebranadi, ichimlik suzadi, boshqalari nafas oladi, mashina motorida titraydi.
 - Badge'lar profil kartasida qora-oltin bayroq ko'rinishida (VIP MEMBER shabloni asosida: toj, yozuv, yulduzlar); kichik badge'lar ham qora-oltin.
 - Premium uslub: qorong'i (standart) va yorug' mavzu — ⚙ Sozlamalar → Qorong'i / Yorug' / Avto (Telegram mavzusiga ergashadi). Tanlov har qurilmada eslab qolinadi.

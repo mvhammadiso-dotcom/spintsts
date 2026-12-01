@@ -1,6 +1,7 @@
 /* Avatar ramkalari — nafis, zargarlik uslubidagi SVG (o'zimiz chizgan; har qanday o'lchamda tiniq).
    Avatar viewBox ichida 20..120 oralig'ida turadi; ramka uning atrofida. */
 'use strict';
+const AV = '2612012';   // rasmlar versiyasi — rasm almashtirilsa oshiriladi (Telegram keshini yangilaydi)
 const GOLD = ['#fff1c4', '#c9a052', '#f6dea0', '#9c7a35', '#f3d48c'], SILV = ['#ffffff', '#9aa3ad', '#eef1f4', '#6f7884', '#dfe4ea'];
 const FRD = {
   sevgi: { g: ['#ffd0dd', '#e83a6c', '#ff9cb8', '#b01e4c', '#ff7aa0'], edge: '#ffd0dd', cor: 'gem', cc: ['#ffe0ea', '#e83a6c'], top: 'heart', tc: ['#ff8aa8', '#c2185b'], glow: '#ff4d7988' },
@@ -59,9 +60,9 @@ function frameImg(k, cls = '', name = '') {
   const [W, H, x0, y0, x1, y1] = f, ins = .035, s = (1 - 2 * ins) / Math.max(x1 - x0, y1 - y0);
   const P = v => (v * 100).toFixed(2) + '%', box = `left:${P(.5 - (x0 + x1) / 2 * s)};top:${P(.5 - (y0 + y1) / 2 * s)};width:${P(W * s)};height:${P(H * s)}`;
   const np = FNP[key];
-  if (!np) return `<img class="frm fimg ${cls}" src="img/frames/${key}.webp" alt="" draggable="false" style="${box}">`;
+  if (!np) return `<img class="frm fimg ${cls}" src="img/frames/${key}.webp?v=${AV}" alt="" draggable="false" style="${box}">`;
   const nm = String(name || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  return `<span class="frm fimg fnw ${cls}" style="${box}"><img src="img/frames/${key}.webp" alt="" draggable="false"><b class="fnp" style="left:${P(np[0] / W)};top:${P(np[1] / H)};width:${P((np[2] - np[0]) / W)};height:${P((np[3] - np[1]) / H)}">${nm}</b></span>`;
+  return `<span class="frm fimg fnw ${cls}" style="${box}"><img src="img/frames/${key}.webp?v=${AV}" alt="" draggable="false"><b class="fnp" style="left:${P(np[0] / W)};top:${P(np[1] / H)};width:${P((np[2] - np[0]) / W)};height:${P((np[3] - np[1]) / H)}">${nm}</b></span>`;
 }
 const frameNamed = k => !!FNP[fimgKey(k)];
 // ramka avatardan qancha chiqib turadi (avatar o'lchamiga nisbatan)

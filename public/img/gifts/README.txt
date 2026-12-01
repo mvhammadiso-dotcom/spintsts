@@ -8,12 +8,12 @@ Ochilish shartlari (ixtiyoriy), fayl nomiga qo'shiladi:
   toj_5_s20.png        -> 5 yurak, ochilishi uchun 20 yulduz (⭐ = o'pishgan marta / 2)
   mashina_9_k10.webp   -> 9 yurak, 10 marta o'pilgandan keyin ochiladi
   gul_1.png            -> shartsiz, hamma uchun ochiq
-Sehrli ichimlik (public/img/special/magic.svg) avtomatik qo'shiladi: faqat Brilliand darajada ochiladi.
+Sehrli ichimlik (public/img/special/magic.webp — siz bergan sehrli suv rasmi) avtomatik qo'shiladi: faqat Brilliand darajada ochiladi.
 .env:  BRILLIANT_STARS=200 (Brilliand uchun yulduz)   MAGIC_COST=1 (bitta ichimlik narxi, 0 = bepul)
 
 Bu papkada 80 ta sovg'a (siz bergan rasmlardan qirqilgan, webp). Nomi: b014_2_drk.webp -> tartib b014, narx 2 yurak, ichimlik.
 Mashinalar: b067_100_car1.webp — "_car1".."_car8" = motor ovozi turi; mashina stol bo'ylab yurib boradi, tutun chiqaradi.
-Maxsus: a000_1_kis.png (o'pich, iOS 💋), a001_1_spl.png (pomidor), a002_2_egg_m.png (tuxum), a003_10_stk.webp (100 dollar — avatarga yopishadi).
+Maxsus: a000_1_kis.png (o'pich, iOS 💋), a001_1_spl.png (pomidor), a002_2_egg_m.png (tuxum), b100_10_stk.webp (100 dollar — avatarga yopishadi).
 Narx yoki shartni o'zgartirish uchun faylni qayta nomlang (masalan b001_5.webp yoki b070_300_k20_car4.webp).
 
 Maxsus fayllar:  vid_9.png = video sovg'asi (9 yurak),  mus_5.png = musiqa sovg'asi (5 yurak)  — YouTube oynasini ochadi.

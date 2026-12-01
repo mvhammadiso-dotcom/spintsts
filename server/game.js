@@ -177,8 +177,16 @@ function gift(ws, m) {
 }
 // ---- imo-ishora (gesture): yuboruvchining avatari ustida animatsiyali emoji
 const lastG = new Map();
+// imo-ishoralar: 42 ta asosiy (qulflari bilan) + Telegram'dagi barcha animatsiyali emojilar; Telegram ro'yxati bo'lmasa — 181 talik zaxira ro'yxat
+const temoji = require('./temoji'); let gCache = { n: -1, list: core.GESTURES };
+function gestList() {
+  const tl = temoji.emojis(); if (!tl.length) return core.GESTURES; if (gCache.n === tl.length) return gCache.list;
+  const base = core.GESTURES.slice(0, 42), have = new Set(base.map(g => temoji.key(g.e)));
+  const list = base.concat(tl.filter(e => !have.has(temoji.key(e))).map(e => ({ e, c: 1, s: 0, vip: 0 }))); gCache = { n: tl.length, list }; return list;
+}
 function gesture(ws, m) {
-  const r = rooms.get(ws.room), i = parseInt(m.i), g = core.GESTURES[i]; if (!r || !g) return;
+  const list = gestList(), i = parseInt(m.i), k = m.e ? temoji.key(String(m.e)) : '';
+  const g = (k && (list.find(x => temoji.key(x.e) === k) || core.GESTURES.find(x => temoji.key(x.e) === k))) || list[i], r = rooms.get(ws.room); if (!r || !g) return;
   const now = Date.now(); if (now - (lastG.get(ws.uid) || 0) < 1500) return; lastG.set(ws.uid, now);
   const u = user(ws.uid), why = core.gestureLock(u, ws.uid, g); if (why) return notice(ws, '🔒 ' + why);
   const free = core.allOpen(ws.uid);
@@ -253,7 +261,7 @@ dm.setOnline(uid => { const w = online.get(String(uid)); return w && w.readyStat
 function connect(ws, u, noJoin) {
   const old = online.get(u.id); if (old && old !== ws) { send(old, { t: 'kicked', msg: 'Boshqa qurilmadan kirildi' }); old.close(); }
   ws.uid = u.id; online.set(u.id, ws);
-  send(ws, { t: 'hello', me: card(u.id), gifts: loadGifts(), gestures: core.GESTURES, levels: core.LEVELS, emoji: core.canEmoji(u.id), icons: db.icons || {}, blk: u.blk || [], dmu: dm.unreadTotal(u.id) });
+  send(ws, { t: 'hello', me: card(u.id), gifts: loadGifts(), gestures: gestList(), levels: core.LEVELS, emoji: core.canEmoji(u.id), icons: db.icons || {}, blk: u.blk || [], dmu: dm.unreadTotal(u.id) });
   send(ws, costs(u.id));
   if (!noJoin) join(ws);
 }

@@ -6,14 +6,14 @@ const fs = require('fs'), path = require('path'), zlib = require('zlib');
 const C = () => ({ TOKEN: process.env.BOT_TOKEN || '', API: (process.env.TG_API || 'https://api.telegram.org').replace(/\/$/, ''),
   SETS: (process.env.TEMOJI_SETS || 'AnimatedEmojies').split(',').map(s => s.trim()).filter(Boolean), DIR: path.join(process.env.DATA_DIR || path.join(__dirname, '..', 'data'), 'temoji') });
 const key = e => [...String(e)].map(c => c.codePointAt(0).toString(16)).filter(h => h !== 'fe0f').join('-');
-let map = new Map(), loadedAt = 0, loading = null;
+let map = new Map(), em = new Map(), loadedAt = 0, loading = null;
 const mem = new Map(), pend = new Map();
 async function tg(method, q) { const { API, TOKEN } = C(); const r = await fetch(`${API}/bot${TOKEN}/${method}?${new URLSearchParams(q)}`); return r.json(); }
 async function load() {
   const { TOKEN, SETS } = C(); if (!TOKEN || process.env.TEMOJI === '0') return map; if (loading) return loading; if (map.size && Date.now() - loadedAt < 864e5) return map;
   loading = (async () => { const m = new Map();
     for (const name of SETS) { try { const r = await tg('getStickerSet', { name }); if (!r.ok) { console.error('temoji:', name, r.description); continue; }
-      for (const s of r.result.stickers || []) if (s.is_animated && s.emoji) { const k = key(s.emoji); if (!m.has(k)) m.set(k, s.file_id); } } catch (e) { console.error('temoji:', e.message); } }
+      for (const s of r.result.stickers || []) if (s.is_animated && s.emoji) { const k = key(s.emoji); if (!m.has(k)) { m.set(k, s.file_id); em.set(k, s.emoji); } } } catch (e) { console.error('temoji:', e.message); } }
     if (m.size) { map = m; loadedAt = Date.now(); console.log('temoji: ' + m.size + ' ta animatsiyali emoji'); } else loadedAt = Date.now() - 864e5 + 6e5;   // xato bo'lsa 10 daqiqadan keyin qayta urinadi
     loading = null; return map; })();
   return loading;
@@ -32,4 +32,5 @@ async function json(k) {
   pend.set(k, p); return p;
 }
 async function list() { await load(); return [...map.keys()]; }
-module.exports = { load, json, list, key };
+const emojis = () => [...em.values()];   // Telegram'dagi barcha animatsiyali emojilar (yuklangan bo'lsa)
+module.exports = { load, json, list, key, emojis };

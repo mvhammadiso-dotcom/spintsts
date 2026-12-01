@@ -137,7 +137,7 @@ function emoFile(ch) {
 }
 const KISS = EMO_CDN + '1f48b.png', KISSF = 'img/special/lips.svg', isKis = e => /_kis/.test(String(e));   // o'pich — iOS 💋
 const kissImg = (cls, st = '') => `<img class="${cls}" src="${KISS}" alt="" draggable="false" style="${st}" onerror="this.onerror=null;this.src='${KISSF}'">`;
-const emoImg = (ch, cls = 'em') => `<img class="${cls}" alt="${ch}" draggable="false" src="${EMO_CDN}${emoFile(ch)}.png" onerror="this.outerHTML=this.alt">`;
+const emoImg = (ch, cls = 'em') => `<img class="${cls}" alt="${ch}" draggable="false" loading="lazy" src="${EMO_CDN}${emoFile(ch)}.png" onerror="this.outerHTML=this.alt">`;
 const emoHtml = s => String(s).replace(EMO_RX, m => emoImg(m));
 const hasEmo = s => { EMO_RX.lastIndex = 0; const r = EMO_RX.test(s); EMO_RX.lastIndex = 0; return r; };
 
@@ -329,7 +329,8 @@ function addMsg(m) {
   d.className = 'cm' + (mine ? ' mine' : '') + (ment ? ' ment' : '') + (cont ? ' cont' : ''); d.dataset.id = m.id || ''; d.dataset.uid = m.uid;
   if (cont) prev.classList.add('grp');
   const p = pl(m.uid) || { id: m.uid, name: m.name, photo: '' }; const b = (m.badges || []).find(x => x.t !== 'TOP'); const col = nameCol(m.uid, b);
-  let tx = emoHtml(esc(m.text)); for (const x of m.men || []) tx = tx.split(esc('@' + x.n)).join(`<span class="mn">@${esc(x.n)}</span>`);
+  const one = !m.rp && oneEmoji(m.text);   // faqat bitta emoji — Telegram'dagidek katta animatsiya; 2+ emoji — oddiy
+  let tx = one ? `<span class="bige" data-e="${esc(m.text.trim())}">${iosEmo(m.text.trim()).replace('class="iew"', 'class="iew once"')}</span>` : emoHtml(esc(m.text)); for (const x of m.men || []) tx = tx.split(esc('@' + x.n)).join(`<span class="mn">@${esc(x.n)}</span>`);
   const rq = m.rp ? `<div class="rq"><b>${esc(m.rp.n)}</b>${emoHtml(esc(m.rp.t))}</div>` : '', body = `${rq}<div class="tx">${tx}<span class="tm">${hm(m.at)}</span></div>`;
   const NP = m.np && NPL[m.np], circ = NP && NP.length > 7;   // ism ramkasi — xabarning o'zini o'rab turadi
   if (NP) d.classList.add('npx');
@@ -339,7 +340,8 @@ function addMsg(m) {
   if (!mine) { d.querySelector('.a').onclick = e => { e.stopPropagation(); const q = pl(m.uid); if (q) profile(q); }; const w = d.querySelector('.who'); if (w) w.onclick = e => { e.stopPropagation(); mention(m.uid, m.name); }; }
   const t = d.querySelector('.t'); t.onclick = () => chatAct(m);
   swipeReply(t, () => { chAct.m = m; chSetReply(m.id); }, () => chatAct(m));
-  push(d, m.uid); if (NP) { d.querySelectorAll('.npb').forEach(npFit); const c = $('chat'); c.scrollTop = c.scrollHeight; }
+  if (one) d.classList.add('bigm');
+  push(d, m.uid); if (one) { const be = d.querySelector('.bige'); tgMount(be, 1); be.onclick = e => { e.stopPropagation(); be.innerHTML = iosEmo(be.dataset.e).replace('class="iew"', 'class="iew once"'); tgMount(be, 1); }; } if (NP) { d.querySelectorAll('.npb').forEach(npFit); const c = $('chat'); c.scrollTop = c.scrollHeight; }
   if (ment) { sfx('bell'); hap('medium'); }
 }
 function mention(uid, name) { if (uid === me.id) return; const i = $('inp'), tag = '@' + name + ' '; menMap.set(name, uid); if (!i.value.includes('@' + name)) i.value = (i.value + (i.value && !i.value.endsWith(' ') ? ' ' : '') + tag).slice(0, 200); i.focus(); hap('light'); }
@@ -512,7 +514,7 @@ function buildTray() {
     b.onclick = () => {
       if (lk === 'vip') return toast('🔒 Faqat VIP (Telegram Premium yoki Premium pass)'); if (lk) return toast(`🔒 ${x.s} ⭐ kerak`);
       if (!staff() && (me.coins ?? 0) < x.c) return coinShop('Stiker coin yetarli emas');
-      S({ t: 'gesture', i }); hap('light'); b.classList.remove('tap'); void b.offsetWidth; b.classList.add('tap');
+      S({ t: 'gesture', i, e: (gestures[i] || {}).e }); hap('light'); b.classList.remove('tap'); void b.offsetWidth; b.classList.add('tap');
     };
     g.appendChild(b);
   });
@@ -623,16 +625,19 @@ const playF = (src, v = .85) => { if (!SND.on || !src) return; try { const au = 
 // jonli emoji videolari: public/img/emoji_anim/<kod>.webm|mp4|webp|gif
 // Telegram animatsiyali emojilari (bot o'zi Telegram'dan oladi): ro'yxat + Lottie (lottie-web, MIT) bilan ijro
 const TGA = new Set(); fetch('/temoji-list').then(r => r.json()).then(l => { for (const k of l || []) TGA.add(k); }).catch(() => {});
+const oneEmoji = t => { t = String(t || '').trim(); if (!t || t.length > 16 || !/\p{Extended_Pictographic}/u.test(t)) return false;
+  try { if (window.Intl && Intl.Segmenter) { const seg = [...new Intl.Segmenter('en', { granularity: 'grapheme' }).segment(t)]; return seg.length === 1; } } catch {}
+  return /^(\p{Extended_Pictographic}(\uFE0F|\p{Emoji_Modifier})?(\u200D\p{Extended_Pictographic}(\uFE0F|\p{Emoji_Modifier})?)*)$/u.test(t); };
 const cpKey = e => [...String(e)].map(c => c.codePointAt(0).toString(16)).filter(h => h !== 'fe0f').join('-');
 let lotP = null; const lottieLib = () => lotP || (lotP = new Promise((ok, no) => { if (window.lottie) return ok(window.lottie); const s = document.createElement('script'); s.src = 'js/vendor/lottie_light.min.js'; s.onload = () => ok(window.lottie); s.onerror = () => { lotP = null; no(); }; document.head.appendChild(s); }));
 const TGJ = new Map();
-async function tgMount(d) {
+async function tgMount(d, once) {
   const w = d.querySelector('.iew[data-tg]'); if (!w) return; const k = w.dataset.tg;
   try { const L = await lottieLib(); let data = TGJ.get(k);
     if (!data) { const r = await fetch('temoji/' + k + '.json'); if (!r.ok) return; data = await r.json(); TGJ.set(k, data); if (TGJ.size > 60) TGJ.delete(TGJ.keys().next().value); }
     if (!d.isConnected) return; const box = document.createElement('div'); box.className = 'ie tgl'; w.innerHTML = ''; w.appendChild(box);
-    const an = L.loadAnimation({ container: box, renderer: 'svg', loop: true, autoplay: true, animationData: JSON.parse(JSON.stringify(data)) });
-    setTimeout(() => { try { an.destroy(); } catch {} }, 4600);
+    const an = L.loadAnimation({ container: box, renderer: 'svg', loop: !once, autoplay: true, animationData: JSON.parse(JSON.stringify(data)) });
+    if (!once) setTimeout(() => { try { an.destroy(); } catch {} }, 4600);
   } catch {}
 }
 const EMOA = {}; fetch('/emo-list').then(r => r.json()).then(l => { for (const f of l || []) EMOA[f.replace(/\.[^.]+$/, '').toLowerCase()] = 'img/emoji_anim/' + f; }).catch(() => {});

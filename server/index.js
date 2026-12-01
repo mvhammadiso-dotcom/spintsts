@@ -136,6 +136,7 @@ const server = http.createServer(async (req, res) => {
         else if (f === 'unban') r = a.unban(id, b.id); else if (f === 'banned') r = a.banned(id);
         else if (f === 'hearts') r = a.hearts(id, b.id, b.amount); else if (f === 'stats') r = a.stats(id); else if (f === 'addAdmin') r = a.addAdmin(id, b.id, b.badge, b.color);
         else if (f === 'removeAdmin') r = a.removeAdmin(id, b.id); else if (f === 'cbadge') r = a.cbadge(id, b.text, b.color); else if (f === 'refcfg') r = a.refcfg(id, b.n, b.p, b.b); else if (f === 'setPerms') r = a.setPerms(id, b.id, b.perms); else if (f === 'adminList') r = a.adminList(id); else if (f === 'ceo') r = a.ceo(id, b.id, b.on, b.text, b.color); else if (f === 'icons') r = a.icons(id, b.icons); else if (f === 'daily') r = a.daily(id, b.d);
+        else if (f === 'gprice') r = game.giftPrice(id, b.prices);
         else if (f === 'pass') r = a.pass(id, b.id, b.days); else if (f === 'admins') r = a.admins(id);
         else if (f === 'broadcast') r = core.isBoss(id) ? (require('./bot').broadcast(String(b.text || '').slice(0, 1000)), { ok: true, msg: '📣 Yuborilmoqda...' }) : { ok: false, msg: 'Faqat creator' };
         else r = { ok: false, msg: 'Noma\'lum amal' };

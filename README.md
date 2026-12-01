@@ -151,6 +151,9 @@ Admin/creator menyusi botda: /admin, /creator; o'yinda ☰ → 🛡 panel.
 - Stol fonlari: Yong'oq, Noir, Zumrad, Safir, Ametist, Bordo (yoki Premium pass bilan o'z rasmingiz); butilka nafis oltin halqada aylanadi.
 - Kirish ekrani: yumshoq yorug'lik, butilka halqada aylanadi, yozuv sekin paydo bo'ladi.
 - Creator tugma ikonlarini o'zgartiradi: Panel → 🎛 Tugma ikonlari (tayyor ikonlar yoki istalgan emoji).
+- Tepadagi tugmalar — qora doira ichida oq belgi (o'zimiz chizgan solid ikonlar: toj, g'ildirak, kubok, menyu ≡, tishli g'ildirak, almashtirish ↻); qorong'i rejimda oq doira. Creator Panel → 🎛 Tugma ikonlari'da boshqasiga almashtirishi mumkin.
+- Sozlamalar — asl o'yindagidek ro'yxat: Ovozlar (yoqish/o'chirish), Musiqa balandligi (slayder, eslab qoladi), Profil, Shop, Kunlik bonus, Yurak, Taklif.
+- 💰 **Sovg'a narxlari — faqat creator** o'zgartiradi: Panel → 💰 Sovg'a narxlari. Har bir sovg'a (sehrli suv, video/musiqa ham) narxini yozib «Saqlash» — hamma o'yinchilarda darhol yangilanadi va server yangi narxni oladi. Bo'sh katak = asl narx (fayl nomidagi), 0 = bepul, chegara 0 — 1 000 000. Admin, CEO va bosh CEO o'zgartira olmaydi (server tekshiradi). Narxlar `db.json` → `gprice` da saqlanadi.
 - Chat (o'yin va shaxsiy) Telegram tuzilishida: pufakchalar, vaqt, ✓✓, chapga surish — javob, uzoq bosish — menyu, ovozli xabarga ham javob (↩).
 - O'pich sovg'asi — iOS 💋: sekin uchib boradi va avatarga haqiqiy o'pich izi kabi bosiladi.
 - Creator va doimiy CEO uchun katta kirish animatsiyasi o'chirilgan — oddiy o'yinchidek kiradi.

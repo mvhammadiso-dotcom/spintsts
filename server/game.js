@@ -138,14 +138,35 @@ function loadGifts() {
   const rk = x => /^a\d/.test(x) ? 0 : /^b\d/.test(x) ? 2 : 1;
   try { f = fs.readdirSync(dir).filter(x => /\.(png|webp|jpe?g|gif|svg)$/i.test(x)).sort((a, b) => rk(a) - rk(b) || a.localeCompare(b, undefined, { numeric: true })); } catch {}
   const ver = x => { try { return '?v=' + Math.floor(fs.statSync(path.join(dir, x)).mtimeMs / 1000).toString(36); } catch { return ''; } };   // rasm yangilansa — kesh yangilanadi
-  let list = DEFAULT_GIFTS;
+  let list = DEFAULT_GIFTS.map(g => Object.assign({ gk: g.e }, g));
   if (f.length) list = f.map(x => {
-    const g = { e: 'img/gifts/' + encodeURIComponent(x) + ver(x), c: 1, s: 0, k: 0 };
+    const g = { e: 'img/gifts/' + encodeURIComponent(x) + ver(x), gk: x, c: 1, s: 0, k: 0 };
     for (const t of x.replace(/\.[^.]+$/, '').split('_')) { let m; if (t === 'm') g.m = 1; else if (t === 'hat' || t === 'drk') g.slot = t; else if (t === 'kis') g.fx = 'kiss'; else if (t === 'spl') g.fx = 'splat'; else if (t === 'egg') g.fx = 'egg'; else if (t === 'stk') g.fx = 'stick'; else if (t === 'vid') g.kind = 'video'; else if (t === 'mus') g.kind = 'music'; else if (/^\d+$/.test(t)) g.c = Math.min(+t, 100000); else if ((m = t.match(/^s(\d+)$/i))) g.s = +m[1]; else if ((m = t.match(/^k(\d+)$/i))) g.k = +m[1]; else if ((m = t.match(/^car(\d+)$/))) g.car = +m[1]; else if ((m = t.match(/^h(\d+)$/))) g.give = Math.min(+m[1], 100000); }
     return g;
   });
-  giftCache = { t: Date.now(), list: list.concat([{ e: 'img/special/magic.webp?v=' + MAGIC_V, c: core.MAGIC_COST, magic: 1, s: 0, k: 0, slot: 'drk' }]) };
+  list = list.concat([{ e: 'img/special/magic.webp?v=' + MAGIC_V, gk: 'magic', c: core.MAGIC_COST, magic: 1, s: 0, k: 0, slot: 'drk' }]);
+  const P = db.gprice || {};   // creator o'rnatgan narxlar (fayl nomidagi narx o'rniga)
+  for (const g of list) { g.c0 = g.c; if (P[g.gk] !== undefined) g.c = P[g.gk]; }
+  giftCache = { t: Date.now(), list };
   return giftCache.list;
+}
+// sovg'a narxlarini o'zgartirish — FAQAT creator. map: { gk: narx | '' (asl narxga qaytarish) }
+const GP_MAX = 1000000;
+function giftPrice(uid, map) {
+  if (!core.isCreator(uid)) return { ok: false, msg: 'Faqat creator' };
+  if (!map || typeof map !== 'object' || Array.isArray(map)) return { ok: false, msg: "Ma'lumot yo'q" };
+  giftCache.t = 0; const keys = new Set(loadGifts().map(g => g.gk)), cur = Object.assign({}, db.gprice || {}); let n = 0;
+  for (const [k, v] of Object.entries(map)) {
+    if (!keys.has(k)) continue;
+    if (v === '' || v === null || v === undefined) { if (k in cur) { delete cur[k]; n++; } continue; }
+    const p = Number(v); if (!Number.isInteger(p) || p < 0 || p > GP_MAX) return { ok: false, msg: "Narx noto'g'ri (0 — 1 000 000 butun son)" };
+    if (cur[k] !== p) { cur[k] = p; n++; }
+  }
+  for (const k of Object.keys(cur)) if (!keys.has(k)) delete cur[k];   // o'chirilgan sovg'alar narxi tozalanadi
+  db.gprice = cur; touch(); giftCache.t = 0;
+  const G = loadGifts(), msg = JSON.stringify({ t: 'gifts', gifts: G });
+  for (const w of online.values()) if (w.readyState === 1) w.send(msg);   // hammada darhol yangilanadi
+  return { ok: true, msg: n ? `💰 ${n} ta sovg'a narxi saqlandi` : "O'zgarish yo'q", gifts: G };
 }
 // to: o'yinchi ID, yoki guruh: '@f' (barcha qizlar), '@m' (barcha yigitlar), '@all' (hamma)
 function gift(ws, m) {
@@ -316,4 +337,4 @@ function bottle(ws, m) {
   r.bottle = b[0]; r.btBy = { id: ws.uid, name: u.name, until: now + BT_LOCK }; persist(r); touch();
   bcast(r, { t: 'bottle', k: b[0], n: b[1], by: u.name, uid: ws.uid, left: BT_LOCK });
 }
-module.exports = { bottle, recent, media, mediaStop, mediaEnd, gift, gesture, kick, save, list, switchRoom, lock, theme, access, connect, disconnect, spin, choice, chat, send, online, leave, join, rooms };
+module.exports = { giftPrice, bottle, recent, media, mediaStop, mediaEnd, gift, gesture, kick, save, list, switchRoom, lock, theme, access, connect, disconnect, spin, choice, chat, send, online, leave, join, rooms };

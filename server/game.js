@@ -5,7 +5,7 @@ const core = require('./core');
 const dm = require('./dm');
 const itemsX = require('./items');   // creator yuklagan sovg'a/butilka/ramka rasmlari
 const DECO_TTL = (+process.env.DECO_HOURS || 24) * 3600000;   // avatar sovg'alari necha soat saqlanadi
-const THEMES = ['wood', 'birch', 'wood2', 'walnut', 'dark', 'green', 'blue', 'purple', 'rose', 'damask', 'deco', 'cream'];
+const THEMES = ['wood', 'oak', 'mahog', 'planks', 'xmas1', 'xmas2', 'spark', 'grass', 'wood0', 'birch', 'wood2', 'walnut', 'dark', 'green', 'blue', 'purple', 'rose', 'damask', 'deco', 'cream'];
 const SEATS = 12, TURN_MS = 15000, SPIN_MS = 4000, CHOOSE_MS = 10000;
 const ANY_GENDER = process.env.ANY_GENDER === '1';
 const MEDIA_LOCK = 60;                                  // soniya      // 1 = jinsdan qat'i nazar istalgan odamni tanlaydi

@@ -19,6 +19,12 @@ Telegram Stars to'lovlari uchun BotFather'da qo'shimcha sozlash shart emas (valy
 - Server 15 daqiqa bo'sh tursa uxlaydi — server o'ziga har 9 daqiqada ping yuboradi.
 
 
+## Zaxira (backup) — hamma narsa saqlanadi
+- Botda **/creator → 💾 Zaxira nusxa**: bot sizga **to'liq zaxira zip** yuboradi (har 6 soatda o'zi ham yuboradi). Ichida: baza (o'yinchilar, yuraklar, adminlar va ularning huquqlari, barcha narxlar, sozlamalar, kanal, m. ro'yxati) + yuklangan sovg'a/butilka/ramka/chat ramka rasmlari, ikonlar va stol fonlari.
+- **Tiklash**: shu zip'ni botga **«/restore»** izohi bilan yuboring (eski `db.json` ham ishlaydi). Faqat creator. Fayl 20 MB gacha (Telegram cheklovi); sig'magan katta fayllar haqida izohda yoziladi.
+- Telefondan yuklangan musiqalar zaxiraga kirmaydi (katta); Telegram musiqalari (m., Saqlanganlar) bazada bo'lgani uchun qoladi.
+- Eng ishonchlisi: Render Disk (`DATA_DIR=/var/data`) — unda deploydan keyin hech narsa o'chmaydi.
+
 ## Creator: kanal, rasm/narxlar, ikonlar (yangi)
 - **🛠 Rasm va narxlar** (Panel): bo'limlar — Sovg'alar, Butilkalar, Ramkalar, Chat ramka, Ism ramka. Har biri doim hozirgi holatda ochiladi: rasmga bosib yangisini yuklash, narxni yozish → «Saqlash» (hammada darhol). Bo'sh narx = asl, 0 = bepul. Faqat creator.
   - Yuklangan rasmlar `DATA_DIR/items` da saqlanadi (deploydan keyin ham qoladi), `/img/x/…` orqali beriladi. Ramka rasmida o'rtasi shaffof bo'lsa avatar o'rni o'zi aniqlanadi; chat ramka rasmi 3 qismga (chap/o'rta/o'ng) avtomatik bo'linadi.
@@ -27,6 +33,8 @@ Telegram Stars to'lovlari uchun BotFather'da qo'shimcha sozlash shart emas (valy
 - **📢 Kanal obunasi**: kanal (standart `@thespln`), obuna bonusi (har kimga bir marta), cheklov: *yo'q* — obuna bo'lmasa ham o'ynaydi (chatda taklif kartasi), *bor* — obuna bo'lmaguncha kira olmaydi («Kanalga o'tish» / «Tekshirish»). Creator/CEO/adminlarga cheklov yo'q. **Bot kanalda admin bo'lishi shart.**
 - **💝 Kanalda yurak**: «necha odamga» × «nechta yurak» — bot kanalga «Olish» tugmali xabar yuboradi; har bosilganda xabar yangilanadi: «Ishlatildi: 3/10» + ismlar. Har kim bir marta; o'yinga kirmaganlar va kanalga obuna bo'lmaganlar ololmaydi; tugagach tugma o'chadi.
 - **Musiqa**: faqat Telegram va telefondan (YouTube — faqat video). Telegram bo'limida: **m.** (musiqa kanali, standart `@mrlistm`) | Profil | Saqlanganlar. Bot musiqa kanalida admin bo'lsa yangi postlar o'zi qo'shiladi; eski postlarni creator botga *forward* qilib qo'shadi.
+- **Stol**: profillar 1.5× katta (sovg'alar ham), yon ustunlar teng oraliqda; butilka +20%. Asosiy fon — yangi yog'och (`img/bg/wood.webp`), yana: Tabiiy yog'och, Qizil daraxt, Taxtalar, Yangi yil, Archa, Bayram kechasi, Maysa, Och yog'och (eski). Fon rasmlari 3× tiniqlashtirilgan.
+- **O'pish ovozi**: `public/sfx/kiss.mp3` — o'pich yo'lda ketayotganda chalinadi (sovg'a va o'yindagi o'pich).
 - **Pleyer**: xabarlar tepasida bir qator; 5 soniya tegilmasa burchakka yig'iladi (musiqa — dumaloq, video — kichik oyna, o'ynab turadi); bir bosishda qayta ochiladi.
 
 ## Lokal ishga tushirish

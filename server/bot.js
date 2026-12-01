@@ -118,23 +118,26 @@ async function invoiceLink(uid, item, p) {
   if (!r.ok) console.error('invoice:', r.description); return r.ok ? r.result : null;
 }
 async function onPre(q) { const [uid, item] = String(q.invoice_payload).split('|'); const ok = String(q.from.id) === uid && !!core.product(item); return tg('answerPreCheckoutQuery', { pre_checkout_query_id: q.id, ok, error_message: ok ? undefined : 'Mahsulot mavjud emas' }); }
-// Zaxira: Render bepul diskida fayllar qayta ishga tushganda o'chadi — creatorga har 6 soatda db.json yuboriladi
+// Zaxira: Render bepul diskida fayllar qayta ishga tushganda o'chadi — creatorga har 6 soatda to'liq zaxira (zip) yuboriladi:
+// baza (narxlar, o'yinchilar, sozlamalar) + yuklangan rasmlar, ikonlar va stol fonlari
 async function backup(manual) {
-  if (!core.CREATOR) return; D.save();
+  if (!core.CREATOR) return;
   try {
-    const data = JSON.stringify(D.db), fd = new FormData();
-    fd.append('chat_id', core.CREATOR); fd.append('caption', '💾 Zaxira ' + new Date().toISOString().slice(0, 16) + "\nTiklash: faylni «/restore» izohi bilan qayta yuboring");
-    fd.append('document', new Blob([data], { type: 'application/json' }), 'db.json');
+    const B = require('./backup').build(), d = new Date().toISOString().slice(0, 16).replace('T', ' '), fd = new FormData();
+    fd.append('chat_id', core.CREATOR);
+    fd.append('caption', `💾 To'liq zaxira ${d}\nIchida: baza + ${B.n} ta rasm/ikon/fon` + (B.skipped ? `\n⚠️ ${B.skipped} ta katta fayl sig'madi` : '') + "\nTiklash: shu faylni «/restore» izohi bilan qayta yuboring");
+    fd.append('document', new Blob([B.buf], { type: 'application/zip' }), `spinbot-zaxira-${d.slice(0, 10)}.zip`);
     const r = await (await fetch(API + 'sendDocument', { method: 'POST', body: fd })).json(); if (!r.ok && manual) say(core.CREATOR, 'Zaxira xato: ' + r.description);
-  } catch (e) { console.error('backup:', e.message); }
+  } catch (e) { console.error('backup:', e.message); if (manual) say(core.CREATOR, 'Zaxira xato: ' + e.message); }
 }
 async function restore(m) {
   if (!core.isCreator(m.from.id)) return say(m.chat.id, 'Faqat creator');
   try {
+    if ((m.document.file_size || 0) > 20 * 1024 * 1024) throw new Error('fayl 20 MB dan katta');
     const f = await tg('getFile', { file_id: m.document.file_id }); if (!f.ok) throw new Error(f.description);
-    const j = await (await fetch(`https://api.telegram.org/file/bot${TOKEN}/${f.result.file_path}`)).json();
-    if (!j || typeof j.users !== 'object') throw new Error('db.json emas');
-    D.replaceAll(j); return say(m.chat.id, `✅ Tiklandi: ${Object.keys(j.users).length} foydalanuvchi`);
+    const buf = Buffer.from(await (await fetch(`${process.env.TG_API || 'https://api.telegram.org'}/file/bot${TOKEN}/${f.result.file_path}`)).arrayBuffer());
+    const r = require('./backup').restore(buf, m.document.file_name);
+    return say(m.chat.id, `✅ Tiklandi: ${r.users} foydalanuvchi` + (r.files ? `, ${r.files} ta rasm/ikon/fon` : '') + '. Narxlar va sozlamalar ham qaytdi.');
   } catch (e) { return say(m.chat.id, '❗ Tiklab bo\'lmadi: ' + e.message); }
 }
 function onChannel(p) {   // musiqa kanaliga yangi post: audio bo'lsa m. ro'yxatiga

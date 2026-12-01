@@ -1311,3 +1311,30 @@ img.hsv{width:36px;height:36px;margin:0;vertical-align:middle;filter:drop-shadow
 .kb:before{content:""!important;display:inline-block;width:17px!important;height:17px!important;margin:0!important;font-size:0!important;
   background:url(https://cdn.jsdelivr.net/npm/emoji-datasource-apple@16.0.0/img/apple/64/1f48b.png) center/contain no-repeat,url(https://unpkg.com/emoji-datasource-apple@16.0.0/img/apple/64/1f48b.png) center/contain no-repeat!important;
   filter:drop-shadow(0 1px 1.5px #0009)}
+/* kattaroq profillar bilan ism ham biroz kattaroq */
+#tw .seat .nm{font-size:11.5px}
+/* ===== stol fonlari: 1-rasm — asosiy; qolganlari — yangi mavzular (tiniqlashtirilgan) ===== */
+#tw[data-th=wood]{background:#c98636 url(../img/bg/wood.webp?v=2612020) center/cover}
+#tw[data-th=oak]{background:#d9a465 url(../img/bg/oak.webp?v=2612020) center/cover}
+#tw[data-th=mahog]{background:#3a120a url(../img/bg/mahog.webp?v=2612020) center/cover}
+#tw[data-th=planks]{background:#a2521e url(../img/bg/planks.webp?v=2612020) center/cover}
+#tw[data-th=wood0]{background:#d98a3c url(../img/bg/wood0.webp) center/cover}
+#login,#ob{background:#c98636 url(../img/bg/wood.webp?v=2612020) center/cover!important}
+#tw[data-th=mahog] #rose{filter:brightness(.55) saturate(1.15) sepia(.25)}
+#tw[data-th=planks] #rose{filter:brightness(.82) saturate(1.05)}
+#tw[data-th=oak] #rose{filter:brightness(1.04) saturate(.85)}
+/* butilka biroz kattaroq (+20%) */
+#btl{width:8.6%;margin:-13.08% 0 0 -4.3%}
+/* "O'yinchilar kutilmoqda" — katta profillar ismlari ostida */
+#st{top:38%}
+/* katta profillar: holat matni o'rtada (yon ustunlar orasida), 💋 hisoblagich avatar burchagi ichida */
+#st{left:25%!important;right:25%!important;font-size:14px}
+.kb,#tw.wd .kb{top:2px!important;right:2px!important}
+/* yangi stol fonlari: Yangi yil, Archa, Bayram kechasi, Maysa (bezaklar tepada ko'rinsin) */
+#tw[data-th=xmas1]{background:#6b5034 url(../img/bg/xmas1.webp?v=2612021) center top/cover}
+#tw[data-th=xmas2]{background:#4a2a1a url(../img/bg/xmas2.webp?v=2612021) center top/cover}
+#tw[data-th=spark]{background:#1a1626 url(../img/bg/spark.webp?v=2612021) center top/cover}
+#tw[data-th=grass]{background:#3f9e2a url(../img/bg/grass.webp?v=2612021) center/cover}
+#tw[data-th=xmas1] #rose{filter:brightness(.78) saturate(.8)}
+#tw[data-th=xmas2] #rose{filter:brightness(.62) saturate(.95) sepia(.15)}
+#tw[data-th=grass] #st,#tw[data-th=grass] .nm{text-shadow:0 1px 2px #000,0 0 6px #000c}

@@ -279,13 +279,13 @@ function connect() {
 const S = o => ws && ws.readyState === 1 && ws.send(JSON.stringify(o));
 const pl = uid => room && room.seats.find(p => p && p.id === uid);
 // to'rtburchak perimetr bo'ylab 12 o'rin
-const SP = [[38, 21], [62, 21], [87, 31], [87, 48], [87, 65], [87, 82], [62, 88], [38, 88], [13, 82], [13, 65], [13, 48], [13, 31]];
+const SP = [[38, 21], [62, 21], [85, 19.5], [85, 40], [85, 60.5], [85, 81], [62, 88], [38, 88], [15, 81], [15, 60.5], [15, 40], [15, 19.5]];   // yon ustunlar teng oraliqda (1.5× profillar sig'adi)
 const isCar = e => gifts.some(g => g.e === e && g.car);
 const decoHtml = uid => { const d = room && room.deco && room.deco[uid]; return d ? ['hat', 'drk', 'oth'].map(s => d[s] ? `<img class="dc ${s}${d[s].m ? ' mono' : ''}${isCar(d[s].e) ? ' car' : ''}" src="${esc(d[s].e)}" alt="">` : '').join('') : ''; };
 const lipHtml = uid => room && room.lips && room.lips[uid] ? kissImg('lip') : '';
 function layout() {
   const t = $('tbl'), W = t.clientWidth, H = t.clientHeight; if (!W || !H) return;
-  t.style.setProperty('--ss', Math.max(30, Math.min(W * .145, H * .118, 70)) + 'px');   // past stolda ham ism va o'rindiqlar ustma-ust tushmasin
+  t.style.setProperty('--ss', Math.max(30, Math.min(W * .2175, H * .205 - 16, 105)) + 'px');   // profillar 1.5× (10 → 15); balandlik yetmasa — ism sig'adigan qilib   // past stolda ham ism va o'rindiqlar ustma-ust tushmasin
   t.style.setProperty('--fw', Math.min(W * .5, H * .6, 250) + 'px');
   const bw = Math.max(16, Math.min(W * .072, H * .075, 36)), b = $('btl'); b.style.width = bw + 'px'; b.style.marginLeft = -bw / 2 + 'px'; b.style.marginTop = -(bw * 3.04) / 2 + 'px';
   if (room && room.state === 'turn') hint(room.turn);
@@ -320,7 +320,7 @@ function seatTap(p) {
   giftTo = p; openTray('gift');
 }
 const seatEl = uid => seatEls.find(e => e && e.dataset.uid === uid);
-const WOODS = ['wood', 'birch', 'wood2'];   // yog'och fonlar — The Spin uslubi (o'yma gul, to'q sariq tugmalar)
+const WOODS = ['wood', 'oak', 'mahog', 'planks', 'xmas1', 'xmas2', 'wood0', 'birch', 'wood2'];   // yog'och fonlar — The Spin uslubi (o'yma gul, to'q sariq tugmalar)
 function hdr() { if (!room) return; $('tn').textContent = room.id; $('tlk').innerHTML = room.locked ? I('lock') : ''; $('tw').dataset.th = room.theme || 'wood'; $('tw').classList.toggle('wd', WOODS.includes(room.theme || 'wood')); $('tw').style.setProperty('--bgimg', room.theme === 'img' && room.img ? `url("${room.img}")` : 'none'); }
 function mark() { seatEls.forEach((e, i) => { const p = room.seats[i]; e.classList.toggle('turn', !!p && p.id === room.turn && room.state !== 'choose'); e.classList.toggle('tg', !!p && p.id === room.target && room.state === 'spin'); }); }
 let botRot = 0;
@@ -591,7 +591,8 @@ const SFX = {
   splat: () => { noise(.3, .45, 'lowpass', 1400, 200, .8); tone(170, 45, .28, 'sine', .4); noise(.18, .15, 'highpass', 3000, 1500, .7, .05); },
   magic: () => { [523, 659, 784, 1046, 1318].forEach((f, i) => tone(f, f * 1.02, .5, 'triangle', .07, i * .08)); noise(.8, .03, 'highpass', 4000, 8000, .5, .1); },
   spin: ms => { const n = Math.floor(ms / 1000 * 9); for (let i = 0; i < n; i++) { const t = (i / n) ** 1.7 * ms / 1000; tone(1200, 900, .03, 'square', .025, t); } },
-  kiss: () => { tone(170, 140, .09, 'sine', .05); noise(.035, .45, 'bandpass', 2600, 1700, 3, .07); tone(1900, 520, .05, 'sine', .22, .07); noise(.06, .12, 'highpass', 5000, 3000, .8, .09); noise(.12, .05, 'bandpass', 900, 600, 2, .1); },
+  kiss: () => { if (SFXF.kiss) return playF(SFXF.kiss, .9);   // o'pish ovozi: public/sfx/kiss.mp3
+    tone(170, 140, .09, 'sine', .05); noise(.035, .45, 'bandpass', 2600, 1700, 3, .07); tone(1900, 520, .05, 'sine', .22, .07); noise(.06, .12, 'highpass', 5000, 3000, .8, .09); noise(.12, .05, 'bandpass', 900, 600, 2, .1); },
   slap: () => { noise(.07, .7, 'highpass', 2600, 1800, .7); noise(.12, .35, 'bandpass', 1400, 600, 1); tone(220, 70, .14, 'sine', .35); },
   thud: () => { tone(120, 50, .25, 'sine', .35); noise(.12, .12, 'lowpass', 600, 200); },
   coin: () => { tone(1568, 1568, .08, 'square', .05); tone(2093, 2093, .25, 'square', .05, .08); },
@@ -701,7 +702,7 @@ function onGift(m) {
   if (m.kc !== undefined) { if (B) { B.kisses = m.kc; B.stars = Math.floor(m.kc / 2); } if (m.to === me.id) { me.kisses = m.kc; me.stars = Math.floor(m.kc / 2); $('rk').textContent = '★' + fmtK(me.stars); } setTimeout(() => { const se2 = seatEl(m.to); if (se2) { let kb = se2.querySelector('.kb'); if (!kb) { kb = document.createElement('div'); kb.className = 'kb'; se2.appendChild(kb); } kb.textContent = fmtK(m.kc); kb.style.animation = 'bump .5s'; } }, 1500); }
   const batch = m.grp && lastGrp.from === m.from && lastGrp.e === m.e && Date.now() - lastGrp.t < 800;
   if (m.grp) lastGrp = { from: m.from, e: m.e, t: Date.now() };
-  const GS = giftSnd(m.e); if (GS && !batch) playF(GS);   // sovg'aning o'z ovozi
+  const GS = giftSnd(m.e) || (m.fx === 'kiss' ? SFXF.kiss : ''); if (GS && !batch) playF(GS);   // sovg'aning o'z ovozi (o'pich — yo'lda ketayotganda)
   const key = m.from + '|' + (m.grp || m.to) + '|' + m.e, lastL = $('chat').lastElementChild;
   if (!batch && lastL && lastL.dataset.k === key && Date.now() - (+lastL.dataset.t) < 5000 && !m.magic) {   // bir xil sovg'alar bitta qatorda: ×N
     const n = (+lastL.dataset.n || 1) + 1; lastL.dataset.n = n; lastL.dataset.t = Date.now(); let ce = lastL.querySelector('.cnt');
@@ -738,7 +739,7 @@ function onGift(m) {
       (d.mk = d.mk || []).push(m.mk); if (d.mk.length > 6) d.mk.shift(); f.remove();
       if (s2) { const ph = s2.querySelector('.ph'); const all = ph.querySelectorAll('.mk'); if (all.length >= 6) all[0].remove(); ph.insertAdjacentHTML('beforeend', markHtml(m.mk, 1));  }
       if (stick) { sfx('stick'); if (m.to === me.id) hap('medium'); }
-      else if (m.fx === 'kiss') { sfx('kiss');
+      else if (m.fx === 'kiss') { if (!SFXF.kiss) sfx('kiss');
         if (s2) { s2.querySelectorAll('.gst.kissfx').forEach(x => x.remove()); const g = document.createElement('div'); g.className = 'gst kissfx'; g.innerHTML = iosEmo('💋'); s2.appendChild(g); tgMount(g);   // 💋 Telegram animatsiyasi
           setTimeout(() => g.classList.add('out'), 2600); setTimeout(() => g.remove(), 3100); } }
       else { sfx('splat'); if (m.to === me.id) hap('heavy'); }
@@ -843,14 +844,14 @@ function flyFx(src, dst, img, kind) {
   if (!src || !dst) return; const [x1, y1] = ctr(src), [x2, y2] = ctr(dst), f = document.createElement('div'); f.className = 'gfl ' + kind;
   f.innerHTML = img ? `<img src="${img}" alt="" style="width:46px;height:46px">` : `<span style="font-size:46px;line-height:1">${emoImg('🖐', '')}</span>`;
   f.style.left = x1 - 23 + 'px'; f.style.top = y1 - 23 + 'px'; document.body.appendChild(f);
-  const dx = x2 - x1, dy = y2 - y1, slap = kind === 'slap';
+  const dx = x2 - x1, dy = y2 - y1, slap = kind === 'slap'; if (!slap && SFXF.kiss) sfx('kiss');   // o'pish ovozi yo'lda
   const kf = slap ? [{ transform: 'translate(0,0) scale(.6) rotate(-60deg)', opacity: 0 }, { transform: `translate(${dx * .3}px,${dy * .3 - 40}px) scale(1.5) rotate(-90deg)`, opacity: 1, offset: .35 }, { transform: `translate(${dx}px,${dy}px) scale(1.25) rotate(25deg)`, opacity: 1 }]
     : [{ transform: 'translate(0,0) scale(.5)', opacity: 0 }, { transform: `translate(${dx * .5}px,${dy * .5 - 50}px) scale(1.4) rotateY(180deg)`, opacity: 1, offset: .5 }, { transform: `translate(${dx}px,${dy}px) scale(1) rotateY(360deg)`, opacity: 1 }];
   const T = slap ? 520 : 900; try { f.animate(kf, { duration: T, easing: slap ? 'cubic-bezier(.5,0,.9,.6)' : 'ease-in-out', fill: 'forwards' }); } catch {}
   setTimeout(() => {
     f.remove();
     if (slap) { sfx('slap'); dst.classList.remove('slapped'); void dst.offsetWidth; dst.classList.add('slapped'); emit('star', x2, y2, 8, { v0: 1.5, v1: 4, g: 0, life: 40, z0: .2, z1: .35 }); }
-    else { sfx('kiss'); dst.insertAdjacentHTML('beforeend', kissImg('lip')); emit('heart', x2, y2, 6, { up: 2, v0: .8, v1: 2.5, life: 70, z0: .18, z1: .3 }); }
+    else { if (!SFXF.kiss) sfx('kiss'); dst.insertAdjacentHTML('beforeend', kissImg('lip')); emit('heart', x2, y2, 6, { up: 2, v0: .8, v1: 2.5, life: 70, z0: .18, z1: .3 }); }
   }, T - 20);
 }
 // ---------- iOS emoji — avatar ustida jonli harakat (aylanmaydi): har emojiga o'z harakati va zarrachalari ----------
@@ -1185,7 +1186,7 @@ document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target &&
 function enterT(id, ok) { if (room && room.id === id) return closeM(); S({ t: 'switch', room: id }); closeM(); }
 const canImg = () => staff() || !!(me && me.pass);   // rasm: Premium pass / admin / creator
 function themeDlg() {
-  const T = [['wood', 'url(img/bg/wood.webp) center/cover', "Och yog'och"], ['birch', 'url(img/bg/birch.webp) center/cover', 'Qayin'], ['wood2', 'url(img/bg/wood2.webp) center/cover', "Qizil yog'och"], ['walnut', 'radial-gradient(#5a3620,#1c100a)', "Yong'oq"], ['dark', 'radial-gradient(#34323e,#0c0c10)', 'Noir'], ['green', 'radial-gradient(#1d7550,#06140f)', 'Zumrad'], ['blue', 'radial-gradient(#27498c,#060c1a)', 'Safir'], ['purple', 'radial-gradient(#57298c,#0d0716)', 'Ametist'], ['rose', 'radial-gradient(#82214a,#12040a)', 'Bordo'], ['damask', 'url(img/bg/damask.webp) center/cover', 'Damask'], ['deco', 'url(img/bg/deco.webp) center/cover', 'Art-deko'], ['cream', 'url(img/bg/cream.webp) center/cover', 'Krem naqsh']];
+  const T = [['wood', 'url(img/bg/wood.webp?v=2612020) center/cover', "Yog'och"], ['oak', 'url(img/bg/oak.webp?v=2612020) center/cover', "Tabiiy yog'och"], ['mahog', 'url(img/bg/mahog.webp?v=2612020) center/cover', 'Qizil daraxt'], ['planks', 'url(img/bg/planks.webp?v=2612020) center/cover', 'Taxtalar'], ['xmas1', 'url(img/bg/xmas1.webp?v=2612021) center top/cover', 'Yangi yil'], ['xmas2', 'url(img/bg/xmas2.webp?v=2612021) center top/cover', 'Archa'], ['spark', 'url(img/bg/spark.webp?v=2612021) center top/cover', 'Bayram kechasi'], ['grass', 'url(img/bg/grass.webp?v=2612021) center/cover', 'Maysa'], ['wood0', 'url(img/bg/wood0.webp) center/cover', "Och yog'och (eski)"], ['birch', 'url(img/bg/birch.webp) center/cover', 'Qayin'], ['wood2', 'url(img/bg/wood2.webp) center/cover', "Qizil yog'och"], ['walnut', 'radial-gradient(#5a3620,#1c100a)', "Yong'oq"], ['dark', 'radial-gradient(#34323e,#0c0c10)', 'Noir'], ['green', 'radial-gradient(#1d7550,#06140f)', 'Zumrad'], ['blue', 'radial-gradient(#27498c,#060c1a)', 'Safir'], ['purple', 'radial-gradient(#57298c,#0d0716)', 'Ametist'], ['rose', 'radial-gradient(#82214a,#12040a)', 'Bordo'], ['damask', 'url(img/bg/damask.webp) center/cover', 'Damask'], ['deco', 'url(img/bg/deco.webp) center/cover', 'Art-deko'], ['cream', 'url(img/bg/cream.webp) center/cover', 'Krem naqsh']];
   modal(`<p class="mt">🎨 Stol foni</p><p style="text-align:center;font-size:11.5px;font-weight:700;color:var(--t2);margin:-6px 0 10px">Stoldagi hamma shu fonni ko'radi</p>
   <div class="sw">${T.map(([k, c, n]) => `<button class="${room && room.theme === k ? 'on' : ''}" style="background:${c}" onclick="S({t:'theme',theme:'${k}'});closeM()">${n}</button>`).join('')}</div>
   ${canImg() ? `<label class="ob pill3 pu bgup" style="margin-top:12px">${I('upload')} Telefondan rasm qo'yish<input type="file" id="bgf" accept="image/*"></label><div class="prg" id="bgp"><i></i></div>`

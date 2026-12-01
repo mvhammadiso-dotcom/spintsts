@@ -153,7 +153,9 @@ Admin/creator menyusi botda: /admin, /creator; o'yinda ☰ → 🛡 panel.
 - Creator tugma ikonlarini o'zgartiradi: Panel → 🎛 Tugma ikonlari (tayyor ikonlar yoki istalgan emoji).
 - Tepadagi tugmalar — qora doira ichida oq belgi (o'zimiz chizgan solid ikonlar: toj, g'ildirak, kubok, menyu ≡, tishli g'ildirak, almashtirish ↻); qorong'i rejimda oq doira. Creator Panel → 🎛 Tugma ikonlari'da boshqasiga almashtirishi mumkin.
 - Sozlamalar — asl o'yindagidek ro'yxat: Ovozlar (yoqish/o'chirish), Musiqa balandligi (slayder, eslab qoladi), Profil, Shop, Kunlik bonus, Yurak, Taklif.
+- Barcha yurak ikonlari va matndagi ❤ — iOS ❤️ emoji (avtomatik almashtiriladi). iOS emoji to'plami: `emoji-datasource-apple@16.0.0` (jsDelivr, ochilmasa unpkg); `public/js/emoji.js` dagi xarita to'plamdagi barcha 3793 faylni qamraydi, shuning uchun murakkab emojilar (❤️‍🔥, 🏃‍♀️, 🏳️‍🌈...) ham iOS ko'rinishida chiqadi.
 - 💰 **Sovg'a narxlari — faqat creator** o'zgartiradi: Panel → 💰 Sovg'a narxlari. Har bir sovg'a (sehrli suv, video/musiqa ham) narxini yozib «Saqlash» — hamma o'yinchilarda darhol yangilanadi va server yangi narxni oladi. Bo'sh katak = asl narx (fayl nomidagi), 0 = bepul, chegara 0 — 1 000 000. Admin, CEO va bosh CEO o'zgartira olmaydi (server tekshiradi). Narxlar `db.json` → `gprice` da saqlanadi.
+- 🍾 **Butilka narxlari — faqat creator**: Panel → 🍾 Butilka narxlari. Xuddi sovg'alardagidek: yozib «Saqlash» — hammada darhol, bo'sh = standart narx (`BOTTLE_PRICE_1..4` yoki koddagi), 0 = bepul. Admin/CEO/bosh CEO o'zgartira olmaydi. `db.json` → `bprice`.
 - Chat (o'yin va shaxsiy) Telegram tuzilishida: pufakchalar, vaqt, ✓✓, chapga surish — javob, uzoq bosish — menyu, ovozli xabarga ham javob (↩).
 - O'pich sovg'asi — iOS 💋: sekin uchib boradi va avatarga haqiqiy o'pich izi kabi bosiladi.
 - Creator va doimiy CEO uchun katta kirish animatsiyasi o'chirilgan — oddiy o'yinchidek kiradi.

@@ -132,12 +132,13 @@ const FI = {
   p_star: '<path class="f" d="M12 4.2l2.4 4.9 5.4.8-3.9 3.8.9 5.4L12 16.6l-4.8 2.5.9-5.4-3.9-3.8 5.4-.8z"/>',
   p_play: '<path class="f" d="M9 6.6 18 12l-9 5.4z"/>'
 };
-const I = (n, c = 'i') => FI[n] ? `<svg class="si fi ${c}" viewBox="0 0 24 24">${FI[n]}</svg>` : LN[n] ? `<svg class="si ${c}" viewBox="0 0 24 24"><path d="${LN[n]}"/></svg>` : `<svg class="${c}" viewBox="0 0 24 24"><path d="${P[n] || ''}"/></svg>`;
+const HEM = { heart: '❤️', heart3: '❤️', broken: '💔' };   // yurak ikonlari — iOS emoji
+const I = (n, c = 'i') => HEM[n] ? emoImg(HEM[n], 'hem ' + c) : FI[n] ? `<svg class="si fi ${c}" viewBox="0 0 24 24">${FI[n]}</svg>` : LN[n] ? `<svg class="si ${c}" viewBox="0 0 24 24"><path d="${LN[n]}"/></svg>` : `<svg class="${c}" viewBox="0 0 24 24"><path d="${P[n] || ''}"/></svg>`;
 const B3 = (icon, col = '', attrs = '') => `<button class="b3 ${col}" ${attrs}>${I(icon, '')}</button>`;
 const gIc = g => g === 'f' ? `<span class="gi2 f">${I('female')}</span>` : g === 'm' ? `<span class="gi2 m">${I('male')}</span>` : '';
 
 // ---------- iOS (Apple) emoji ----------
-const EMO_CDN = 'https://cdn.jsdelivr.net/npm/emoji-datasource-apple@15.1.2/img/apple/64/';
+const EMO_CDN = 'https://cdn.jsdelivr.net/npm/emoji-datasource-apple@16.0.0/img/apple/64/';
 const EMO_RX = /\p{Regional_Indicator}{2}|\p{Extended_Pictographic}(?:️|\p{Emoji_Modifier})?(?:‍\p{Extended_Pictographic}(?:️|\p{Emoji_Modifier})?)*/gu;
 function emoFile(ch) {
   const key = [...ch].map(c => c.codePointAt(0).toString(16).padStart(4, '0')).filter(x => x !== 'fe0f').join('-');
@@ -147,7 +148,18 @@ const KISS = EMO_CDN + '1f48b.png', KISSF = 'img/special/lips.svg', isKis = e =>
 const kissImg = (cls, st = '') => `<img class="${cls}" src="${KISS}" alt="" draggable="false" style="${st}" onerror="this.onerror=null;this.src='${KISSF}'">`;
 // iOS emoji: jsDelivr ochilmasa — unpkg (xuddi shu Apple to'plami), u ham bo'lmasa — matn
 const emoImg = (ch, cls = 'em') => `<img class="${cls}" alt="${ch}" draggable="false" loading="lazy" src="${EMO_CDN}${emoFile(ch)}.png" onerror="emoErr(this)">`;
-function emoErr(el) { if (!el.dataset.f) { el.dataset.f = 1; el.src = el.src.replace('https://cdn.jsdelivr.net/npm/', 'https://unpkg.com/'); } else el.outerHTML = el.alt; }
+const HRX = /❤️?(?!‍)/, HSPL = /(❤️?(?!‍))/, HSKIP = /^(SCRIPT|STYLE|TEXTAREA|INPUT|OPTION|TITLE|NOSCRIPT)$/;
+function hConv(t) {
+  const p = t.parentNode; if (!p || p.nodeType !== 1 || !HRX.test(t.data) || HSKIP.test(p.nodeName) || p.closest('svg,.noemo,[contenteditable]')) return;
+  const f = document.createDocumentFragment();
+  for (const x of t.data.split(HSPL)) { if (!x) continue; if (x === '❤' || x === '❤️') { const w = document.createElement('i'); w.innerHTML = emoImg('❤️', 'em hem'); f.appendChild(w.firstChild); } else f.appendChild(document.createTextNode(x)); }
+  p.replaceChild(f, t);
+}
+function heartify(r) {
+  if (!r) return; if (r.nodeType === 3) return hConv(r); if (r.nodeType !== 1 || HSKIP.test(r.nodeName) || r.closest('svg,.noemo')) return;
+  if (!HRX.test(r.textContent)) return; const w = document.createTreeWalker(r, NodeFilter.SHOW_TEXT), l = []; while (w.nextNode()) if (HRX.test(w.currentNode.data)) l.push(w.currentNode); l.forEach(hConv);
+}
+function emoErr(el) { if (!el.dataset.f) { el.dataset.f = 1; el.src = el.src.replace('https://cdn.jsdelivr.net/npm/', 'https://unpkg.com/'); } else { const t = document.createElement('span'); t.className = 'noemo'; t.textContent = el.alt; el.replaceWith(t); } }
 const emoHtml = s => String(s).replace(EMO_RX, m => emoImg(m));
 const hasEmo = s => { EMO_RX.lastIndex = 0; const r = EMO_RX.test(s); EMO_RX.lastIndex = 0; return r; };
 
@@ -192,6 +204,7 @@ function applyIcons(map) {
     const old = b.querySelector('.bic') || b.querySelector(':scope > img') || b.querySelector(':scope > svg'); if (old) old.outerHTML = h; else b.insertAdjacentHTML('afterbegin', h); }
 }
 applyIcons({});
+try { heartify(document.body); new MutationObserver(ms => { for (const m of ms) { if (m.type === 'characterData') hConv(m.target); else m.addedNodes.forEach(heartify); } }).observe(document.body, { childList: true, subtree: true, characterData: true }); } catch (e) {}
 { const h = $('hrt').querySelector('img'); if (h) h.outerHTML = emoImg('❤️', 'hh').replace(' loading="lazy"', ''); }   // balans — iOS qizil yurak
 $('mx').innerHTML = I('close', ''); $('msb').innerHTML = I('back', ''); $('dmb').innerHTML = I('back', ''); $('dmk').innerHTML = I('more', '');
 function fbCopy(t) { const i = document.createElement('textarea'); i.value = t; i.style.cssText = 'position:fixed;opacity:0;left:0;top:0'; document.body.appendChild(i); i.select(); let ok = false; try { ok = document.execCommand('copy'); } catch {} i.remove(); return ok; }
@@ -435,6 +448,7 @@ function on(m) {
     case 'chat': addMsg(m); break;
     case 'icons': applyIcons(m.icons); break;
     case 'gifts': if (Array.isArray(m.gifts)) { gifts = m.gifts; buildTray(); } break;   // creator narxni o'zgartirdi
+    case 'bottles': if (Array.isArray(m.list)) { btList = m.list; if (document.querySelector('#mb .btg')) renderBottles(); } break;
     case 'bottle': if (room) { room.bottle = m.k; room.btBy = { name: m.by, left: m.left }; } setBtl(); sys(`🍾 ${m.by} stolga «${m.n}» butilkasini qo'ydi`); sfx('pop');
       { const b = $('btl'); b.classList.remove('btin'); void b.offsetWidth; b.classList.add('btin'); } if ($('md').classList.contains('on') && document.querySelector('.btg')) { btSel = m.k; renderBottles(); } if (m.uid === me.id) hap('success', 1); break;
     case 'card': if (room && room.seats[m.seat] && room.seats[m.seat].id === m.p.id) { room.seats[m.seat] = m.p; drawSeats(); } if (m.p.id === me.id) { me.frame = m.p.frame; me.np = m.p.np; me.nn = m.p.nn; } break;
@@ -859,7 +873,7 @@ function iosEmo(e) {
     else { x = rr(5, 70); y = rr(10, 35); dx = rr(-18, 18); }
     pts += `<img class="ept ept-${k}" src="${src}" alt="" style="left:${x.toFixed(0)}%;top:${y.toFixed(0)}%;width:${sz}%;--dx:${dx.toFixed(0)}%;animation-delay:${dl.toFixed(2)}s;animation-duration:${du}s">`;
   }
-  return `<div class="iew"${tg}><img class="ie a-${an}" src="${EMO_CDN + emoFile(e)}.png" alt="" draggable="false">${pts}</div>`;
+  return `<div class="iew"${tg}><img class="ie a-${an}" src="${EMO_CDN + emoFile(e)}.png" alt="${e}" draggable="false" onerror="emoErr(this)">${pts}</div>`;
 }
 function onGesture(m) {
   if (m.uid === me.id && m.c !== undefined) { me.coins = m.c; if ($('stk').classList.contains('on') && tab === 'gest') buildTray(); } sfx(gestSnd(m.e));
@@ -973,7 +987,7 @@ async function buyCoins(i) { const r = await api('coins', { buy: i }); out(r); i
 async function shop(why) {
   const r = await api('shop'); if (!r.ok) return toast(r.msg || 'Xato');
   modal(`<div class="hdb hpink" style="text-align:center"><h4>❤ Yuraklar do'koni</h4><small>${why ? esc(why) + ' · ' : ''}Sizda: ❤ ${r.hearts}</small></div>
-  <div class="shp">${r.packs.map((p, n) => `<div class="hpk" style="animation-delay:${n * .04}s"><svg class="hsv" viewBox="0 0 24 24"><path d="${P.heart}"/></svg><b>${p.h}</b><button class="pill3 yl sbtn" onclick="buy('${p.k}')">${I('star')}${p.s}</button></div>`).join('')}</div>
+  <div class="shp">${r.packs.map((p, n) => `<div class="hpk" style="animation-delay:${n * .04}s">${emoImg('❤️', 'hsv hem')}<b>${p.h}</b><button class="pill3 yl sbtn" onclick="buy('${p.k}')">${I('star')}${p.s}</button></div>`).join('')}</div>
   <div class="pcard">${I('crown', 'pcrown')}<div><b>Premium pass · 30 kun</b>VIP, 7-stol, chatda emoji, VIP imo-ishoralar, pass mukofotlari${r.has ? '<br>✅ Faol' : ''}</div><button class="pill3 yl sbtn" onclick="buy('pass')">${I('star')}${r.pass.s}</button></div>
   <div class="pcard npcard" onclick="shopUI('chat')"><img class="npico" src="img/nameplates/a_lion.webp" alt=""><div><b>Shop: ramkalar</b>Profil, ism va chat ramkalari · ❤ evaziga</div><button class="pill3 yl sbtn">Ochish</button></div>
   <p style="text-align:center;color:var(--t2);font-size:11px;font-weight:700;margin:8px 0 0">To'lov Telegram Stars ⭐ orqali</p><div id="out"></div>`);
@@ -1232,7 +1246,7 @@ async function frAct(x) { const r = await api('frames', x); if (!r.ok) return /Y
 // ---------- stol butilkasi: navbat kimda bo'lsa, o'shaning butilkasi ----------
 function setBtl() { const k = (room && room.bottle) || 'green', img = $('btl').querySelector('img'), src = `img/bottles/${k}.webp?v=${AV}`; if (img && !img.getAttribute('src').endsWith(src)) img.setAttribute('src', src); }
 let btList = null, btSel = '';
-async function bottlesUI() { if (!btList) { const r = await api('bottles'); if (!r.ok) return toast(r.msg || 'Xato'); btList = r.list; } btSel = (room && room.bottle) || 'green'; renderBottles(); }
+async function bottlesUI() { const r = await api('bottles'); if (r.ok) btList = r.list; else if (!btList) return toast(r.msg || 'Xato'); btSel = (room && room.bottle) || 'green'; renderBottles(); }
 function renderBottles() {
   const cur = (room && room.bottle) || 'green', b = btList.find(x => x.k === btSel) || btList[0], by = room && room.btBy;
   const act = cur === b.k ? `<button class="pill3 gy" disabled>✓ Stolda turibdi</button>` : `<button class="pill3 pk" onclick="btSet('${b.k}')">${b.p && !staff() ? `${I('heart')} ${fmtK(b.p)} · ` : ''}Stolga qo'yish</button>`;
@@ -1294,6 +1308,25 @@ function icSet(v) { if (!v || v === 'e:') return; if (v.startsWith('e:') && !has
 function icReset() { icDraft = {}; document.querySelectorAll('.ick button').forEach(b => { b.querySelector('.b3').innerHTML = icHtml(ICDEF[b.dataset.k]); }); }
 async function icSave() { const r = await api('panel', { action: 'icons', icons: icDraft }); out(r); if (r.ok) applyIcons(r.icons); }
 
+// ---------- Butilka narxlari (faqat creator) ----------
+let bpDraft = {};
+async function bpriceUI() {
+  if (me.role !== 'creator') return toast('Faqat creator');
+  const r = await api('bottles'); if (!r.ok) return toast(r.msg || 'Xato'); btList = r.list; bpDraft = {};
+  const cust = r.list.filter(x => x.p !== x.p0).length;
+  modal(`<button class="bk" onclick="panel()">‹</button><p class="mt" style="margin-top:-26px">🍾 Butilka narxlari</p>
+  <p class="hint2">Narxni yozing va «Saqlash»ni bosing — hamma o'yinchilarda darhol o'zgaradi. Bo'sh katak — standart narx (kulrang), 0 — bepul. Narxni faqat siz o'zgartira olasiz.${cust ? `<br><b>${cust} ta butilka narxi o'zgartirilgan</b>` : ''}</p>
+  <div class="gpg bpg">${r.list.map(x => { const ch = x.p !== x.p0; return `<label class="gpc${ch ? ' ch' : ''}" data-k="${esc(x.k)}"><span class="gpi"><img src="img/bottles/${esc(x.k)}.webp?v=${AV}" alt=""></span><b class="bpn">${esc(x.n)}</b><span class="gpv"><i>❤</i><input inputmode="numeric" pattern="[0-9]*" maxlength="7" value="${ch ? x.p : ''}" placeholder="${x.p0}" oninput="bpIn(this)" autocomplete="off"></span><small>${ch ? 'standart ' + x.p0 : '&nbsp;'}</small></label>`; }).join('')}</div>
+  <div class="gpb"><button class="ob pill3 gy" onclick="bpAll()">Standart narxlar</button><button class="ob pill3 gr" onclick="bpSave()">Saqlash</button></div><div id="out"></div>`);
+}
+function bpIn(el) { const c = el.closest('.gpc'); el.value = el.value.replace(/\D/g, '').slice(0, 7); bpDraft[c.dataset.k] = el.value; c.classList.add('ed'); }
+function bpAll() { document.querySelectorAll('.bpg .gpc').forEach(c => { const i = c.querySelector('input'); if (i.value !== '' || c.classList.contains('ch')) { i.value = ''; bpDraft[c.dataset.k] = ''; c.classList.add('ed'); } }); hap('light'); }
+async function bpSave() {
+  if (!Object.keys(bpDraft).length) return toast("Hech narsa o'zgartirilmadi");
+  const r = await api('panel', { action: 'bprice', prices: bpDraft }); if (!r.ok) return toast(r.msg || 'Xato');
+  if (r.list) btList = r.list; hap('success', 1); await bpriceUI(); toast(r.msg);
+}
+
 // ---------- Sovg'a narxlari (faqat creator) ----------
 let gpDraft = {};
 function gpriceUI() {
@@ -1328,6 +1361,7 @@ const PT = [
   { k: 'daily', cr: 1, co: 1, i: '📅', t: 'Kunlik bonus', f: [['d', '5 kunlik bonus (1…5-kun), masalan: 100 200 300 400 500']] },
   { k: 'icons', cr: 1, co: 1, i: '🎛', t: 'Tugma ikonlari', f: [] },
   { k: 'gprice', cr: 1, co: 1, i: '💰', t: "Sovg'a narxlari", f: [] },
+  { k: 'bprice', cr: 1, co: 1, i: '🍾', t: 'Butilka narxlari', f: [] },
   { k: 'refcfg', cr: 1, co: 1, i: '🎁', t: 'Taklif va bonus', f: [['n', "Oddiy do'st taklifi uchun ❤"], ['p', "Telegram Premium do'st taklifi uchun ❤"], ['b', "Yangi kirganlarga bonus ❤"]] },
   { k: 'pass', cr: 1, i: '💎', t: 'Premium pass', f: [['id', 'Foydalanuvchi ID'], ['days', 'Kun (-1 doimiy, 0 olish)']] },
   { k: 'admins', cr: 1, i: '🗂', t: 'Adminlar/CEO', f: [] },
@@ -1340,7 +1374,7 @@ function panel() {
   <p style="text-align:center;color:var(--t2);font-size:11px;font-weight:700;margin:10px 0 0">Stol qulfi va foni: ☰ menyuda</p>`);
 }
 function pForm(k) {
-  if (k === 'perms') return permsUI(); if (k === 'icons') return iconsUI(); if (k === 'gprice') return gpriceUI(); const x = PT.find(q => q.k === k);
+  if (k === 'perms') return permsUI(); if (k === 'icons') return iconsUI(); if (k === 'gprice') return gpriceUI(); if (k === 'bprice') return bpriceUI(); const x = PT.find(q => q.k === k);
   const fld = ([n, ph]) => n === 'color' || n === 'ccolor' ? `<label class="pl">${ph}<input id="pf_${n}" type="color" value="${n === 'ccolor' ? '#ff3b6b' : k === 'ceo' ? '#ffb300' : '#2ea8ff'}" style="height:42px;padding:2px"></label>`
     : n === 'on' ? `<label class="pl">${ph}<select id="pf_on"><option value="1">Berish</option><option value="">Olish</option></select></label>`
     : `<label class="pl">${ph}<input id="pf_${n}" ${['id', 'min', 'days', 'n', 'p', 'b'].includes(n) ? 'inputmode="numeric"' : ''} ${n === 'badge' || ((k === 'cbadge' || k === 'ceo') && n === 'text') ? 'maxlength="14"' : ''}></label>`;

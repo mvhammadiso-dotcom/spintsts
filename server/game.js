@@ -326,15 +326,32 @@ function theme(ws, m) {
 }
 // stol butilkasi: yurak evaziga tanlanadi, stoldagi hamma o'yinchi uchun bir xil. Qo'ygan odamdan boshqasi BOTTLE_LOCK (2 daq) o'tgach almashtira oladi
 const BT_LOCK = (+process.env.BOTTLE_LOCK || 120) * 1000;
+// butilka narxlarini o'zgartirish — FAQAT creator. map: { kalit: narx | '' (standart narxga qaytarish) }
+function bottlePrice(uid, map) {
+  if (!core.isCreator(uid)) return { ok: false, msg: 'Faqat creator' };
+  if (!map || typeof map !== 'object' || Array.isArray(map)) return { ok: false, msg: "Ma'lumot yo'q" };
+  const keys = new Set(core.BOTTLES.map(b => b[0])), cur = Object.assign({}, db.bprice || {}); let n = 0;
+  for (const [k, v] of Object.entries(map)) {
+    if (!keys.has(k)) continue;
+    if (v === '' || v === null || v === undefined) { if (k in cur) { delete cur[k]; n++; } continue; }
+    const p = Number(v); if (!Number.isInteger(p) || p < 0 || p > GP_MAX) return { ok: false, msg: "Narx noto'g'ri (0 — 1 000 000 butun son)" };
+    if (cur[k] !== p) { cur[k] = p; n++; }
+  }
+  for (const k of Object.keys(cur)) if (!keys.has(k)) delete cur[k];
+  db.bprice = cur; touch();
+  const L = core.bottles().list, msg = JSON.stringify({ t: 'bottles', list: L });
+  for (const w of online.values()) if (w.readyState === 1) w.send(msg);   // hammada darhol yangilanadi
+  return { ok: true, msg: n ? `🍾 ${n} ta butilka narxi saqlandi` : "O'zgarish yo'q", list: L };
+}
 function bottle(ws, m) {
   const r = rooms.get(ws.room); if (!r) return; const b = core.BOTTLES.find(x => x[0] === String(m.k || '')); if (!b) return notice(ws, 'Butilka topilmadi');
   if (r.bottle === b[0]) return notice(ws, 'Bu butilka allaqachon stolda');
   const u = user(ws.uid), now = Date.now(), staff = core.isAdmin(ws.uid);
   if (r.btBy && r.btBy.id !== ws.uid && r.btBy.until > now && !staff) return notice(ws, `🍾 ${r.btBy.name} qo'ygan butilkani ${Math.ceil((r.btBy.until - now) / 1000)} soniyadan keyin almashtirish mumkin`);
-  const cost = staff ? 0 : b[2];
+  const cost = staff ? 0 : core.btPrice(b);
   if ((u.hearts || 0) < cost) return send(ws, { t: 'notice', shop: 1, msg: `💔 Yurak yetarli emas (❤ ${cost} kerak)` });
   if (cost) { u.hearts -= cost; send(ws, { t: 'hearts', v: u.hearts, d: -cost }); }
   r.bottle = b[0]; r.btBy = { id: ws.uid, name: u.name, until: now + BT_LOCK }; persist(r); touch();
   bcast(r, { t: 'bottle', k: b[0], n: b[1], by: u.name, uid: ws.uid, left: BT_LOCK });
 }
-module.exports = { giftPrice, bottle, recent, media, mediaStop, mediaEnd, gift, gesture, kick, save, list, switchRoom, lock, theme, access, connect, disconnect, spin, choice, chat, send, online, leave, join, rooms };
+module.exports = { giftPrice, bottlePrice, bottle, recent, media, mediaStop, mediaEnd, gift, gesture, kick, save, list, switchRoom, lock, theme, access, connect, disconnect, spin, choice, chat, send, online, leave, join, rooms };

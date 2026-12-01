@@ -98,7 +98,9 @@ const BOTTLES = [['green', 'Klassik', 0], ['white', 'Oq', +process.env.BOTTLE_PR
   ['coca', 'Coca-Cola', 200], ['pepsi', 'Pepsi', 200], ['fanta', 'Fanta', 200], ['sprite', 'Sprite', 200], ['nestea', 'Nestea', 200], ['redbull', 'Red Bull', 250],
   ['monster', 'Monster', 250], ['evian', 'Evian', 200], ['bonaqua', 'BonAqua', 200], ['perrier', 'Perrier', 300], ['pellegrino', 'San Pellegrino', 300], ['voss', 'Voss', 300], ['jaguar', 'Jaguar', 250], ['jaguar_red', 'Jaguar Strong', 250]];
 // butilkalar endi stolga tegishli (game.bottle) — bu yerda faqat ro'yxat va narxlar
-function bottles() { return { ok: true, list: BOTTLES.map(b => ({ k: b[0], n: b[1], p: b[2] })) }; }
+// narx: creator o'rnatgan bo'lsa (db.bprice) — o'sha, aks holda standart
+const btPrice = b => db.bprice && db.bprice[b[0]] !== undefined ? db.bprice[b[0]] : b[2];
+function bottles() { return { ok: true, list: BOTTLES.map(b => ({ k: b[0], n: b[1], p: btPrice(b), p0: b[2] })) }; }
 const kissRank = u => Object.values(db.users).filter(x => (x.kisses || 0) > (u.kisses || 0)).length + 1;
 function frameOwn(id, f, u, rk) {
   if (f[2] === 'c') return isCreator(id);
@@ -406,5 +408,5 @@ const A = {
     return R(true, `ADMINLAR:\n${l.join('\n') || '—'}\n\nCEO:\n${c.join('\n') || '—'}`);
   },
 };
-module.exports = { nameplates, NAMEPLATES, npOf, nnOf, bottles, BOTTLES, onSale, daily, dailyCfg, isSuper, isBoss, frames, FRAMES, coinsOf, wheelBuy, coinBuy, COIN_PACKS, refCfg, refMark, refCredit, refInfo, GESTURES, gestureLock, canEmoji, costOf, useCost, KICK_MIN, KICK_WAIT, SPECIAL, TPRICE, tableFree, PERMS, permsOf, can, rank, isCeo, PACKS, PASS, CHANCE_PACKS, hasPass, wheel, wheelInfo, passApi, achList, credit, product, admireMin, LEVELS, MAGIC_COST, locked, CREATOR, isCreator, isAdmin, role, hasVip, isBanned, banLeft, badges, allOpen, pub, A, starsOf,
+module.exports = { btPrice, nameplates, NAMEPLATES, npOf, nnOf, bottles, BOTTLES, onSale, daily, dailyCfg, isSuper, isBoss, frames, FRAMES, coinsOf, wheelBuy, coinBuy, COIN_PACKS, refCfg, refMark, refCredit, refInfo, GESTURES, gestureLock, canEmoji, costOf, useCost, KICK_MIN, KICK_WAIT, SPECIAL, TPRICE, tableFree, PERMS, permsOf, can, rank, isCeo, PACKS, PASS, CHANCE_PACKS, hasPass, wheel, wheelInfo, passApi, achList, credit, product, admireMin, LEVELS, MAGIC_COST, locked, CREATOR, isCreator, isAdmin, role, hasVip, isBanned, banLeft, badges, allOpen, pub, A, starsOf,
   setHooks: (k, s, n, ic, fr) => { kickHook = k; statsHook = s; notifyHook = n; if (ic) iconsHook = ic; if (fr) frameHook = fr; } };

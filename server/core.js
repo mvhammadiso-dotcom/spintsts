@@ -139,11 +139,17 @@ const onSale = id => SALE.includes(+id);
 const PACKS = { h50: [50, 50], h250: [250, 250], h500: [500, 500], h1200: [1200, 1000], h3125: [3125, 2500], h7000: [7000, 5000] };   // [yurak, ⭐]
 const PASS = { s: +process.env.PASS_STARS || 500, days: 30 };
 const CHANCE_PACKS = [[1, 5], [5, 20], [15, 45], [50, 150], [300, 900]];   // [urinish, ⭐] (eski)
-const WHEEL_H = [[1, 20], [5, 90], [15, 250], [50, 750]];                   // [urinish, ❤] — yurakka sotib olinadi
+const WHEEL_H = [[1, 5], [5, 20], [15, 45], [50, 150], [300, 900]];      // [urinish, ❤] — "Urinishlar do'koni"
 const COIN_PACKS = [[10, 10], [50, 45], [120, 100], [300, 240], [1000, 750]];  // [stiker coin, ❤]
-const WHEEL = [1, 2, 3, 5, 2, 10, 1, 3, 5, 2, 25, 1], WW = [18, 14, 10, 7, 14, 3, 18, 10, 7, 14, 1, 18];
+// g'ildirak: [tur, qiymat, og'irlik]  h — yurak, c — stiker coin, d — urinish (zar). 0-segment — 1000 ❤ jekpot (kuniga faqat 1 kishiga)
+const JACK = +process.env.WHEEL_JACKPOT || 1000, JACK_W = +process.env.WHEEL_JACK_W || 1;
+const WSEG = [['h', JACK, JACK_W], ['c', 3, 12], ['c', 25, 2], ['h', 3, 14], ['h', 10, 6], ['c', 5, 9], ['h', 25, 3], ['h', 2, 14],
+  ['d', 3, 3], ['h', 100, .6], ['c', 3, 12], ['c', 10, 5], ['h', 5, 10], ['h', 15, 4], ['c', 3, 12], ['d', 1, 8]];
+const WHEEL = WSEG.map(x => x[1]);
 const day = () => Math.floor(Date.now() / 86400000);
-function wheelInfo(id) { const u = user(id); return { free: u.wd !== day(), extra: u.wc || 0, segs: WHEEL, packs: WHEEL_H }; }
+const jackDay = () => Math.floor((Date.now() + 5 * 3600000) / 86400000);   // Toshkent vaqti bo'yicha kun
+function jackInfo() { const j = db.jack; if (!j) return null; const u = db.users[j.uid]; return { id: j.uid, name: (u && u.name) || j.name, photo: (u && u.photo) || '', v: j.v, today: j.day === jackDay(), at: j.at }; }
+function wheelInfo(id) { const u = user(id); return { free: u.wd !== day(), extra: u.wc || 0, segs: WSEG.map(x => [x[0], x[1]]), packs: WHEEL_H, jack: jackInfo(), jackOpen: !(db.jack && db.jack.day === jackDay()) }; }
 function wheelBuy(id, i) {
   const p = WHEEL_H[parseInt(i)], u = user(id); if (!p) return { ok: false, msg: 'Paket topilmadi' };
   if ((u.hearts || 0) < p[1]) return { ok: false, msg: `💔 Yurak yetarli emas (❤ ${p[1]} kerak)` };
@@ -157,9 +163,14 @@ function coinBuy(id, i) {
 function wheel(id) {
   const u = user(id); let used;
   if (u.wd !== day()) { u.wd = day(); used = 'free'; } else if ((u.wc || 0) > 0) { u.wc--; used = 'extra'; } else return { ok: false, msg: "Bugungi bepul urinish tugadi. Qo'shimcha urinish sotib oling" };
-  const tot = WW.reduce((a, b) => a + b, 0); let r = Math.random() * tot, i = 0; for (; i < WW.length - 1; i++) { if ((r -= WW[i]) < 0) break; }
-  u.hearts = (u.hearts || 0) + WHEEL[i]; touch();
-  return { ok: true, idx: i, win: WHEEL[i], hearts: u.hearts, info: wheelInfo(id) };
+  const jOpen = !(db.jack && db.jack.day === jackDay()), W = WSEG.map((x, k) => k === 0 && !jOpen ? 0 : x[2]);   // jekpot bugun tushgan bo'lsa — endi tushmaydi
+  const tot = W.reduce((a, b) => a + b, 0); let r = Math.random() * tot, i = 0; for (; i < W.length - 1; i++) { if ((r -= W[i]) < 0) break; }
+  if (!W[i]) i = 3;
+  const [ty, v] = WSEG[i];
+  if (ty === 'h') u.hearts = (u.hearts || 0) + v; else if (ty === 'c') u.coins = coinsOf(u) + v; else u.wc = (u.wc || 0) + v;
+  if (i === 0) db.jack = { day: jackDay(), uid: u.id, name: u.name, v, at: Date.now() };
+  touch();
+  return { ok: true, idx: i, win: v, ty, jack: i === 0, hearts: u.hearts || 0, coins: coinsOf(u), info: wheelInfo(id) };
 }
 const PASS_K = 3, PASS_MAX = 30;
 const rewF = l => l % 10 === 0 ? 25 : l % 5 === 0 ? 10 : l % 2 === 0 ? 3 : 2;

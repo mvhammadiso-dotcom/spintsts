@@ -374,7 +374,7 @@ function on(m) {
       playMedia(m.media || { stop: 1 }); m.chat.forEach(addMsg); $('newm').classList.remove('on');
       if (m.state === 'wait') waitStatus(m.need); else if (m.state === 'turn') { status(''); hint(m.turn); } else status('');
       setBtl(); giftTo = null; buildTray(); { const mp = room.seats.find(x => x && x.id === me.id); if (isBig(mp)) { vipHide.add(mp.id); drawSeats(); setTimeout(() => grandEntry(mp), 350); } } break;
-    case 'join': { room.seats[m.seat] = m.p; const big = isBig(m.p) && m.p.id !== me.id; if (big) vipHide.add(m.p.id); drawSeats(); if (big) grandEntry(m.p); } { const [x, y] = seatXY(m.p.id); emit('magic', x, y, 5, { v0: .5, v1: 2.5, g: 0, life: 50 }); } break;
+    case 'join': { room.seats[m.seat] = m.p; room.deco = room.deco || {}; room.lips = room.lips || {}; if (m.deco) room.deco[m.p.id] = m.deco; else delete room.deco[m.p.id]; if (m.lips) room.lips[m.p.id] = 1; const big = isBig(m.p) && m.p.id !== me.id; if (big) vipHide.add(m.p.id); drawSeats(); if (big) grandEntry(m.p); } { const [x, y] = seatXY(m.p.id); emit('magic', x, y, 5, { v0: .5, v1: 2.5, g: 0, life: 50 }); } break;
     case 'leave': { const p = room.seats[m.seat]; room.seats[m.seat] = null; if (p) { delete room.deco[p.id]; delete room.lips[p.id]; delete kicks[p.id]; } if (giftTo && p && giftTo.id === p.id) { giftTo = null; buildTray(); } drawSeats(); break; }
     case 'lock': room.locked = m.locked; hdr(); sys(m.locked ? '🔒 Stol qulflandi' : '🔓 Stol ochildi'); break;
     case 'theme': room.theme = m.theme; room.img = m.img || ''; hdr(); if (m.by) sys(`🎨 ${m.by} stol fonini o'zgartirdi`); break;
@@ -686,7 +686,9 @@ function onGift(m) {
   f.innerHTML = drink ? `<img class="gi base" src="${esc(m.e)}" alt=""><img class="gi fill${m.mono ? ' mono' : ''}" src="${esc(m.e)}" alt="" style="animation-duration:${FLY}ms"><i class="bub"></i><i class="bub"></i><i class="bub"></i>` : GI(m.e, m.mono);
   f.style.left = x1 - 23 + 'px'; f.style.top = y1 - 23 + 'px'; document.body.appendChild(f);
   // yuboruvchidan qabul qiluvchiga: to'g'ri chiziq bo'ylab, o'lchami va burchagi o'zgarmasdan, sekin (sakramaydi, aylanmaydi)
-  const dx = x2 - x1, dy = y2 - y1, fs = m.mk ? 1.05 : .8, rot = m.mk && kiss ? m.mk.a : 0, T = (x, y) => `translate(${x}px,${y}px) scale(${fs}) rotate(${rot}deg)`;
+  // uchayotgan sovg'a o'lchami = avatar yonida turadigan o'lchami (bir xil)
+  const sw = se ? se.getBoundingClientRect().width : 60, PCT = m.mk ? (stick ? .64 : m.fx === 'kiss' ? .42 : .5) * (m.mk.s || 1) : m.slot === 'hat' ? .48 : .4;
+  const dx = x2 - x1, dy = y2 - y1, fs = Math.max(.35, Math.min(1.6, sw * PCT / 46)), rot = m.mk && kiss ? m.mk.a : 0, T = (x, y) => `translate(${x}px,${y}px) scale(${fs}) rotate(${rot}deg)`;
   const kf = [{ transform: T(0, 0), opacity: 0 }, { transform: T(dx * .04, dy * .04), opacity: 1, offset: .05 }, { transform: T(dx, dy), opacity: 1 }];
   try { f.animate(kf, { duration: FLY, easing: 'linear', fill: 'forwards' }); } catch { f.style.transform = T(0, 0); f.style.transition = `transform ${FLY}ms linear`; requestAnimationFrame(() => f.style.transform = T(dx, dy)); }
   if (!quiet && !GS) { sfx('whoosh'); if (drink) setTimeout(() => sfx('pour', FLY / 1000 - .3), 200); } if (m.magic && !GS) sfx('magic');
@@ -776,7 +778,7 @@ function croak(delay = 0, p = 1) {
 function frogHop(m, quiet) {
   const se = seatEl(m.to), [x1, y1] = seatXY(m.from); if (!se) return;
   const r = se.getBoundingClientRect(), x2 = r.left + r.width * .06, y2 = r.bottom - r.height * .12;
-  const W = Math.max(46, Math.min(64, r.width * .8)), dx = x2 - x1, dy = y2 - y1, dist = Math.hypot(dx, dy);
+  const W = Math.max(20, r.width * .4), dx = x2 - x1, dy = y2 - y1, dist = Math.hypot(dx, dy);
   const N = Math.max(3, Math.min(6, Math.round(dist / 75))), HT = quiet ? 300 : 470, T = N * HT, t0 = performance.now();
   const f = document.createElement('div'); f.className = 'carfl hop'; f.style.width = f.style.height = W + 'px'; f.innerHTML = `<img src="${esc(m.e)}" alt="">`; document.body.appendChild(f);
   let last = -1;
@@ -877,7 +879,7 @@ $('snd').onclick = sendTxt; $('inp').onkeydown = e => { if (e.key === 'Enter') s
 $('inp').onfocus = () => { trayOff(); };   // emoji paneli ochiq qoladi, klaviatura bilan birga ishlaydi
 
 // ---------- modal / menyu ----------
-function modal(h) { $('mb').innerHTML = h; $('mb').scrollTop = 0; $('md').classList.add('on'); $('pop').classList.remove('on'); }
+function modal(h, cls) { $('mw').className = cls || ''; $('mb').innerHTML = h; $('mb').scrollTop = 0; $('md').classList.add('on'); $('pop').classList.remove('on'); }
 const closeM = () => $('md').classList.remove('on'); $('mx').onclick = closeM; $('md').onclick = e => { if (e.target.id === 'md') closeM(); };
 const out = r => { const o = $('out'); if (!o) return toast(r.msg || ''); o.style.display = 'block'; o.className = r.ok ? 'ok' : 'er'; o.textContent = r.msg || (r.ok ? 'OK' : 'Xato'); };
 const isOwner = () => room && room.owner && room.owner.id === me.id;
@@ -1003,32 +1005,68 @@ async function buy(item, after) {
 }
 
 // ---------- omad g'ildiragi ----------
-let wrot = 0, wbusy = false; const WC = ['#2a1730', '#3b1d2c', '#24182e', '#3a1a24', '#2c1b36', '#401c2a'];
+let wrot = 0, wbusy = false, wInfo = null;
+// ---- Omad g'ildiragi ("Spin the Bottle" uslubi): 16 bo'lak, yashil-moviy, oltin hoshiya, chapda strelka ----
+const WIC = {
+  h: '<path fill="#f0482f" d="M0 7C-6-1-11-4-11-8.5-11-12-8-14.5-5-14.5-2.6-14.5-.9-13.2 0-11.6.9-13.2 2.6-14.5 5-14.5 8-14.5 11-12 11-8.5 11-4 6-1 0 7Z" transform="translate(0 3.5)"/>',
+  c: '<circle r="10" fill="#ffc531" stroke="#e59a12" stroke-width="1.4"/><ellipse cx="-3.6" cy="-2.6" rx="1.4" ry="2" fill="#6b3a10"/><ellipse cx="3.6" cy="-2.6" rx="1.4" ry="2" fill="#6b3a10"/><path d="M-5.6 2.2Q0 8 5.6 2.2" fill="none" stroke="#6b3a10" stroke-width="1.8" stroke-linecap="round"/>',
+  d: '<rect x="-9.5" y="-9.5" width="19" height="19" rx="4.5" fill="#2ecf9f" stroke="#0f7d5f" stroke-width="1.4"/><g fill="#0d3b2e"><circle cx="-4.4" cy="-4.4" r="1.9"/><circle cx="4.4" cy="4.4" r="1.9"/><circle cx="4.4" cy="-4.4" r="1.9"/><circle cx="-4.4" cy="4.4" r="1.9"/></g>'
+};
 function wheelSvg(segs) {
-  const n = segs.length, R = 100; let s = '';
-  for (let i = 0; i < n; i++) {
-    const a0 = (i / n) * 2 * Math.PI - Math.PI / 2, a1 = ((i + 1) / n) * 2 * Math.PI - Math.PI / 2, am = (a0 + a1) / 2, tx = 68 * Math.cos(am), ty = 68 * Math.sin(am);
-    s += `<path d="M0 0L${R * Math.cos(a0)} ${R * Math.sin(a0)}A${R} ${R} 0 0 1 ${R * Math.cos(a1)} ${R * Math.sin(a1)}Z" fill="${WC[i % 6]}" stroke="#e3c27a" stroke-opacity=".55" stroke-width="1"/>`;
-    s += `<text x="${tx}" y="${ty}" fill="${segs[i] >= 10 ? '#f6dea0' : '#fff'}" font-weight="700" font-size="14" text-anchor="middle" dominant-baseline="middle" transform="rotate(${am * 180 / Math.PI + 90} ${tx} ${ty})" >${segs[i]}❤</text>`;
-  }
-  return `<svg id="wsv" viewBox="-104 -104 208 208" style="transform:rotate(${wrot}deg)"><defs><linearGradient id="wrg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f6dea0"/><stop offset=".5" stop-color="#9c7a35"/><stop offset="1" stop-color="#f6dea0"/></linearGradient></defs><circle r="104" fill="url(#wrg)"/>${s}<circle r="100" fill="none" stroke="#e3c27a" stroke-width="1.5"/><circle r="22" fill="#14141b" stroke="#e3c27a" stroke-width="1.5"/></svg>`;
+  const n = segs.length, R = 100, a = 360 / n; let g = '';
+  segs.forEach(([ty, v], i) => {
+    const a0 = (-90 + i * a) * Math.PI / 180, a1 = (-90 + (i + 1) * a) * Math.PI / 180, mid = -90 + (i + .5) * a;
+    g += `<path d="M0 0L${(R * Math.cos(a0)).toFixed(2)} ${(R * Math.sin(a0)).toFixed(2)}A${R} ${R} 0 0 1 ${(R * Math.cos(a1)).toFixed(2)} ${(R * Math.sin(a1)).toFixed(2)}Z" fill="${i === 0 ? 'url(#wjk)' : i % 2 ? '#14a884' : '#1dbf97'}"/>`;
+    g += `<g transform="rotate(${mid + 90})"><g transform="translate(0 -80) scale(.78)">${WIC[ty] || ''}</g>`
+      + `<text y="-52" text-anchor="middle" font-size="${v >= 1000 ? 12 : 14}" font-weight="800" fill="#fff" stroke="#0b6b52" stroke-width="2.4" paint-order="stroke" font-family="Inter,system-ui">${v}</text></g>`;
+  });
+  return `<svg id="wsv" viewBox="-118 -118 236 236" style="transform:rotate(${wrot}deg)"><defs><linearGradient id="wrim" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe066"/><stop offset=".5" stop-color="#f5b81c"/><stop offset="1" stop-color="#e0960c"/></linearGradient>
+    <radialGradient id="wjk"><stop offset=".3" stop-color="#7fe0a0"/><stop offset="1" stop-color="#46c47a"/></radialGradient></defs>
+    <circle r="114" fill="url(#wrim)"/><circle r="104" fill="#c98a0a" opacity=".35"/>${g}<circle r="100" fill="none" stroke="#0e8f6e" stroke-width="1.2"/></svg>`;
+}
+const wChances = r => (r.free ? 1 : 0) + (r.extra || 0);
+const wDice = (sz = 18) => `<svg class="wdc" viewBox="-11 -11 22 22" width="${sz}" height="${sz}">${WIC.d}</svg>`;
+function wWinner(j) {
+  if (!j) return '';
+  return `<div class="wwin">${av({ id: j.id, name: j.name, photo: j.photo })}<div><b class="wy">G'olib</b><b class="wn">${esc(j.name || '')}</b><span>${j.today ? 'bugun' : 'oxirgi marta'} jekpotni yutdi va oldi <i class="wh">${I('heart')}</i><b>${fmtK(j.v)}</b></span></div></div>`;
 }
 async function wheelUI() {
-  const r = await api('wheel'); if (!r.ok) return toast(r.msg || 'Xato'); $('wdot').classList.toggle('on', !!r.free);
-  modal(`<div class="hdb" style="background:linear-gradient(#ffb02e,#ff7a2e);text-align:center"><h4>🎡 Omad g'ildiragi</h4><small>Har kuni 1 bepul urinish</small></div>
-  <div id="whl">${wheelSvg(r.segs)}<span class="hub b3 yl"><svg class="hsv" viewBox="0 0 24 24"><path d="${P.heart}"/></svg></span></div>
-  <button class="ob pill3 gr" id="wgo" onclick="spinW()">${r.free ? 'Bepul aylantirish' : r.extra ? `Aylantirish (${r.extra} urinish)` : 'Urinish tugadi'}</button>
-  <div class="sec">Qo'shimcha urinishlar (yurak evaziga)</div>${r.packs.map((p, i) => `<div class="cpk"><span>🎡 ×${p[0]}</span><button class="pill3 rd sbtn" onclick="wheelBuy(${i})">❤ ${p[1]}</button></div>`).join('')}<div id="out"></div>`);
+  const r = await api('wheel'); if (!r.ok) return toast(r.msg || 'Xato'); wInfo = r; $('wdot').classList.toggle('on', !!r.free);
+  modal(`<div class="wfull">
+    <div class="wtop"><h3>Omad g'ildiragi</h3><p>«Aylantirish»ni bosing — g'ildirak aylanadi va sovg'angizni olasiz!</p>
+      <div class="wch">Urinishlar: <span class="wpill" onclick="wheelShop()">${wDice()}<b id="wcn">${wChances(r)}</b><i class="wplus">+</i></span></div></div>
+    <div id="whl"><div class="wptr"><svg viewBox="0 0 40 30"><path d="M2 4h20l14 11-14 11H2l8-11z" fill="#f5b81c" stroke="#c9860a" stroke-width="2" stroke-linejoin="round"/><path d="M6 8h14l9 7-9 7H6l5-7z" fill="#ffe28a"/></svg></div>
+      ${wheelSvg(r.segs)}<span class="whub"><svg viewBox="-12 -12 24 24"><path d="M0 9C-8-1-12-4-12-8.5-12-12-9-14.5-6-14.5-3-14.5-1-13 0-11 1-13 3-14.5 6-14.5 9-14.5 12-12 12-8.5 12-4 8-1 0 9Z" transform="translate(0 3)" fill="#fff" stroke="#e8a317" stroke-width="2.4"/></svg></span></div>
+    <div class="wprice">Narxi: ${wDice()} <b>1</b>${r.free ? ' <small>· bugun 1 ta bepul</small>' : ''}</div>
+    <button class="pill3 gr wgo" id="wgo" onclick="spinW()">Aylantirish</button>
+    <p class="wjk">${r.jackOpen ? `💰 Jekpot ❤ ${fmtK(r.segs[0][1])} — bugun hali hech kim yutmadi (kuniga faqat 1 kishi)` : `Bugungi jekpot olindi — ertaga yana bor`}</p>
+    ${wWinner(r.jack)}<div id="out"></div></div>`, 'wmodal');
 }
-async function wheelBuy(i) { const r = await api('wheel', { buyH: i }); out(r); if (!r.ok) return; setHearts(r.hearts); sfx('coin'); if ($('wgo')) $('wgo').textContent = r.extra ? `Aylantirish (${r.extra} urinish)` : 'Urinish tugadi';
+function wheelShop() {
+  const r = wInfo || { packs: [] }, pile = n => { const P6 = { 1: [[35, 17]], 2: [[22, 18], [48, 18]], 3: [[20, 26], [48, 26], [34, 6]], 5: [[8, 30], [34, 30], [60, 30], [21, 10], [47, 10]], 6: [[8, 32], [34, 32], [60, 32], [21, 14], [47, 14], [34, -3]] }[n] || [[35, 17]];
+    return `<div class="wpile">${P6.map(([x, y]) => `<span style="left:${x}px;top:${y}px">${wDice(26)}</span>`).join('')}</div>`; };
+  modal(`<div class="wshop"><h4>Urinishlar do'koni</h4><div class="wsg">${r.packs.map((p, i) => [p, i]).reverse().map(([p, i]) => `<div class="wcard" onclick="wheelBuy(${i})"><b>${p[0]}</b>${pile([1, 2, 3, 5, 6][i] || 1)}<span><i class="wh">${I('heart')}</i>${fmtK(p[1])}</span></div>`).join('')}</div><div id="out"></div></div>`, 'wmodal');
+}
+async function wheelBuy(i) {
+  const r = await api('wheel', { buyH: i }); if (!r.ok) return /Yurak/.test(r.msg || '') ? shop(r.msg) : toast(r.msg || 'Xato');
+  setHearts(r.hearts); sfx('coin'); hap('success', 1); wInfo = Object.assign(wInfo || {}, r); toast(r.msg); wheelUI();
 }
 async function spinW() {
-  if (wbusy) return; wbusy = true; const r = await api('wheel', { spin: 1 }); if (!r.ok) { wbusy = false; return out(r); }
-  const n = 12, tgt = 360 - (r.idx * 360 / n + 180 / n), cur = ((wrot % 360) + 360) % 360; wrot += ((tgt - cur + 360) % 360) + 360 * 5; $('wsv').style.transform = `rotate(${wrot}deg)`; hap('medium'); sfx('spin', 4200);
+  if (wbusy) return; const c = wInfo ? wChances(wInfo) : 1; if (!c) return wheelShop();
+  wbusy = true; const r = await api('wheel', { spin: 1 }); if (!r.ok) { wbusy = false; return /urinish/.test(r.msg || '') ? wheelShop() : out(r); }
+  const n = r.info.segs.length, a = 360 / n, tgt = ((270 - (r.idx + .5) * a) % 360 + 360) % 360, cur = ((wrot % 360) + 360) % 360;
+  wrot += ((tgt - cur + 360) % 360) + 360 * 6 + (Math.random() - .5) * a * .6; $('wsv').style.transform = `rotate(${wrot}deg)`; hap('medium'); sfx('spin', 4600);
+  wInfo = r.info; if ($('wcn')) $('wcn').textContent = wChances(r.info);
   setTimeout(() => {
-    wbusy = false; setHearts(r.hearts, '+' + r.win); hap('success', 1); sfx('coin'); const [x, y] = ctr($('whl')); emit('heart', x, y, 12, { up: 2, v0: 1, v1: 4, life: 90 }); emit('confetti', x, y, 8, { up: 3, v0: 2, v1: 5, z0: .12, z1: .22 });
-    out({ ok: true, msg: `🎉 Yutuq: +${r.win} ❤` }); if ($('wgo')) $('wgo').textContent = r.info.extra ? `Aylantirish (${r.info.extra} urinish)` : 'Urinish tugadi'; $('wdot').classList.remove('on');
-  }, 4300);
+    wbusy = false; hap('success', 1); const [x, y] = ctr($('whl'));
+    if (r.ty === 'h') { setHearts(r.hearts, '+' + r.win); sfx(r.jack ? 'magic' : 'coin'); emit('heart', x, y, r.jack ? 30 : 12, { up: 2, v0: 1, v1: 4, life: 90 }); }
+    else if (r.ty === 'c') { me.coins = r.coins; sfx('coin'); emit('star', x, y, 10, { v0: 1, v1: 3, g: 0, life: 60 }); }
+    else { sfx('sparkle'); emit('star', x, y, 10, { v0: 1, v1: 3, g: 0, life: 60 }); }
+    emit('confetti', x, y, r.jack ? 24 : 8, { up: 3, v0: 2, v1: 5, z0: .12, z1: .22 });
+    out({ ok: true, msg: r.jack ? `🎉 JEKPOT! +${r.win} ❤` : r.ty === 'h' ? `🎉 Yutuq: +${r.win} ❤` : r.ty === 'c' ? `🎉 Yutuq: +${r.win} stiker coin` : `🎉 Yutuq: +${r.win} urinish` });
+    if ($('wcn')) $('wcn').textContent = wChances(r.info); $('wdot').classList.toggle('on', !!r.info.free);
+    if (r.jack) setTimeout(() => wheelUI(), 2500);
+  }, 4700);
 }
 
 // ---------- mavsumiy pass ----------

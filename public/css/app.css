@@ -1075,3 +1075,52 @@ svg.si.fi .f{fill:currentColor!important;stroke:none}
 /* o'pich sovg'asi yetib borganda avatar ustida Telegram 💋 animatsiyasi */
 .gst.kissfx{inset:-6%}
 .dc.hat{left:-15%;right:auto;top:-20%}   /* shapka/toj — chap tepada (o'pish soni o'ng tepada) */
+
+/* ===== Omad g'ildiragi — "Spin the Bottle" uslubi ===== */
+#mw.wmodal{max-width:400px;width:100%}
+#mw.wmodal #mb{background:none!important;box-shadow:none!important;border:0;padding:0;overflow:visible;max-height:none}
+#mw.wmodal #mx{right:4px;top:-4px;background:#8dc63f!important;--ic:#fff;color:#fff!important}
+.wfull{display:flex;flex-direction:column;align-items:center;color:#fff;text-align:center}
+.wtop{width:100%;background:#00000059;border-radius:18px;padding:12px 14px 12px;backdrop-filter:blur(2px)}
+.wtop h3{margin:0;font-size:22px;font-weight:600;color:#e9e27a;text-shadow:0 1px 2px #0006}
+.wtop p{margin:6px 0 10px;font-size:15px;line-height:1.3;color:#fff;border-bottom:1px solid #ffffff40;padding-bottom:10px}
+.wch{display:flex;align-items:center;justify-content:center;gap:10px;font-size:17px}
+.wpill{display:inline-flex;align-items:center;gap:6px;padding:3px 6px 3px 10px;border-radius:20px;border:2px solid #8dc63f;background:#0000004d;cursor:pointer}
+.wpill b{font-size:18px}.wplus{width:22px;height:22px;border-radius:50%;background:#8dc63f;color:#fff;font-style:normal;font-weight:700;display:flex;align-items:center;justify-content:center;line-height:1}
+#whl{position:relative;width:min(84vw,330px);aspect-ratio:1;margin:16px auto 6px}
+#wsv{width:100%;height:100%;display:block;transition:transform 4.6s cubic-bezier(.15,.85,.12,1);filter:drop-shadow(0 10px 18px #0008)}
+.wptr{position:absolute;left:-7%;top:50%;width:22%;transform:translateY(-50%);z-index:3;filter:drop-shadow(0 3px 4px #0007)}.wptr svg{width:100%;display:block}
+.whub{position:absolute;left:50%;top:50%;width:21%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(circle at 50% 35%,#ffe57a,#f0a818);box-shadow:0 3px 8px #0006,inset 0 2px 2px #fff8;display:flex;align-items:center;justify-content:center;z-index:2}
+.whub svg{width:66%;height:66%}
+.wprice{display:flex;align-items:center;gap:6px;font-size:17px;margin:6px 0 8px;text-shadow:0 1px 2px #0008}.wprice small{color:#ffffffcc;font-size:12px}
+.wgo{width:min(70vw,260px);padding:12px 0;font-size:18px}
+.wjk{margin:10px 0 6px;font-size:12.5px;color:#fff;text-shadow:0 1px 2px #000a}
+.wwin{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:#000000a6;border-radius:16px;padding:8px 12px;margin-top:4px}
+.wwin .ph{width:64px!important;height:52px!important;border-radius:8px!important;flex:none;font-size:20px}
+.wwin b.wy{display:block;color:#f7d54a;font-size:16px;font-weight:600}.wwin b.wn{display:block;color:#5fb6ff;font-weight:700;font-style:italic;font-size:15px}
+.wwin span{font-size:14px;display:flex;align-items:center;gap:3px;flex-wrap:wrap}.wwin span b{font-size:17px}
+.wh{display:inline-flex;width:18px;height:18px;color:#f05a28}.wh svg{width:100%;height:100%;fill:currentColor}
+.wfull #out{width:100%}
+/* urinishlar do'koni */
+.wshop{background:linear-gradient(#3cc9a4,#22a985);border-radius:20px;padding:14px 12px 14px;color:#fff;text-align:center;box-shadow:0 12px 30px #0006}
+.wshop h4{margin:2px 0 12px;font-size:20px;font-weight:600}
+.wsg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.wcard{background:#fff;border-radius:12px;padding:8px 4px 8px;cursor:pointer;box-shadow:0 3px 0 #0000001f;color:#222}
+.wcard:active{transform:scale(.97)}
+.wcard>b{display:block;color:#19a07e;font-size:22px;font-weight:700}
+.wcard>span{display:flex;align-items:center;justify-content:center;gap:4px;font-size:18px;font-weight:600}
+.wpile{position:relative;height:56px;margin:4px auto;width:80px;background:radial-gradient(#fff6d6,#fff0 70%)}
+.wpile span{position:absolute;left:calc(50% - 13px + (var(--k) - 2) * 9px);bottom:calc(4px + (var(--k) % 2) * 12px)}
+
+/* avatar yonidagi sovg'alar: uchayotganidagi bilan bir xil o'lcham */
+.dc.hat{left:-17%;right:auto;top:-24%;width:48%}.dc.drk{right:-14%;bottom:-8%;width:40%}.dc.oth{left:-14%;bottom:-8%;width:40%}
+.dc.oth.car{width:64%;left:-28%;bottom:-13%}
+/* ☰ menyu: ixcham va yuqoriga-pastga suriladi */
+.pop.on{max-height:calc(100% - 52px);overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y}
+.pmi{padding:7px 14px!important;gap:12px!important}.pmi small{font-size:15px!important}.pop .pmi .b3{width:22px!important;height:22px!important}
+#whl{height:auto!important}#whl:after{display:none!important}
+#whl .whub svg{width:62%!important;height:62%!important;filter:none;transition:none}
+#whl .wptr svg{width:100%!important;height:auto!important;filter:none;transition:none}
+#whl .whub{width:19%}
+.wpile{width:96px;height:60px}.wpile span{position:absolute;left:auto;bottom:auto}
+.big{height:auto!important;aspect-ratio:1/1}   /* profil rasmi — to'liq kvadrat */

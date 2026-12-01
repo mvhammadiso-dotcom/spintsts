@@ -50,6 +50,8 @@ Admin/creator menyusi botda: /admin, /creator; o'yinda ☰ → 🛡 panel.
 - ⭐ yulduz = o'pishlar/2. Darajalar: Yog'och, Tosh, Temir, Po'lat, Bronza, Brilliand (`BRILLIANT_STARS`).
 - Sovg'alar `public/img/gifts` dagi rasmlar (fayl nomi qoidalari shu papkadagi README.txt da):
   `_hat` — bosh kiyim (avatarning o'ng tepasi), `_drk` — ichimlik (o'ng past), boshqalari chap past.
+- 🎡 Omad g'ildiragi ("Spin the Bottle" uslubi): 16 bo'lak — yurak, stiker coin (😊) va qo'shimcha urinish (🎲). Har kuni 1 bepul urinish; "Urinishlar do'koni": 1/5/15/50/300 urinish — ❤5/20/45/150/900. **Jekpot ❤1000 kuniga faqat 1 kishiga** tushadi (Toshkent vaqti bo'yicha); g'olib g'ildirak ostida ko'rsatiladi. Sozlash: `WHEEL_JACKPOT`, `WHEEL_JACK_W` (ehtimollik og'irligi).
+- Avatar yonidagi sovg'alar va o'pich izlari stoldan stolga o'tadi (24 soat saqlanadi, `DECO_HOURS`); uchayotgan sovg'a avatar yonidagi bilan bir xil o'lchamda.
 - Sehrli ichimlik faqat Brilliand darajada: N ta yuborilsa qabul qiluvchiga +N ❤.
 - Maftun: eng ko'p ❤ sarflagan odam profil kartasida; profil egasida "Uchrashishni boshlash" tugmasi. Hozirgi maftun qayta ola olmaydi — boshqa birov olmaguncha.
 - 📅 **Kunlik bonus** (5 kunlik aylana, doimiy): 1-kun 100, 2-kun 200, 3-kun 300, 4-kun 400, 5-kun 500 ❤, keyin yana 1-kundan.

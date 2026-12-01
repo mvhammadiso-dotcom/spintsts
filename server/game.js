@@ -3,6 +3,7 @@ const fs = require('fs'), path = require('path');
 const { db, touch, user } = require('./db');
 const core = require('./core');
 const dm = require('./dm');
+const DECO_TTL = (+process.env.DECO_HOURS || 24) * 3600000;   // avatar sovg'alari necha soat saqlanadi
 const THEMES = ['wood', 'birch', 'wood2', 'walnut', 'dark', 'green', 'blue', 'purple', 'rose', 'damask', 'deco', 'cream'];
 const SEATS = 12, TURN_MS = 15000, SPIN_MS = 4000, CHOOSE_MS = 10000;
 const ANY_GENDER = process.env.ANY_GENDER === '1';
@@ -66,7 +67,10 @@ function join(ws, want, skip) {   // want: stol raqami (raqam orqali kirish — 
   }
   const uid = ws.uid, seat = bestSeat(r); r.seats[seat] = uid; ws.room = r.id;
   { const u = user(uid); u.rt = [r.id, ...(u.rt || []).filter(x => x !== r.id)].slice(0, 10); }   // so'nggi 10 ta stol
-  send(ws, roomState(r)); bcast(r, { t: 'join', seat, p: card(uid) });
+  { const u = user(uid), now = Date.now(), d = u.deco;   // sovg'alar va o'pich izlari stoldan stolga o'tadi (DECO_TTL davomida)
+    if (d && now - (d.t || 0) < DECO_TTL) { const o = {}; for (const k of ['hat', 'drk', 'oth', 'mk']) if (d[k]) o[k] = d[k]; if (Object.keys(o).length) r.deco[uid] = o; }
+    if (u.lipsT && now - u.lipsT < DECO_TTL) r.lips[uid] = 1; }
+  send(ws, roomState(r)); bcast(r, { t: 'join', seat, p: card(uid), deco: r.deco[uid] || null, lips: r.lips[uid] ? 1 : 0 });
   if (r.state === 'wait') nextTurn(r);
 }
 function stopKick(r, uid) { const k = r.kicks.get(uid); if (k) { clearTimeout(k.timer); r.kicks.delete(uid); bcast(r, { t: 'kickend', uid }); } }
@@ -113,7 +117,7 @@ function choice(ws, v) {
 function resolve(r) {
   if (r.state !== 'choose') return; r.state = 'result';
   const a = r.turn, b = r.target, ka = r.ch[a] === 'kiss', kb = r.ch[b] === 'kiss', both = ka && kb;
-  const give = u => { const x = user(u); x.kisses = (x.kisses || 0) + 1; x.score = (x.score || 0) + 5; r.lips[u] = 1; };
+  const give = u => { const x = user(u); x.kisses = (x.kisses || 0) + 1; x.score = (x.score || 0) + 5; r.lips[u] = 1; x.lipsT = Date.now(); };
   if (ka) give(b); if (kb) give(a);
   if (both) for (const u of [a, b]) { const x = user(u); x.score += 5; x.hearts = (x.hearts || 0) + 1; }   // o'zaro o'pish bonusi
   for (const u of [a, b]) user(u).games = (user(u).games || 0) + 1;
@@ -166,6 +170,7 @@ function gift(ws, m) {
       if (g.fx === 'kiss') { const t = user(to); t.kisses = (t.kisses || 0) + qty; }   // o'pich sovg'asi — profil o'pishlari +1
       (d.mk = d.mk || []).push(mk); if (d.mk.length > 6) d.mk.shift();
     } else d[slot] = { e: g.e, m: g.m ? 1 : 0 };
+    { const t = user(to); t.deco = { hat: d.hat, drk: d.drk, oth: d.oth, mk: d.mk, t: Date.now() }; }   // foydalanuvchiga saqlanadi
     bcast(r, { t: 'gift', from: ws.uid, to, e: g.e, h: u.hearts || 0, qty, magic: !!g.magic, mono: g.m ? 1 : 0, slot: g.fx ? '' : slot, fx: g.fx || '', mk, kc: g.fx === 'kiss' ? user(to).kisses || 0 : undefined, grp: tos.length > 1 ? grp : '' });
   }
   u.gs = (u.gs || 0) + tos.length; touch();

@@ -1,0 +1,16 @@
+# Render Blueprint: GitHub'ga yuklang -> render.com -> New -> Blueprint -> shu repo
+services:
+  - type: web
+    name: spinbot
+    runtime: node
+    plan: free
+    buildCommand: npm install --omit=dev
+    startCommand: npm start
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_VERSION
+        value: 20
+      - key: BOT_TOKEN
+        sync: false
+      - key: CREATOR_ID
+        sync: false

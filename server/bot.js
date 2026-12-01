@@ -1,0 +1,160 @@
+// Telegram bot (long polling, bog'liqliksiz). Admin/Creator menyu ID orqali tekshiriladi.
+const fs = require('fs'), path = require('path');
+const core = require('./core'), { db, user } = require('./db');
+const TOKEN = process.env.BOT_TOKEN, API = `https://api.telegram.org/bot${TOKEN}/`;
+const D = require('./db');
+const WH = require('crypto').createHash('sha256').update(String(TOKEN)).digest('hex').slice(0, 32);   // webhook yo'li va maxfiy kalit
+const webUrl = () => (process.env.PUBLIC_URL || process.env.RENDER_EXTERNAL_URL || '').replace(/\/+$/, '');
+async function tg(method, p = {}) {
+  try { const r = await fetch(API + method, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(p) }); return await r.json(); }
+  catch (e) { return { ok: false, description: e.message }; }
+}
+const say = (chat, text, kb) => tg('sendMessage', { chat_id: chat, text, reply_markup: kb });
+const playKb = () => { const u = webUrl(); return u.startsWith('https://') ? { inline_keyboard: [[{ text: "🍾 O'yinni boshlash", web_app: { url: u } }], [{ text: '💬 Xabarlar', web_app: { url: u + '/?p=msgs' } }]] } : undefined; };
+const dmKb = from => { const u = webUrl(); return u.startsWith('https://') ? { inline_keyboard: [[{ text: '💬 Javob berish', web_app: { url: u + '/?p=msgs&peer=' + from } }]] } : undefined; };
+function dmNotify(to, from, text) { const f = require('./db').find(from); return say(to, `💬 ${f ? f.name : 'Kimdir'}: ${String(text || '').slice(0, 200)}`, dmKb(from)); }
+const B = (t, d) => ({ text: t, callback_data: d });
+
+const adminKb = { inline_keyboard: [
+  [B('🚫 Ban', 'f:ban'), B('⏳ Vaqtincha blok', 'f:temp')],
+  [B('✅ Blokdan chiqarish', 'f:unban'), B("📋 Bloklanganlar", 'a:banned')],
+  [B("❤️ Yurak qo'shish/ayirish", 'f:hearts')],
+  [B('📊 Statistika', 'a:stats')]] };
+const creatorKbX = { inline_keyboard: [
+  [B("👮 Admin qo'shish", 'f:addAdmin'), B('➖ Adminni ayirish', 'f:removeAdmin')],
+  [B('👑 CEO berish', 'f:ceoOn'), B('CEO olish', 'f:ceoOff')],
+  [B('💎 Premium pass', 'f:pass'), B('📣 Xabar yuborish', 'f:broadcast')],
+  [B('🚫 Ban', 'f:ban'), B('⏳ Vaqtincha blok', 'f:temp'), B('✅ Unban', 'f:unban')],
+  [B("❤️ Yurak qo'shish/ayirish", 'f:hearts')],
+  [B("📋 Adminlar/CEO", 'a:admins'), B("📋 Bloklanganlar", 'a:banned')],
+  [B("🤝 Taklif va 🎁 bonus", 'f:refcfg'), B('📅 Kunlik bonus', 'f:daily')],
+  [B('📊 Statistika', 'a:stats'), B('💾 Zaxira nusxa', 'b:backup')]] };
+const creatorKb = creatorKbX;
+// bosh CEO: creator menyusi, faqat bot sozlamalari va zaxirasiz
+const superKb = { inline_keyboard: creatorKbX.inline_keyboard.map(r => r.filter(x => !['f:refcfg', 'f:daily', 'b:backup'].includes(x.callback_data))).filter(r => r.length) };
+
+// Forma: bosqichma-bosqich savollar
+const FORMS = {
+  ban: { q: ['Bloklanadigan foydalanuvchi ID sini yuboring:'], run: (a, v) => core.A.ban(a, v[0]) },
+  temp: { q: ['Foydalanuvchi ID:', 'Necha daqiqaga?'], run: (a, v) => core.A.temp(a, v[0], v[1]) },
+  hearts: { q: ['Foydalanuvchi ID:', 'Necha yurak? (qo\'shish: 50, ayirish: -20)'], run: (a, v) => core.A.hearts(a, v[0], v[1]) },
+  unban: { q: ['Blokdan chiqariladigan ID:'], run: (a, v) => core.A.unban(a, v[0]) },
+  addAdmin: { q: ['Yangi admin ID si:', "Badge yozuvi (masalan: MODER). Oddiy uchun «-» yuboring:", "Badge rangi HEX (masalan #ff8800), yoki «-» (ko'k):"],
+    run: (a, v) => core.A.addAdmin(a, v[0], v[1] === '-' ? 'ADMIN' : v[1], v[2] === '-' ? '' : v[2]) },
+  removeAdmin: { q: ['Oddiy qilib ayiriladigan admin ID si:'], run: (a, v) => core.A.removeAdmin(a, v[0]) },
+  ceoOn: { q: ['CEO beriladigan ID:'], run: (a, v) => core.A.ceo(a, v[0], true) },
+  ceoOff: { q: ['CEO olinadigan ID:'], run: (a, v) => core.A.ceo(a, v[0], false) },
+  pass: { q: ['Premium pass beriladigan ID:', 'Necha kun? (-1 = doimiy, 0 = olib tashlash)'], run: (a, v) => core.A.pass(a, v[0], v[1]) },
+  refcfg: { q: ["Oddiy do'st uchun necha ❤? (masalan 1000)", "Telegram Premium do'st uchun necha ❤? (masalan 2000)", "Yangi kirganlarga bonus necha ❤? (masalan 5000)"], run: (a, v) => core.A.refcfg(a, v[0], v[1], v[2]) },
+  daily: { q: () => [`Kunlik bonus (5 kun, aylana). Hozir: ${core.dailyCfg().join(' ')}\n5 ta sonni probel bilan yuboring (1-kun … 5-kun), masalan: 100 200 300 400 500`], run: (a, v) => core.A.daily(a, v[0]) },
+  broadcast: { q: ['Hammaga yuboriladigan xabar matni:'], run: (a, v) => { broadcast(v[0]); return { ok: true, msg: '📣 Yuborilmoqda...' }; } },
+};
+const kbFor = id => core.isCreator(id) ? creatorKb : core.isSuper(id) ? superKb : { inline_keyboard: adminKb.inline_keyboard.map(r => r.filter(b => { const v = b.callback_data.split(':')[1]; return core.can(id, v === 'hearts' ? 'hearts' : v === 'stats' ? 'stats' : 'ban'); })).filter(r => r.length) };
+const state = new Map();   // uid -> {form, step, vals}
+const CREATOR_ONLY = new Set(['refcfg', 'daily', 'addAdmin', 'removeAdmin', 'ceoOn', 'ceoOff', 'pass', 'broadcast']);
+
+async function broadcast(text) {
+  const ids = Object.keys(db.users);
+  for (let i = 0; i < ids.length; i++) { await say(ids[i], '📣 ' + text, playKb()); if (i % 20 === 19) await new Promise(r => setTimeout(r, 1000)); }
+}
+async function onMessage(m) {
+  const id = String(m.from.id), chat = m.chat.id, text = (m.text || m.caption || '').trim();
+  if (m.successful_payment) { const p = m.successful_payment, [uid, item] = String(p.invoice_payload).split('|'); const r = core.credit(uid, item, p.telegram_payment_charge_id); return say(chat, r.ok ? '✅ To\'lov qabul qilindi. ' + (r.msg || '') : '❗ ' + r.msg); }
+  if (m.document && text.startsWith('/restore')) return restore(m);
+  const au = m.audio || (m.document && /^audio\//.test(m.document.mime_type || '') ? m.document : null);
+  if (au && m.chat.type === 'private') {   // botga yuborilgan musiqa -> o'yindagi "Telegram" bo'limiga
+    if ((au.file_size || 0) > 20 * 1024 * 1024) return say(chat, '❗ Fayl 20 MB dan katta — Telegram bot uni yuklay olmaydi');
+    const M = require('./media'), tid = M.fromTg(au); M.addTo(user(id), 'tgm', tid);
+    return say(chat, `✅ «${M.view(tid).title}» qo'shildi.\nO'yinda 🎵 → Telegram bo'limidan stolga qo'ying.`, playKb());
+  }
+  const existed = require('./db').find(id), eligible = !existed || (!existed.gender && !existed.refBy);
+  const u = user(id); if (!u.name || u.name.startsWith('Foydalanuvchi')) u.name = [m.from.first_name, m.from.last_name].filter(Boolean).join(' ') || u.name;
+  if (m.from.is_premium !== undefined) u.premium = !!m.from.is_premium;
+  const rm = text.match(/^\/start\s+r(\d{5,15})$/);   // do'st havolasi: t.me/bot?start=r<ID>
+  if (rm && core.refMark(id, rm[1], !!m.from.is_premium, eligible)) { const inv = require('./db').find(rm[1]); say(chat, `🤝 Sizni ${inv ? inv.name : "do'stingiz"} taklif qildi! O'ynash tugmasini bosing va profilingizni to'ldiring 👇`, playKb()); }
+  if (m.chat.type !== 'private') return;
+  if (core.isBanned(u) && !core.isAdmin(id)) return say(chat, '🚫 Siz bloklangansiz.');
+  if (text === '/cancel') { state.delete(id); return say(chat, 'Bekor qilindi.'); }
+  const st = state.get(id);
+  if (st && !text.startsWith('/')) {
+    const f = FORMS[st.form], qs = typeof f.q === 'function' ? f.q() : f.q; st.vals.push(text); st.step++;
+    if (st.step < qs.length) return say(chat, qs[st.step]);
+    state.delete(id); const r = f.run(id, st.vals); return say(chat, r.msg, kbFor(id));
+  }
+  if (text === '/creator') return core.isCreator(id) ? say(chat, '👑 Creator menyu', creatorKb) : core.isSuper(id) ? say(chat, '👑 Bosh CEO menyu', superKb) : say(chat, "Ruxsat yo'q.");
+  if (text === '/admin') return core.isAdmin(id) ? say(chat, '👮 Admin menyu (' + core.role(id).toUpperCase() + ')', kbFor(id)) : say(chat, "Ruxsat yo'q.");
+  const kb = playKb();
+  const b = core.badges(id).map(x => x.t).join(' · ');
+  const un = require('./dm').unreadTotal(id);
+  return say(chat, `🍾 Spin the Bottle'ga xush kelibsiz, ${m.from.first_name}!\n${b ? '🏷 ' + b + '\n' : ''}❤ Yurak: ${u.hearts || 0}  ·  ⭐ Ball: ${u.score}${un ? `\n💬 O'qilmagan xabarlar: ${un}` : ''}\n\n` + (kb ? "Tanlang 👇" : 'Webapp manzili hali tayyor emas, biroz kuting...'), kb);
+}
+async function onCallback(q) {
+  const id = String(q.from.id), chat = q.message.chat.id, [k, v] = q.data.split(':');
+  tg('answerCallbackQuery', { callback_query_id: q.id });
+  if (!core.isAdmin(id)) return;
+  if (k === 'b' && core.isCreator(id)) return backup(true);
+  if (k === 'a') { const r = core.A[v](id); return say(chat, r.msg); }
+  if (k === 'f') {
+    if (CREATOR_ONLY.has(v) && !(core.isCreator(id) || (core.isSuper(id) && v !== 'refcfg' && v !== 'daily'))) return say(chat, 'Faqat creator uchun');
+    state.set(id, { form: v, step: 0, vals: [] }); const qs = typeof FORMS[v].q === 'function' ? FORMS[v].q() : FORMS[v].q; return say(chat, qs[0] + '\n(bekor qilish: /cancel)');
+  }
+}
+let BOTNAME = '';
+async function fileLink(fid) { const r = await tg('getFile', { file_id: fid }); return r.ok && r.result.file_path ? { url: `https://api.telegram.org/file/bot${TOKEN}/${r.result.file_path}`, path: r.result.file_path } : null; }
+// Telegram profilidagi musiqalar (Bot API: getUserProfileAudios)
+async function profileAudios(uid) { const r = await tg('getUserProfileAudios', { user_id: +uid, limit: 50 }); return r.ok ? { ok: true, list: (r.result && r.result.audios) || [] } : { ok: false, msg: r.description || 'xato' }; }
+async function setMenu() {
+  const u = webUrl(); if (!u.startsWith('https://')) return console.log('PUBLIC_URL / RENDER_EXTERNAL_URL yo\'q — menyu tugmasi o\'rnatilmadi');
+  const r = await tg('setChatMenuButton', { menu_button: { type: 'web_app', text: "🍾 O'ynash", web_app: { url: u } } });
+  console.log('Menu tugmasi:', r.ok ? 'o\'rnatildi → ' + u : r.description);
+}
+// Telegram Stars to'lovi
+async function invoiceLink(uid, item, p) {
+  const r = await tg('createInvoiceLink', { title: p.title, description: p.title + " — Spin the Bottle", payload: uid + '|' + item, currency: 'XTR', prices: [{ label: p.title, amount: p.stars }] });
+  if (!r.ok) console.error('invoice:', r.description); return r.ok ? r.result : null;
+}
+async function onPre(q) { const [uid, item] = String(q.invoice_payload).split('|'); const ok = String(q.from.id) === uid && !!core.product(item); return tg('answerPreCheckoutQuery', { pre_checkout_query_id: q.id, ok, error_message: ok ? undefined : 'Mahsulot mavjud emas' }); }
+// Zaxira: Render bepul diskida fayllar qayta ishga tushganda o'chadi — creatorga har 6 soatda db.json yuboriladi
+async function backup(manual) {
+  if (!core.CREATOR) return; D.save();
+  try {
+    const data = JSON.stringify(D.db), fd = new FormData();
+    fd.append('chat_id', core.CREATOR); fd.append('caption', '💾 Zaxira ' + new Date().toISOString().slice(0, 16) + "\nTiklash: faylni «/restore» izohi bilan qayta yuboring");
+    fd.append('document', new Blob([data], { type: 'application/json' }), 'db.json');
+    const r = await (await fetch(API + 'sendDocument', { method: 'POST', body: fd })).json(); if (!r.ok && manual) say(core.CREATOR, 'Zaxira xato: ' + r.description);
+  } catch (e) { console.error('backup:', e.message); }
+}
+async function restore(m) {
+  if (!core.isCreator(m.from.id)) return say(m.chat.id, 'Faqat creator');
+  try {
+    const f = await tg('getFile', { file_id: m.document.file_id }); if (!f.ok) throw new Error(f.description);
+    const j = await (await fetch(`https://api.telegram.org/file/bot${TOKEN}/${f.result.file_path}`)).json();
+    if (!j || typeof j.users !== 'object') throw new Error('db.json emas');
+    D.replaceAll(j); return say(m.chat.id, `✅ Tiklandi: ${Object.keys(j.users).length} foydalanuvchi`);
+  } catch (e) { return say(m.chat.id, '❗ Tiklab bo\'lmadi: ' + e.message); }
+}
+function handleUpdate(up) {
+  (up.message ? onMessage(up.message) : up.callback_query ? onCallback(up.callback_query) : up.pre_checkout_query ? onPre(up.pre_checkout_query) : Promise.resolve()).catch(e => console.error('bot:', e.message));
+}
+const ALLOWED = ['message', 'callback_query', 'pre_checkout_query'];
+async function start() {
+  const me = await tg('getMe'); if (!me.ok) return console.error('BOT_TOKEN xato:', me.description);
+  console.log('Bot: @' + me.result.username); BOTNAME = me.result.username;
+  await setMenu();
+  tg('setMyCommands', { commands: [{ command: 'start', description: "O'yinni boshlash" }, { command: 'admin', description: 'Admin menyu' }, { command: 'creator', description: 'Creator menyu' }] });
+  setInterval(backup, 6 * 3600 * 1000).unref();
+  const u = webUrl();
+  if (u.startsWith('https://') && process.env.USE_POLLING !== '1') {   // Render: webhook
+    const r = await tg('setWebhook', { url: u + '/tg/' + WH, secret_token: WH, allowed_updates: ALLOWED, drop_pending_updates: false });
+    return console.log('Webhook:', r.ok ? 'o\'rnatildi → ' + u + '/tg/…' : r.description);
+  }
+  await tg('deleteWebhook'); console.log('Long polling rejimi');
+  let off = 0;
+  for (;;) {
+    const r = await tg('getUpdates', { offset: off, timeout: 30, allowed_updates: ALLOWED });
+    if (!r.ok) { await new Promise(s => setTimeout(s, 3000)); continue; }
+    for (const up of r.result) { off = up.update_id + 1; handleUpdate(up); }
+  }
+}
+const tell = (uid, text) => say(uid, text, playKb());
+module.exports = { dmNotify, tell, start, broadcast, invoiceLink, handleUpdate, WH, backup, fileLink, profileAudios, botName: () => BOTNAME };

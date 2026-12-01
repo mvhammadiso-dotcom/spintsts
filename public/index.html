@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="uz"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#09090d">
+<title>Spin the Bottle</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:ital,wght@1,600&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://cdn.jsdelivr.net">
+<link rel="stylesheet" href="css/app.css">
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+</head><body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="g3d" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset=".55" stop-color="#fdfbf8"/><stop offset="1" stop-color="#ddd4cb"/></linearGradient></defs></svg>
+
+<div class="scr on" id="login"><div class="lg-bg"><i></i><i></i><i></i></div>
+  <div id="intro">
+    <div class="lg-ring"><i></i><i></i><div id="ibtl"><img src="img/bottles/green.webp" alt=""></div></div>
+    <div id="ttl"><div class="t1" id="tw1"></div><div class="t2" id="tw2"></div></div>
+    <div class="lg-sub">Tanishuv · O'yin · Muloqot</div>
+  </div>
+  <div id="bar0"><div></div></div><button id="go" class="pill3 pk">O'ynash</button><div id="lmsg"></div></div>
+
+<div class="scr" id="ob"><div class="obc">
+  <h3>Profilingiz</h3><p>Jinsingiz va yoshingizni tanlang</p>
+  <div class="gsel"><button id="gm"><span class="b3 bl"></span>Yigit</button><button id="gf2"><span class="b3 pk"></span>Qiz</button></div>
+  <div class="age"><button class="b3" id="am">−</button><b id="av">18</b><button class="b3" id="ap">+</button></div>
+  <p style="margin-top:-8px">Faqat 18+ yoshdagilar uchun</p>
+  <button class="pill3 gr shine" id="obok">Davom etish</button></div></div>
+
+<div class="scr" id="game">
+  <div id="tw" data-th="wood">
+    <svg id="wood"><defs><filter id="grn" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="0.0035 0.1" numOctaves="3" seed="7"/><feColorMatrix type="matrix" values="0 0 0 0 .42 0 0 0 0 .2 0 0 0 0 .04 0 0 0 1.15 -.38"/></filter><linearGradient id="wg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#dc8d3f"/><stop offset=".5" stop-color="#eaa356"/><stop offset="1" stop-color="#d9893a"/></linearGradient><radialGradient id="vg" cx="50%" cy="55%" r="70%"><stop offset=".55" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#5a2a04" stop-opacity=".35"/></radialGradient></defs><rect width="100%" height="100%" fill="url(#wg)"/><rect width="100%" height="100%" filter="url(#grn)" opacity=".6"/><rect width="100%" height="100%" fill="url(#vg)"/></svg>
+    <div id="tbl">
+      <svg id="flw" viewBox="-100 -100 200 200"><defs><radialGradient id="pfg"><stop offset="0" stop-color="#fff" stop-opacity=".10"/><stop offset=".7" stop-color="#fff" stop-opacity=".03"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+        <linearGradient id="pfr" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f6dea0"/><stop offset=".5" stop-color="#b8924a" stop-opacity=".5"/><stop offset="1" stop-color="#f6dea0"/></linearGradient></defs>
+        <circle r="96" fill="url(#pfg)"/><circle r="92" fill="none" stroke="url(#pfr)" stroke-width="1.4" opacity=".8"/><circle r="84" fill="none" stroke="#fff" stroke-opacity=".12" stroke-width="1" stroke-dasharray="1.5 5"/>
+        <circle r="58" fill="none" stroke="#fff" stroke-opacity=".08" stroke-width="1"/>
+        <g fill="#e3c27a" opacity=".85"><path d="M0-97 3-92 0-87-3-92Z"/><path d="M0 97 3 92 0 87-3 92Z"/><path d="M-97 0-92 3-87 0-92-3Z"/><path d="M97 0 92 3 87 0 92-3Z"/></g></svg>
+      <div id="btl"><img src="img/bottles/green.webp" alt=""></div>
+      <div id="st"></div><div id="hint"></div>
+      <div id="pair"><div class="p" id="pa"></div><div class="p" id="pb"></div>
+        <svg id="arw" viewBox="0 0 100 100" preserveAspectRatio="none">
+          <g id="a1"><path d="M30 20 Q50 -10 70 20" fill="none" stroke="#8cc63f" stroke-width="5" stroke-linecap="round" vector-effect="non-scaling-stroke"/><path d="M64 14 L74 24 L63 25Z" fill="#8cc63f"/></g>
+          <g id="a2"><path d="M70 84 Q50 114 30 84" fill="none" stroke="#8cc63f" stroke-width="5" stroke-linecap="round" vector-effect="non-scaling-stroke"/><path d="M36 90 L26 80 L37 79Z" fill="#8cc63f"/></g></svg>
+        <div id="pn"></div></div>
+      <div id="act"></div></div>
+    <div id="hd">
+      <button id="hrt"><img src="img/ui/h_heart.png" alt=""><span id="sc">0</span></button>
+      <button class="b3 cb" id="b1" aria-label="pass"><img src="img/ui/h_pass.png" alt=""></button>
+      <button class="b3 cb" id="b2" aria-label="wheel"><img src="img/ui/h_wheel.png" alt=""><i class="dot" id="wdot"></i></button>
+      <button class="b3 cb" id="b3" aria-label="rating"><img src="img/ui/h_league.png" alt=""><i class="pill" id="rk"></i></button>
+      <button class="b3 cb" id="b4" aria-label="menu"><img src="img/ui/h_menu.png" alt=""><i class="nb" id="mdot"></i></button>
+      <button class="b3 cb" id="b5" aria-label="settings"><img src="img/ui/h_gear.png" alt=""></button>
+      <button id="tbn"><span id="tlk"></span>#<span id="tn">-</span></button>
+      <button class="b3 cb" id="rf" aria-label="refresh"><img src="img/ui/h_refresh.png" alt=""></button></div>
+    <div class="pop" id="pop"></div>
+  </div>
+  <div id="cp">
+    <div id="mf"><div class="vbox"><div id="ymp"></div><div class="disc"></div><button id="mplay">▶</button></div>
+      <div class="mr"><div class="mti" id="mti"></div><div class="mby" id="mby"></div></div>
+      <div class="mc"><button class="b3 gy" id="mmu"></button><button class="b3 yl" id="mfv"></button><button class="b3 bl" id="mbig"></button><button class="b3" id="mch"><i class="cd" id="mcd"></i></button><button class="b3 rd" id="mst"></button></div></div>
+    <div id="chat"></div>
+    
+    <div id="stk"><div id="sth"></div><div id="sg"></div><button class="b3 gr" id="sx" aria-label="close"></button><button id="newm"></button></div>
+    <div id="emo"><div id="emt"></div><div id="emg"></div></div>
+    <div id="rbar"></div>
+    <div id="bar"><button class="b3 yl" id="eb" aria-label="emoji"></button><input id="inp" maxlength="200" placeholder="Xabar yozing" enterkeyhint="send" autocomplete="off"><button class="b3 bl" id="sv"></button><button class="b3" id="fv" aria-label="video"></button><button class="b3" id="fm" aria-label="music"></button><button class="b3" id="gf" aria-label="gift"></button><button class="b3 gr" id="snd" aria-label="send"></button></div></div>
+</div>
+<audio id="aud" preload="auto" playsinline></audio>
+<div class="scr" id="msgs">
+  <div class="dmhd"><button class="b3 wh" id="msb" aria-label="back">‹</button><b class="ttl2">Xabarlar</b><button class="b3 bl" id="msf" aria-label="search"></button></div>
+  <div id="msq"><input id="mss" placeholder="Ism yoki xabar bo'yicha qidirish" autocomplete="off"></div>
+  <div id="dml"></div>
+  <div class="msft"><button class="pill3 gr shine" id="msp">🍾 O'yinni boshlash</button></div></div>
+<div class="scr" id="dmv">
+  <div class="dmhd"><button class="b3 wh" id="dmb" aria-label="back">‹</button><div id="dmh"></div><button class="b3 wh" id="dmk" aria-label="menu">⋮</button></div>
+  <div id="dmm"></div>
+  <div id="dmrb"></div><div class="prg" id="dmpg"><i></i></div>
+  <div id="dmrec"><i class="rdot"></i><b id="dmrt">0:00</b><span>Ovoz yozilmoqda...</span><button class="pill3 ol sbtn" id="dmrc">Bekor</button><button class="pill3 gr sbtn" id="dmrs">Yuborish</button></div>
+  <div id="dmlk"></div>
+  <div id="dmx"><label class="b3 yl" id="dmfl"><input type="file" id="dmf" accept="image/*"></label><input id="dmi" maxlength="1000" placeholder="Xabar..." enterkeyhint="send" autocomplete="off"><button class="b3 bl" id="dmmic" aria-label="voice"></button><button class="b3 gr" id="dms2" aria-label="send"></button></div></div>
+<div id="dmn"></div><div id="imv"></div>
+<canvas id="fx"></canvas><div id="md"><div id="mw"><button class="b3 wh" id="mx" aria-label="close">×</button><div id="mb"></div></div></div><div id="toast"></div>
+<script src="js/emoji.js"></script>
+<script src="js/frames.js"></script>
+<script src="js/app.js"></script>
+<script src="js/dm.js"></script>
+</body></html>

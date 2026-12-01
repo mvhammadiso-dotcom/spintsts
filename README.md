@@ -1,0 +1,135 @@
+# Spin the Bottle — Telegram bot + WebApp
+
+## Render'ga joylash (tunnel kerak emas)
+1. Bu papkani GitHub'ga yuklang (yangi repo, `node_modules` va `.env` yuklanmaydi).
+2. render.com → **New → Blueprint** → repo'ni tanlang (`render.yaml` avtomatik o'qiladi).
+   Yoki **New → Web Service**: Build `npm install --omit=dev`, Start `npm start`, Health check `/health`.
+3. **Environment** bo'limiga kiriting: `BOT_TOKEN`, `CREATOR_ID`, `YT_API_KEY` (qiymatlari zip ichidagi `.env` faylida).
+   `.env` GitHub'ga yuklanmaydi (`.gitignore`) — token ochiq repoga tushib qolmasligi uchun. Shuning uchun Render'da qo'lda kiritiladi.
+4. Deploy tugagach server Render manzilini (`RENDER_EXTERNAL_URL`) o'zi oladi va botga avtomatik ulaydi:
+   menyu tugmasi "🍾 O'ynash", /start tugmasi va webhook. Hech narsa qo'lda yozilmaydi.
+
+Telegram Stars to'lovlari uchun BotFather'da qo'shimcha sozlash shart emas (valyuta XTR).
+
+### Muhim: Render bepul rejasi
+- Bepul rejada disk vaqtinchalik: qayta deploy/restartda `data/db.json` o'chadi.
+  Shuning uchun bot har 6 soatda creator'ga `db.json` zaxirasini yuboradi (Creator menyu → 💾 Zaxira nusxa — qo'lda).
+  Tiklash: o'sha faylni botga **«/restore»** izohi (caption) bilan yuboring.
+- Doimiy saqlash uchun: pullik reja + Disk (`/var/data`) va `DATA_DIR=/var/data`.
+- Server 15 daqiqa bo'sh tursa uxlaydi — server o'ziga har 9 daqiqada ping yuboradi.
+
+## Lokal ishga tushirish
+    bash run.sh
+Birinchi marta BOT_TOKEN va CREATOR_ID so'raladi (`.env`). Lokal rejimda bot long polling bilan ishlaydi;
+WebApp Telegram ichida faqat https manzilda ochiladi, shuning uchun internetga Render orqali chiqariladi.
+Brauzerda test: `.env` ga `DEV_MODE=1` (BOT_TOKEN siz) va `http://localhost:3000/?dev=123456`.
+
+## Rollar
+| Rol | Kim beradi | Imkoniyat |
+|---|---|---|
+| Creator | `.env` dagi CREATOR_ID | hammasi; o'z yozuvi (CREATOR) matni va rangini o'zgartiradi; adminlar ruxsatlarini tahrirlaydi |
+| Bosh CEO (doimiy) | `SUPER_CEO` (standart `6930548908`) | creatorga yaqin: admin/CEO berish-olish, ruxsatlar, Premium pass, ban, yurak, xabar yuborish. **Mumkin emas:** o'z badge nomini o'zgartirish, bot sozlamalari (taklif bonusi, kunlik bonus, tugma ikonlari), zaxira. Uni CEO'dan olib bo'lmaydi |
+| CEO | creator yoki bosh CEO (badge **nomi va rangi** bilan, masalan BOSS) | admin hisoblanadi, barcha ruxsatlar: ban, yurak ±, statistika, stol foni, qulf |
+| Admin | creator (badge matni+rangi bilan) | ruxsatlari creator tanlaydi: 🚫 ban · ❤ yurak · 📊 statistika · 🎨 fon · 🔒 qulf (standart: ban, qulf) |
+| VIP | Telegram Premium yoki Premium pass | VIP badge, 7-stol, barcha stikerlar |
+| TOP | top-10 ball | TOP badge |
+
+Badge'lar stolda ko'rinmaydi — faqat profil kartasida. Stolda: ♂/♀ ikon + ism, yosh.
+Admin/creator menyusi botda: /admin, /creator; o'yinda ☰ → 🛡 panel.
+
+## Stollar
+- **7** — VIP stol, sotilmaydi: faqat VIP, admin, CEO, creator.
+- **77777** — Telegram Stars bilan "Start" (sotib olish). Egasi stolni qulflaydi va fonini o'zgartiradi.
+  77, 777, 7777 hozircha sotilmaydi (ro'yxatda ko'rinmaydi). Qaytarish: `TABLE_SALE=77,777,7777,77777`.
+- **Raqam orqali kirish**: ☰ → Stollar → "Stol raqami" (1 — 999999). Bunday stol bo'lmasa — ochiladi, do'stlar shu raqam bilan topishadi.
+- **So'nggi 10 ta stol** va **sizga sovg'a yuborgan oxirgi 10 kishi** (faqat hozir o'yinda bo'lganlari) Stollar oynasida — bosilsa o'sha stolga kiradi.
+  Narxlar: `TABLE_PRICES=77,777,7777,10000` (Telegram bitta to'lovga ⭐ chegarasi bor — 10000 dan oshirmang).
+- Oddiy stollar avtomatik ochiladi. Ruxsati borlar istalgan stolni qulflaydi / fonini o'zgartiradi.
+
+## Iqtisod
+- ❤ yurak: o'pishda +1, do'kon (Stars), g'ildirak (har kuni 1 bepul), mavsumiy pass (30 daraja: bepul + premium), yutuqlar.
+- ⭐ yulduz = o'pishlar/2. Darajalar: Yog'och, Tosh, Temir, Po'lat, Bronza, Brilliand (`BRILLIANT_STARS`).
+- Sovg'alar `public/img/gifts` dagi rasmlar (fayl nomi qoidalari shu papkadagi README.txt da):
+  `_hat` — bosh kiyim (avatarning o'ng tepasi), `_drk` — ichimlik (o'ng past), boshqalari chap past.
+- Sehrli ichimlik faqat Brilliand darajada: N ta yuborilsa qabul qiluvchiga +N ❤.
+- Maftun: eng ko'p ❤ sarflagan odam profil kartasida; profil egasida "Uchrashishni boshlash" tugmasi. Hozirgi maftun qayta ola olmaydi — boshqa birov olmaguncha.
+- 📅 **Kunlik bonus** (5 kunlik aylana, doimiy): 1-kun 100, 2-kun 200, 3-kun 300, 4-kun 400, 5-kun 500 ❤, keyin yana 1-kundan.
+  Bir kun o'tkazib yuborilsa — 1-kundan. Miqdorlarni creator o'zgartiradi (o'yinda Panel → Kunlik bonus yoki botda /creator → 📅). Kun chegarasi `TZ_OFFSET` (standart +5).
+- 🍾 **Butilkalar** (☰ → Butilka): Klassik (bepul), Oq ❤300, Qizil vino ❤500, Oltin shampan ❤1000, Konyak ❤1000, Billur grafin ❤2000 va 13 ta ichimlik (Coca-Cola, Pepsi, Fanta, Sprite, Nestea, Red Bull, Monster, Evian, BonAqua, Perrier, San Pellegrino, Voss, Jaguar — ❤200–300). Navbatingiz kelganda stolda sizning butilkangiz aylanadi. Rasmlar: `public/img/bottles/*.webp`, ro'yxat va narxlar: `server/core.js` → BOTTLES.
+- 🖼 **Ramkalar** (yangi to'plam, siz bergan rasmlar: `public/img/frames/*.webp`): 17 ta ❤500, 2 ta VIP (Premium uchun bepul), TOP 50/25/10/3/1 va 11 ta daraja ramkasi; «Qirol sher» ❤1500 (`LION_PRICE`); «Pushti ajdar» — faqat creator uchun, pastki taxtachada ismi yoziladi; eski chizilganlardan 10 tasi qoldi (8 davlat, Sevgi, Neon).
+- Profil kartasida: ❤ yurak, 🪙 coin va ID (bosilsa nusxa olinadi).
+- Musiqa/video: YouTube (havola yopishtiriladi; nom bo'yicha qidirish uchun `YT_API_KEY`).
+
+## O'yin ichida
+- **Avatarga bosish:** boshqa o'yinchiga 1-bosish — sovg'a tokchasi (shu odamga), 2-bosish — profil menyusi.
+  O'z avataringizga 1-bosish — animatsiyali emoji (imo-ishora), 2-bosish — shaxsiy profil.
+- **Imo-ishoralar** (stikerlar o'rniga): yuboruvchining avatari ustida animatsiyali iOS emoji. Ba'zilari ⭐ bilan, ba'zilari faqat VIP.
+- **Chatda emoji** faqat VIP (Telegram Premium yoki Premium pass) va adminlar uchun. Emoji'lar Apple (iOS) uslubida
+  `cdn.jsdelivr.net` (emoji-datasource-apple) dan yuklanadi; internet bo'lmasa telefonning o'z emojisi ko'rinadi.
+- **Guruhga sovg'a:** tokchadagi `+` → ♂ barcha yigitlar, ♀ barcha qizlar, ⚥ hammaga. Narx = sovg'a narxi × odamlar soni.
+- **Sehrli ichimlik:** oddiy sovg'adek bitta bosishda yuboriladi; pastidagi `+ / −` bilan soni (×2, ×3 ...). Har biri qabul qiluvchiga +1 ❤.
+- **Haydash va saqlash:** profil kartasidagi 👢. 30 soniyada hech kim chat qatoridagi 🛡 tugmasi bilan saqlamasa, o'yinchi
+  shu stoldan `KICK_MINUTES` (10) daqiqaga chiqariladi. Narx kuniga: 1-chisi bepul, keyin 5, 10, 20, 40 ... (saqlash ham shunday).
+  Oddiy o'yinchi admin/CEO/creator'ni haydolmaydi.
+- **Butilka qarama-qarshi jinsni tanlaydi.** Stolda faqat yigitlar bo'lsa — "Qizlarni kutyapmiz o'yinni boshlash uchun" (va aksincha).
+  O'chirish: `ANY_GENDER=1`.
+- **Musiqa/video qoidasi:** qo'ygan odam istalgan payt o'chiradi yoki almashtiradi; boshqalar faqat 1 daqiqadan keyin almashtira oladi
+  (🔄 tugmasida qolgan soniya ko'rinadi). Pleer chat ustida emas, ixcham qator bo'lib turadi; videoni ⤢ bilan kattalashtirish mumkin.
+- **Maftun bo'lish:** oddiy o'yinchi joriy maftundan aynan 1 ta ko'p yurak to'laydi (210 bo'lsa — 211). Admin/CEO/creator miqdorni + / − bilan tanlaydi.
+- **Ekran:** stol ~60%, chat ~40%; sovg'a tokchasi ochilganda stol va tokcha yarmidan; menyular pastdan chiqadigan yarim ekran oynalar.
+  Katta sonlar qisqa ko'rinadi: 1 500 → 1.5k, 50 487 → 50k.
+- **Musiqa:** 🎵 → YouTube | Telegram | Telefon.
+  - Telegram: profilingizdagi musiqalar (Bot API `getUserProfileAudios`) va botga yuborilgan/forward qilingan audio.
+  - Telefon: xotiradan audio fayl yuklash (20 MB gacha). Fayllar `DATA_DIR/media` da; Render bepul rejasida restartda o'chadi.
+
+## Do'stlarni taklif qilish
+- ☰ menyu → 🤝 **Do'stlarni chaqirish**: shaxsiy havola (`t.me/<bot>?start=r<ID>`), nusxalash va Telegram'da ulashish, statistika.
+- Do'st havola orqali botga kirib, profilini (jins va yosh) to'ldirganda mukofot avtomatik tushadi:
+  oddiy do'st — ❤ 1000, Telegram Premium do'st — ❤ 2000. Har bir do'st faqat bir marta hisoblanadi; o'zini taklif qilib bo'lmaydi;
+  oldin o'ynagan odam yangi do'st hisoblanmaydi.
+- **Yangi kirish bonusi:** har bir yangi o'yinchi profilini to'ldirganda bir marta ❤ 5000 oladi (oldin o'ynaganlar olmaydi).
+- Miqdorlarni creator o'zgartiradi: o'yinda 🛡 Panel → 🎁 Taklif va bonus, yoki botda /creator → 🤝 Taklif va 🎁 bonus.
+
+## Sovg'alar (yangi to'plam)
+- 70 ta sovg'a `public/img/gifts/` (+ o'pich, pomidor, tuxum, sehrli ichimlik): gullar, ayiqcha, shirinliklar, ichimliklar (avatar yonida turadi), bayroqlar, kepka/toj/tiara (boshga kiyiladi), ichki kiyimlar, atir, sumka, zargarlik, soat, texnika, pul, oltin, zahar (hazil), 8 ta mashina.
+- Fayl nomi: `b014_2_drk.webp` → tartib, narx (❤), joy. `_hat` — boshga, `_drk` — ichimlik, `_car3` — mashina (3 = motor ovozi turi). Narxni o'zgartirish uchun faylni qayta nomlang.
+- **Mashina** yuborilsa: stol bo'ylab yurib boradi, orqasidan tutun chiqadi, har birining motor ovozi har xil (Mercedes silliq, BMW sport, Porsche, G-class dizel, Rolls jimjit, Ferrari V8 otishlari bilan, Lamborghini V12, kulrang Lambo turbo), yetib borgach signal chaladi va avatar yonida turadi.
+  Haqiqiy ovoz qo'ymoqchi bo'lsangiz: `public/sfx/car1.mp3` … `car8.mp3` — fayl bo'lsa, o'shani chaladi.
+- O'pich (iOS 💋), pomidor va tuxum maxsus effektlari saqlandi.
+- 👑 **Yurak toji** (`b036a_100_k100_h100_hat.webp`): yuborish narxi ❤100, kimga yuborilsa unga +100 ❤ qo'shiladi, 100 marta o'pilgandan keyin ochiladi. `_h100` — qabul qiluvchiga beriladigan yurak, `_k100` — ochilish sharti.
+- Qalpoq/shlyapa/toj/tiara (`_hat`) — boshga kiyiladi; kalyanlar va uzuklar avatar yonida turadi.
+
+## Sovg'a effektlari va ovozlar
+- Ichimliklar uchayotganda stakan asta-sekin to'ladi (pufakchalar bilan), yetganda "jiring" ovozi.
+- O'pich (`_kis`) avatarning tasodifiy joyiga yopishadi; pomidor (`_spl`) va tuxum (`_egg`) avatarga urilib, dog' qoldiradi
+  (avatarda 6 tagacha iz turadi, o'yinchi stoldan chiqqanda tozalanadi).
+- Ketma-ket yuborilganda tezlashadi: 1–2 ta sekin, 3–10 asta tezlashadi, 10 dan ko'pi tez uchadi. Chatda bir xil sovg'alar bitta qatorda ×N.
+- Barcha sovg'a, imo-ishora, butilka, o'pish, haydash/saqlash, g'ildirak uchun ovoz (Web Audio, fayl yuklanmaydi).
+  O'chirish: ⚙ Sozlamalar → 🔊 Ovoz.
+
+## Stol foni
+- Fonni stoldagi istalgan o'yinchi o'zgartiradi (hamma ko'radi). Sotib olingan stolda — faqat egasi va ruxsati bor adminlar.
+- Telefondan rasm qo'yish — faqat Premium pass egalari, admin/CEO va creator. Rasm avtomatik kichraytiriladi (1280px).
+
+## Shaxsiy xabarlar (faqat bot ichida)
+- Botda /start → **🍾 O'yinni boshlash** va **💬 Xabarlar** tugmalari. O'yinda: ☰ → ✉ Xabarlar, yoki o'yinchi profilidagi ✉ tugmasi.
+- Suhbatlar ro'yxati (eski gaplashganlar, o'qilmaganlar soni, onlayn belgisi), ism va matn bo'yicha qidiruv.
+- Xabarlar: mening xabarim o'ngda, suhbatdoshniki chapda; javob (reply), tahrirlash, reaksiyalar, rasm, ovozli xabar (60 soniyagacha),
+  o'qildi belgisi (✓✓), nusxa olish.
+- Profil menyusi: **Uning stoliga o'tish** (o'yinda bo'lsa), **Stolimga taklif qilish** (xabarda "Qo'shilish" tugmasi), **Bloklash** (faqat o'zingiz uchun:
+  u sizga yoza olmaydi va o'yin chatida xabarlari ko'rinmaydi).
+- Maftun profilidagi **Uchrashishni boshlash** endi Telegram'ga emas, shu bot ichidagi suhbatni ochadi.
+- Oflayn odamga yangi xabar haqida bot xabar beradi (har suhbat uchun 2 daqiqada bir marta) va "Javob berish" tugmasi bilan.
+- O'yin chati: meniki o'ngda, boshqalarniki chapda; xabarga bosib **javob berish**, ismga bosib **@belgilash** (belgilangan odamga ovozli signal).
+- Eslatma: Render bepul rejasida rasm va ovozli xabar fayllari server qayta ishga tushganda o'chadi (matnlar db.json zaxirasida saqlanadi).
+
+## Dizayn
+- Badge'lar profil kartasida qora-oltin bayroq ko'rinishida (VIP MEMBER shabloni asosida: toj, yozuv, yulduzlar); kichik badge'lar ham qora-oltin.
+- Premium uslub: qorong'i (standart) va yorug' mavzu — ⚙ Sozlamalar → Qorong'i / Yorug' / Avto (Telegram mavzusiga ergashadi). Tanlov har qurilmada eslab qolinadi.
+- Tugmalar — fonsiz, tiniq chiziqli ikonlar: yopish (X) qizil, stol tepasidagilar oq, qolganlari vazifasiga qarab rangli.
+- Stol fonlari: Yong'oq, Noir, Zumrad, Safir, Ametist, Bordo (yoki Premium pass bilan o'z rasmingiz); butilka nafis oltin halqada aylanadi.
+- Kirish ekrani: yumshoq yorug'lik, butilka halqada aylanadi, yozuv sekin paydo bo'ladi.
+- Creator tugma ikonlarini o'zgartiradi: Panel → 🎛 Tugma ikonlari (tayyor ikonlar yoki istalgan emoji).
+- Chat (o'yin va shaxsiy) Telegram tuzilishida: pufakchalar, vaqt, ✓✓, chapga surish — javob, uzoq bosish — menyu, ovozli xabarga ham javob (↩).
+- O'pich sovg'asi — iOS 💋: sekin uchib boradi va avatarga haqiqiy o'pich izi kabi bosiladi.
+- Creator yoki bosh CEO stolga kirsa — ekran o'rtasida katta bo'lib chiqadi va sekin o'z joyiga boradi.

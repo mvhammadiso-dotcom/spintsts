@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 120"><defs><radialGradient id="g" cx="50%" cy="60%" r="60%"><stop offset="0" stop-color="#ffe6ff"/><stop offset=".5" stop-color="#c15cff"/><stop offset="1" stop-color="#5b1fb8"/></radialGradient><radialGradient id="h"><stop offset="0" stop-color="#ffd54a" stop-opacity=".9"/><stop offset="1" stop-color="#ffd54a" stop-opacity="0"/></radialGradient></defs>
+<circle cx="50" cy="68" r="46" fill="url(#h)"/><rect x="40" y="6" width="20" height="14" rx="3" fill="#b8742a"/><rect x="43" y="18" width="14" height="14" fill="#e8f4ff" opacity=".85"/>
+<path d="M43 30 Q8 52 10 82 Q12 108 50 108 Q88 108 90 82 Q92 52 57 30Z" fill="#e8f4ff" opacity=".9" stroke="#fff" stroke-width="2"/>
+<path d="M18 74 Q50 62 82 74 Q86 104 50 104 Q14 104 18 74Z" fill="url(#g)"/><circle cx="38" cy="84" r="4" fill="#fff" opacity=".8"/><circle cx="58" cy="92" r="3" fill="#fff" opacity=".7"/><circle cx="64" cy="80" r="2.5" fill="#fff" opacity=".8"/>
+<path d="M22 56 L25 62 L31 64 L25 66 L22 72 L19 66 L13 64 L19 62Z M80 40 L82 45 L87 47 L82 49 L80 54 L78 49 L73 47 L78 45Z" fill="#ffd54a"/></svg>

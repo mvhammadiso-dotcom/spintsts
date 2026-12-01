@@ -1,0 +1,27 @@
+Sovg'a rasmlarini shu papkaga tashlang (png, webp, jpg, gif, svg).
+Fayl nomi:  nom_narx.png   (narx = yurak soni)
+Misol:  toj_5.png  -> narxi 5 yurak,   atirgul_2.webp -> 2 yurak,   gul.png -> 1 yurak
+Server qayta ishga tushirilmasa ham o'yinchi qayta kirganda yangi sovg'alar chiqadi.
+Papka bo'sh bo'lsa, standart emoji sovg'alar ishlatiladi.
+
+Ochilish shartlari (ixtiyoriy), fayl nomiga qo'shiladi:
+  toj_5_s20.png        -> 5 yurak, ochilishi uchun 20 yulduz (⭐ = o'pishgan marta / 2)
+  mashina_9_k10.webp   -> 9 yurak, 10 marta o'pilgandan keyin ochiladi
+  gul_1.png            -> shartsiz, hamma uchun ochiq
+Sehrli ichimlik (public/img/special/magic.svg) avtomatik qo'shiladi: faqat Brilliand darajada ochiladi.
+.env:  BRILLIANT_STARS=200 (Brilliand uchun yulduz)   MAGIC_COST=1 (bitta ichimlik narxi, 0 = bepul)
+
+Bu papkada 80 ta sovg'a (siz bergan rasmlardan qirqilgan, webp). Nomi: b014_2_drk.webp -> tartib b014, narx 2 yurak, ichimlik.
+Mashinalar: b067_100_car1.webp — "_car1".."_car8" = motor ovozi turi; mashina stol bo'ylab yurib boradi, tutun chiqaradi.
+Maxsus: a000_1_kis.png (o'pich, iOS 💋), a001_1_spl.png (pomidor), a002_2_egg_m.png (tuxum).
+Narx yoki shartni o'zgartirish uchun faylni qayta nomlang (masalan b001_5.webp yoki b070_300_k20_car4.webp).
+
+Maxsus fayllar:  vid_9.png = video sovg'asi (9 yurak),  mus_5.png = musiqa sovg'asi (5 yurak)  — YouTube oynasini ochadi.
+"_m" qo'shimchali fayllar (g100_2_s6_m.png) kulrang asl rasmlar, o'yinda oltin tusda ko'rinadi. Rangli rasmini shu nom bilan "_m" siz qo'ysangiz, oddiy ko'rinadi.
+Ommabop musiqalar ro'yxati: data/popular.json  ->  [{"id":"dQw4w9WgXcQ","title":"Nomi"}]
+
+Joylashuv (fayl nomida): "_hat" = bosh kiyim — avatarning o'ng tepasiga kiyadi; "_drk" = ichimlik — avatarning o'ng pastida turadi;
+qolgan sovg'alar avatarning chap pastida ko'rinadi.  Misol: g077_2_hat.png, g043_1_drk.png
+
+Effektlar (fayl nomida): "_kis" — o'pich: avatarning tasodifiy joyiga yopishadi; "_spl" — pomidor kabi otiladi va avatarni
+qizil dog' bilan "rasvo qiladi"; "_egg" — tuxum: sariq-oq dog'. Avatarda bir vaqtda 6 tagacha shunday iz turadi.

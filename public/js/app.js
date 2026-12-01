@@ -3,7 +3,7 @@
 const tg = window.Telegram && Telegram.WebApp;
 if (tg) { try { tg.ready(); tg.expand(); tg.disableVerticalSwipes && tg.disableVerticalSwipes(); } catch {} }
 // ---------- mavzu: qorong'i (standart) / yorug' / avto (Telegram) — har qurilmada eslab qolinadi ----------
-let uiPref = 'dark'; try { uiPref = localStorage.getItem('ui') || 'dark'; } catch {}
+let uiPref = 'light'; try { uiPref = localStorage.getItem('ui') || 'light'; } catch {}
 function applyUI() {
   let sys = 'dark'; try { sys = tg && tg.colorScheme ? tg.colorScheme : (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark'); } catch {}
   const m = uiPref === 'auto' ? sys : uiPref; document.documentElement.dataset.ui = m;
@@ -112,7 +112,19 @@ const LN = {
   sun2: 'M12 7.5a4.5 4.5 0 1 0 0 9 4.5 4.5 0 0 0 0-9zM12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4',
   auto: 'M12 3a9 9 0 1 0 0 18zM12 3a9 9 0 0 1 0 18'
 };
-const I = (n, c = 'i') => LN[n] ? `<svg class="si ${c}" viewBox="0 0 24 24"><path d="${LN[n]}"/></svg>` : `<svg class="${c}" viewBox="0 0 24 24"><path d="${P[n] || ''}"/></svg>`;
+// to'ldirilgan (filled) ikonkalar: musiqa / video tugmalari va pleer boshqaruvi
+const FI = {
+  musp: '<path d="M19.2 13.2A8.5 8.5 0 1 0 13.2 19.2"/><path class="f" d="M7.6 7.7 14.4 6.2v1.9L7.6 9.6z"/><path d="M8.4 8.6v6.2M13.6 7.2v6"/><ellipse class="f" cx="7" cy="14.9" rx="2" ry="1.55"/><ellipse class="f" cx="12.2" cy="13.5" rx="2" ry="1.55"/><circle cx="18.1" cy="18.1" r="4.3"/><path class="f" d="M16.9 16 20.2 18.1 16.9 20.2z"/>',
+  clap: '<rect x="2.6" y="4.2" width="18.8" height="16.6" rx="3.4"/><path d="M2.6 9.4h18.8M7.6 4.3 5.7 9.3M12.2 4.3l-1.9 5M16.8 4.3l-1.9 5"/><circle cx="12" cy="15.1" r="3.5"/><path class="f" d="M10.9 13.3 14 15.1 10.9 16.9z"/>',
+  p_vol: '<path class="f" d="M3.8 9.4h3.3L11.6 5.8v12.4L7.1 14.6H3.8z"/><path d="M14.6 9.3a3.9 3.9 0 0 1 0 5.4M16.9 7.1a7 7 0 0 1 0 9.8"/>',
+  p_mute: '<path class="f" d="M3.8 9.4h3.3L11.6 5.8v12.4L7.1 14.6H3.8z"/><path d="M15 9.6l4.8 4.8M19.8 9.6 15 14.4"/>',
+  p_full: '<path d="M4.5 9V4.5H9M15 4.5h4.5V9M19.5 15v4.5H15M9 19.5H4.5V15"/>',
+  p_next: '<path class="f" d="M5.5 6.4 14 12l-8.5 5.6z"/><path d="M17.6 6.6v10.8"/>',
+  p_stop: '<rect class="f" x="6.8" y="6.8" width="10.4" height="10.4" rx="1.6"/>',
+  p_star: '<path class="f" d="M12 4.2l2.4 4.9 5.4.8-3.9 3.8.9 5.4L12 16.6l-4.8 2.5.9-5.4-3.9-3.8 5.4-.8z"/>',
+  p_play: '<path class="f" d="M9 6.6 18 12l-9 5.4z"/>'
+};
+const I = (n, c = 'i') => FI[n] ? `<svg class="si fi ${c}" viewBox="0 0 24 24">${FI[n]}</svg>` : LN[n] ? `<svg class="si ${c}" viewBox="0 0 24 24"><path d="${LN[n]}"/></svg>` : `<svg class="${c}" viewBox="0 0 24 24"><path d="${P[n] || ''}"/></svg>`;
 const B3 = (icon, col = '', attrs = '') => `<button class="b3 ${col}" ${attrs}>${I(icon, '')}</button>`;
 const gIc = g => g === 'f' ? `<span class="gi2 f">${I('female')}</span>` : g === 'm' ? `<span class="gi2 m">${I('male')}</span>` : '';
 
@@ -161,9 +173,9 @@ const staff = () => !!me && me.role !== 'player';
 const canEmo = () => !!me && (staff() || me.vip);
 $('snd').innerHTML = I('send', ''); $('eb').innerHTML = I('smile', ''); $('sx').innerHTML = I('close', ''); $('newm').innerHTML = I('check') + ' Yangi xabarlar';
 $('sv').innerHTML = I('shield', '') + '<span id="svp"></span>';
-const ICDEF = { b1: 'crown', b2: 'wheel', b3: 'trophy', b4: 'menu', b5: 'sliders', rf: 'refresh', gf: 'gift', eb: 'smile', snd: 'send', fv: 'film', fm: 'music' };
+const ICDEF = { b1: 'crown', b2: 'wheel', b3: 'trophy', b4: 'menu', b5: 'sliders', rf: 'refresh', gf: 'gift', eb: 'smile', snd: 'send', fv: 'clap', fm: 'musp' };
 let ICON = {};
-const icHtml = v => String(v).startsWith('e:') ? emoImg(String(v).slice(2), 'bic em') : I(LN[v] || P[v] ? v : 'help', 'bic');
+const icHtml = v => String(v).startsWith('e:') ? emoImg(String(v).slice(2), 'bic em') : I(FI[v] || LN[v] || P[v] ? v : 'help', 'bic');
 function applyIcons(map) {
   ICON = map || {};
   for (const k in ICDEF) { const b = $(k); if (!b) continue; const h = icHtml(ICON[k] || ICDEF[k]);
@@ -281,7 +293,8 @@ function seatTap(p) {
   giftTo = p; openTray('gift');
 }
 const seatEl = uid => seatEls.find(e => e && e.dataset.uid === uid);
-function hdr() { if (!room) return; $('tn').textContent = room.id; $('tlk').innerHTML = room.locked ? I('lock') : ''; $('tw').dataset.th = room.theme || 'wood'; $('tw').style.setProperty('--bgimg', room.theme === 'img' && room.img ? `url("${room.img}")` : 'none'); }
+const WOODS = ['wood', 'birch', 'wood2'];   // yog'och fonlar — The Spin uslubi (o'yma gul, to'q sariq tugmalar)
+function hdr() { if (!room) return; $('tn').textContent = room.id; $('tlk').innerHTML = room.locked ? I('lock') : ''; $('tw').dataset.th = room.theme || 'wood'; $('tw').classList.toggle('wd', WOODS.includes(room.theme || 'wood')); $('tw').style.setProperty('--bgimg', room.theme === 'img' && room.img ? `url("${room.img}")` : 'none'); }
 function mark() { seatEls.forEach((e, i) => { const p = room.seats[i]; e.classList.toggle('turn', !!p && p.id === room.turn && room.state !== 'choose'); e.classList.toggle('tg', !!p && p.id === room.target && room.state === 'spin'); }); }
 let botRot = 0;
 const ctr = el => { const r = el.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
@@ -546,9 +559,83 @@ const SFX = {
   slap: () => { noise(.07, .7, 'highpass', 2600, 1800, .7); noise(.12, .35, 'bandpass', 1400, 600, 1); tone(220, 70, .14, 'sine', .35); },
   thud: () => { tone(120, 50, .25, 'sine', .35); noise(.12, .12, 'lowpass', 600, 200); },
   coin: () => { tone(1568, 1568, .08, 'square', .05); tone(2093, 2093, .25, 'square', .05, .08); },
+  // ---- sovg'a turlariga qarab ovozlar (fayl bo'lmasa) ----
+  g_flower: () => { [784, 988, 1175, 1568].forEach((f, i) => tone(f, f, .5, 'triangle', .06, i * .08)); noise(.4, .025, 'bandpass', 3000, 5000, .7); },
+  g_jewel: () => { [2637, 3520, 4186, 3136].forEach((f, i) => tone(f, f * 1.003, .45, 'sine', .055, i * .07)); noise(.5, .02, 'highpass', 6000, 9000, .5, .05); },
+  g_crown: () => { [523, 659, 784, 1046].forEach((f, i) => tone(f, f, .22, 'triangle', .08, i * .1)); [1046, 1318, 1568].forEach(f => tone(f, f, .7, 'sine', .045, .42)); },
+  g_watch: () => { for (let i = 0; i < 4; i++) noise(.018, .35, 'highpass', i % 2 ? 2600 : 3600, 3000, 1.2, i * .26); tone(1760, 1760, .25, 'sine', .05, 1.05); },
+  g_drink: () => { tone(2950, 2900, .28, 'sine', .11); tone(4100, 4000, .2, 'sine', .06, .015); for (let i = 0; i < 6; i++) tone(500 + Math.random() * 500, 900, .05, 'sine', .04, .25 + i * .07); },
+  g_champ: () => { noise(.06, .5, 'bandpass', 1800, 900, 1.5); tone(600, 200, .1, 'sine', .25); noise(.9, .04, 'highpass', 5000, 7000, .6, .1); },
+  g_sweet: () => { tone(500, 900, .07, 'sine', .14); tone(700, 1250, .07, 'sine', .13, .09); tone(950, 1700, .09, 'sine', .12, .18); },
+  g_food: () => { for (let i = 0; i < 4; i++) noise(.05, .28, 'bandpass', 1800 + i * 300, 1200, 1.4, i * .11); },
+  g_toy: () => { tone(800, 1500, .12, 'sine', .12); tone(1500, 900, .12, 'sine', .11, .14); tone(900, 1400, .1, 'sine', .09, .3); },
+  g_love: () => { tone(75, 45, .14, 'sine', .55); tone(75, 45, .14, 'sine', .45, .22); [1318, 1760].forEach((f, i) => tone(f, f, .5, 'sine', .06, .5 + i * .09)); },
+  g_broken: () => { noise(.07, .4, 'highpass', 3500, 2500, .8); tone(620, 180, .55, 'triangle', .1, .05); tone(420, 120, .5, 'sine', .07, .2); },
+  g_music: () => [523, 659, 784, 659, 1046].forEach((f, i) => tone(f, f, .16, 'triangle', .08, i * .12)),
+  g_tech: () => { tone(1200, 1200, .07, 'square', .035); tone(1600, 1600, .07, 'square', .035, .1); tone(2000, 2000, .12, 'square', .035, .2); },
+  g_hat: () => { noise(.22, .12, 'bandpass', 900, 300, 1); tone(300, 520, .1, 'sine', .14, .16); },
+  g_party: () => { tone(420, 640, .35, 'sawtooth', .045); tone(640, 380, .2, 'sawtooth', .04, .36); noise(.3, .04, 'highpass', 4000, 6000, .5, .1); },
+  g_flag: () => { for (let i = 0; i < 7; i++) noise(.07, .1, 'bandpass', 650 + (i % 2) * 350, 900, 1.2, i * .075); },
+  g_weapon: () => { noise(.03, .3, 'highpass', 3000, 2500, 1); noise(.16, .5, 'lowpass', 2200, 250, .8, .12); tone(160, 50, .22, 'sine', .35, .12); },
+  g_boom: () => { noise(.6, .05, 'highpass', 5000, 6500, .6); noise(.6, .6, 'lowpass', 500, 70, .7, .6); tone(90, 30, .55, 'sine', .5, .6); },
+  g_hiss: () => noise(.9, .09, 'highpass', 4200, 6200, .6),
+  g_metal: () => { tone(1100, 1080, .35, 'square', .03); tone(1650, 1620, .3, 'sine', .06); noise(.05, .2, 'highpass', 3500, 3000, 1); },
+  g_bubble: () => { for (let i = 0; i < 9; i++) tone(170 + Math.random() * 160, 380, .06, 'sine', .14, i * .09 + Math.random() * .03); },
+  g_spray: () => { noise(.35, .12, 'highpass', 6000, 7000, .5); noise(.3, .1, 'highpass', 6000, 7000, .5, .45); },
+  g_money: () => { [0, .09, .18].forEach(d => { tone(1568, 1568, .07, 'square', .04, d); tone(2093, 2093, .2, 'square', .04, d + .06); }); },
+  g_spooky: () => { [440, 415, 392, 370].forEach((f, i) => tone(f, f * .99, .35, 'triangle', .07, i * .16)); noise(.7, .03, 'bandpass', 300, 600, 3); },
+  g_magic: () => { [523, 659, 784, 1046, 1318].forEach((f, i) => tone(f, f * 1.02, .5, 'triangle', .07, i * .08)); noise(.8, .03, 'highpass', 4000, 8000, .5, .1); },
+  g_vehicle: () => { tone(80, 230, .7, 'sawtooth', .035); tone(160, 460, .7, 'square', .012); },
+  g_gift: () => { noise(.3, .1, 'bandpass', 2500, 1500, .8); [1318, 1568, 2093].forEach((f, i) => tone(f, f, .45, 'sine', .08, .3 + i * .07)); },
+  g_silk: () => { tone(900, 1800, .22, 'sine', .07); tone(1800, 700, .35, 'sine', .07, .3); },
+  g_heels: () => { noise(.02, .4, 'highpass', 2500, 2000, 1.5); noise(.02, .4, 'highpass', 2200, 1800, 1.5, .22); },
+  g_thud: () => { tone(120, 50, .25, 'sine', .35); noise(.12, .12, 'lowpass', 600, 200); },
+  g_misc: () => [1318, 1568, 2093].forEach((f, i) => tone(f, f, .45, 'sine', .09, i * .07)),
+  // ---- imo-ishora emojilari ovozlari ----
+  e_laugh: () => { for (let i = 0; i < 5; i++) { const f = 330 - i * 14; tone(f, f * .82, .09, 'sawtooth', .045, i * .13); tone(f * 2.6, f * 2.2, .09, 'sine', .03, i * .13); } },
+  e_sob: () => { for (let i = 0; i < 3; i++) { tone(520 - i * 30, 380, .26, 'sine', .07, i * .3); noise(.12, .04, 'bandpass', 900, 600, 1, i * .3 + .2); } },
+  e_clap: () => { for (let i = 0; i < 6; i++) noise(.035, .5, 'bandpass', 1500 + Math.random() * 500, 1200, 1.1, i * .13); },
+  e_snore: () => { noise(.9, .12, 'lowpass', 420, 260, .7); tone(95, 70, .9, 'sawtooth', .03); tone(900, 1300, .4, 'sine', .04, 1.05); },
+  e_angry: () => { tone(115, 85, .55, 'sawtooth', .06); noise(.5, .1, 'lowpass', 500, 200, .8); },
+  e_fire: () => { noise(.7, .05, 'bandpass', 900, 700, .6); for (let i = 0; i < 8; i++) noise(.02, .35, 'highpass', 3000, 2500, 1, Math.random() * .7); },
+  e_scream: () => { tone(900, 1400, .5, 'sine', .08); tone(1800, 2700, .5, 'sine', .03); },
+  e_wow: () => { tone(600, 1250, .32, 'sine', .1); [1568, 2093].forEach((f, i) => tone(f, f, .3, 'sine', .06, .3 + i * .08)); },
 };
+const ESND = { e_laugh: '😂🤣🤭😆😹', e_sob: '😭😢🥺', g_broken: '💔', g_love: '❤️❤🥰😍💕💖🤗', kiss: '😘💋', e_clap: '👏', e_snore: '😴', e_angry: '😡🤬😤', e_fire: '🔥', g_party: '🥳🎉🤡',
+  g_jewel: '💎', g_crown: '👑', g_flower: '🌹💐🌸', g_money: '🤑💵', e_scream: '😱🤯', e_wow: '🤩😮', clink: '🥂', g_misc: '👍🙏😎😇😉😊🫡' };
+const gestSnd = e => { const b = String(e).replace(/\ufe0f/g, ''); for (const [k, l] of Object.entries(ESND)) if ([...l.replace(/\ufe0f/g, '')].some(c => c && b.includes(c))) return k; return 'pop'; };
+// sovg'a -> ovoz turi (fayl nomining birinchi qismi bo'yicha). Kerak bo'lsa shu yerda o'zgartiring.
+const GCATS = { flower: 'g014 g031 g033 g034 g037 g038 g047 g071 g082 g112 g125 b001', jewel: 'g011 g013 g015 g017 g018 g019 g021 g028 g081 b052 b052a b052b b052c b052d b053 b057 b064',
+  crown: 'g073 g074 g077 g078 g079 g080 g122 b036 b036a b036b b036c b037 b037a b037b b037c b037d b037e', watch: 'g001 g004 g007 g050 g051 g085 g087 b054 b055 b056',
+  drink: 'g002 g003 g006 g020 g023 g025 g026 g041 g042 g043 g044 g045 g046 g076 g083 g086 g098 g126 g128 g130 g133 g134 g145 g150 g151 g153 g155 g158 g160 g161 b014 b019 b020 b025b b025c', champ: 'g012',
+  sweet: 'g027 g039 g040 g054 g099 g105 g127 g138 g146 b004 b005 b008', food: 'g111 g116 g143', toy: 'g024 g032 g035 g036 g064 g091 g097 g147 g148 b002', love: 'g009 g010 g113 g115 g157', broken: 'g156',
+  music: 'g119 g120 g121 g123 g142 mus vid', tech: 'g005 g048 g102 b060 b065', party: 'g052 g058 g092 g107 g109', flag: 'g022 g065 g069 g089 b026 b027 b028 b029 b030 b031 b032',
+  hat: 'g049 g055 g056 g057 g059 g060 g061 g062 g063 g066 g067 g068 g072 g075 g088 g117 g118 g131 g132 g139 g141 g144 g149 g152 g154 g159 g162 b033 b034 b035 b035a b035b b035c b035d b035e',
+  weapon: 'g016 g093', boom: 'g108', hiss: 'g110 g090', metal: 'g094 g095 g101 g124 g136 g137', bubble: 'g129 b065a b065b b065c', spray: 'b047 b048', money: 'b063 b100', spooky: 'g140 b066',
+  magic: 'g135', vehicle: 'g053 g084 g096 g104', gift: 'b003', silk: 'b038 b039 b040 b041', heels: 'g114', thud: 'g100 g103', misc: 'g008' };
+const GCAT = {}; for (const [c, l] of Object.entries(GCATS)) for (const k of l.split(' ')) GCAT[k] = c;
+const gcat = e => GCAT[decodeURIComponent(String(e).split('/').pop().split('?')[0]).split('_')[0].split('.')[0]] || (/magic/.test(e) ? 'magic' : '');
 let sfxT = {};
 const SFXF = {}; fetch('/sfx-list').then(r => r.json()).then(l => { for (const f of l || []) SFXF[f.replace(/\.[^.]+$/, '')] = 'sfx/' + f; }).catch(() => {});
+// sovg'a ovozi: public/sfx/gifts/<sovg'a fayli nomi>.mp3 yoki <tartib raqami, masalan g070>.mp3
+const giftSnd = e => { const b = decodeURIComponent(String(e).split('/').pop().split('?')[0]).replace(/\.[^.]+$/, ''); return SFXF['gifts/' + b] || SFXF['gifts/' + b.split('_')[0]] || ''; };
+const playF = (src, v = .85) => { if (!SND.on || !src) return; try { const au = new Audio(src); au.volume = v; au.play().catch(() => {}); } catch {} };
+// jonli emoji videolari: public/img/emoji_anim/<kod>.webm|mp4|webp|gif
+// Telegram animatsiyali emojilari (bot o'zi Telegram'dan oladi): ro'yxat + Lottie (lottie-web, MIT) bilan ijro
+const TGA = new Set(); fetch('/temoji-list').then(r => r.json()).then(l => { for (const k of l || []) TGA.add(k); }).catch(() => {});
+const cpKey = e => [...String(e)].map(c => c.codePointAt(0).toString(16)).filter(h => h !== 'fe0f').join('-');
+let lotP = null; const lottieLib = () => lotP || (lotP = new Promise((ok, no) => { if (window.lottie) return ok(window.lottie); const s = document.createElement('script'); s.src = 'js/vendor/lottie_light.min.js'; s.onload = () => ok(window.lottie); s.onerror = () => { lotP = null; no(); }; document.head.appendChild(s); }));
+const TGJ = new Map();
+async function tgMount(d) {
+  const w = d.querySelector('.iew[data-tg]'); if (!w) return; const k = w.dataset.tg;
+  try { const L = await lottieLib(); let data = TGJ.get(k);
+    if (!data) { const r = await fetch('temoji/' + k + '.json'); if (!r.ok) return; data = await r.json(); TGJ.set(k, data); if (TGJ.size > 60) TGJ.delete(TGJ.keys().next().value); }
+    if (!d.isConnected) return; const box = document.createElement('div'); box.className = 'ie tgl'; w.innerHTML = ''; w.appendChild(box);
+    const an = L.loadAnimation({ container: box, renderer: 'svg', loop: true, autoplay: true, animationData: JSON.parse(JSON.stringify(data)) });
+    setTimeout(() => { try { an.destroy(); } catch {} }, 4600);
+  } catch {}
+}
+const EMOA = {}; fetch('/emo-list').then(r => r.json()).then(l => { for (const f of l || []) EMOA[f.replace(/\.[^.]+$/, '').toLowerCase()] = 'img/emoji_anim/' + f; }).catch(() => {});
 const sfx = (k, ...a) => { try { const now = Date.now(); if (!SND.on || now - (sfxT[k] || 0) < 60) return; sfxT[k] = now;
   if (SFXF[k]) { const au = new Audio(SFXF[k]); au.volume = .8; au.play().catch(() => {}); return; } if (SFX[k]) SFX[k](...a); } catch {} };
 
@@ -574,6 +661,7 @@ function onGift(m) {
   if (m.kc !== undefined) { if (B) { B.kisses = m.kc; B.stars = Math.floor(m.kc / 2); } if (m.to === me.id) { me.kisses = m.kc; me.stars = Math.floor(m.kc / 2); $('rk').textContent = '★' + fmtK(me.stars); } setTimeout(() => { const se2 = seatEl(m.to); if (se2) { let kb = se2.querySelector('.kb'); if (!kb) { kb = document.createElement('div'); kb.className = 'kb'; se2.appendChild(kb); } kb.textContent = fmtK(m.kc); kb.style.animation = 'bump .5s'; } }, 1500); }
   const batch = m.grp && lastGrp.from === m.from && lastGrp.e === m.e && Date.now() - lastGrp.t < 800;
   if (m.grp) lastGrp = { from: m.from, e: m.e, t: Date.now() };
+  const GS = giftSnd(m.e); if (GS && !batch) playF(GS);   // sovg'aning o'z ovozi
   const key = m.from + '|' + (m.grp || m.to) + '|' + m.e, lastL = $('chat').lastElementChild;
   if (!batch && lastL && lastL.dataset.k === key && Date.now() - (+lastL.dataset.t) < 5000 && !m.magic) {   // bir xil sovg'alar bitta qatorda: ×N
     const n = (+lastL.dataset.n || 1) + 1; lastL.dataset.n = n; lastL.dataset.t = Date.now(); let ce = lastL.querySelector('.cnt');
@@ -593,40 +681,30 @@ function onGift(m) {
     else if (m.slot === 'hat') { x2 = r.right - r.width * .06; y2 = r.top + r.height * .02; } else if (m.slot === 'drk') { x2 = r.right - r.width * .06; y2 = r.bottom - r.height * .12; } else { x2 = r.left + r.width * .06; y2 = r.bottom - r.height * .12; }
   }
   const sp = batch ? .4 : speedOf(m.from), drink = m.slot === 'drk' && !m.magic, throwN = m.fx === 'splat' || m.fx === 'egg';
-  const stick = m.fx === 'stick', kiss = m.fx === 'kiss' || stick, FLY = Math.round((drink ? 1900 : throwN ? 1150 : kiss ? 2500 : 1450) * (kiss ? Math.max(.55, sp) : sp)), quiet = sp < .7;
+  const stick = m.fx === 'stick', kiss = m.fx === 'kiss' || stick, FLY = Math.round(2600 * Math.max(.6, sp)), quiet = sp < .7;
   const f = document.createElement('div'); f.className = 'gfl' + (drink ? ' drink' : '');
   f.innerHTML = drink ? `<img class="gi base" src="${esc(m.e)}" alt=""><img class="gi fill${m.mono ? ' mono' : ''}" src="${esc(m.e)}" alt="" style="animation-duration:${FLY}ms"><i class="bub"></i><i class="bub"></i><i class="bub"></i>` : GI(m.e, m.mono);
   f.style.left = x1 - 23 + 'px'; f.style.top = y1 - 23 + 'px'; document.body.appendChild(f);
-  const dx = x2 - x1, dy = y2 - y1, lift = -Math.min(100, 45 + Math.hypot(dx, dy) * .28);
-  const R = throwN ? 900 : m.fx === 'kiss' ? 30 : 14, end = m.fx ? 1.05 : .62;
-  const ka = m.mk ? m.mk.a : 0;
-  const kf = kiss
-    ? [{ transform: 'translate(0,0) scale(.4) rotate(-12deg)', opacity: 0 }, { transform: `translate(${dx * .18}px,${dy * .18 + lift * .55}px) scale(1.05) rotate(-8deg)`, opacity: 1, offset: .2 },
-       { transform: `translate(${dx * .55}px,${dy * .55 + lift * .75}px) scale(1.25) rotate(4deg)`, offset: .58 }, { transform: `translate(${dx * .94}px,${dy * .94}px) scale(1.7) rotate(${ka}deg)`, opacity: 1, offset: .88 },
-       { transform: `translate(${dx}px,${dy}px) scale(.95) rotate(${ka}deg)`, opacity: 1 }]
-    : drink
-    ? [{ transform: 'translate(0,0) scale(.8) rotate(0)', opacity: 0 }, { transform: `translate(${dx * .1}px,${dy * .1 + lift * .4}px) scale(1.25) rotate(-6deg)`, opacity: 1, offset: .12 },
-       { transform: `translate(${dx * .3}px,${dy * .3 + lift}px) scale(1.45) rotate(5deg)`, offset: .45 }, { transform: `translate(${dx * .7}px,${dy * .7 + lift * .6}px) scale(1.3) rotate(-4deg)`, offset: .8 }, { transform: `translate(${dx}px,${dy}px) scale(.62) rotate(8deg)`, opacity: 1 }]
-    : throwN ? [{ transform: 'translate(0,0) scale(.7) rotate(0)', opacity: 0 }, { transform: `translate(${dx * .15}px,${dy * .15 + lift * .5}px) scale(1.15) rotate(${-R * .15}deg)`, opacity: 1, offset: .15 },
-       { transform: `translate(${dx * .5}px,${dy * .5 + lift}px) scale(1.4) rotate(${R * .5}deg)`, offset: .5 }, { transform: `translate(${dx}px,${dy}px) scale(${end}) rotate(${R}deg)`, opacity: 1 }]
-    : [{ transform: 'translate(0,0) scale(.6,.6)', opacity: 0 }, { transform: `translate(${dx * .08}px,${dy * .08 + lift * .3}px) scale(1.18,.92)`, opacity: 1, offset: .12 },
-       { transform: `translate(${dx * .3}px,${dy * .3 + lift * .9}px) scale(1.3,1.42)`, offset: .38 }, { transform: `translate(${dx * .55}px,${dy * .55 + lift}px) scale(1.45,1.38)`, offset: .55 },
-       { transform: `translate(${dx * .85}px,${dy * .85 + lift * .4}px) scale(1.2,1.3)`, offset: .82 }, { transform: `translate(${dx}px,${dy}px) scale(${end * 1.15},${end * .85})`, offset: .93 }, { transform: `translate(${dx}px,${dy}px) scale(${end})`, opacity: 1 }];
-  try { f.animate(kf, { duration: FLY, easing: throwN ? 'cubic-bezier(.3,.1,.6,1)' : kiss ? 'cubic-bezier(.4,0,.25,1)' : 'cubic-bezier(.45,.05,.35,1)', fill: 'forwards' }); } catch { f.style.transition = `transform ${FLY}ms ease`; requestAnimationFrame(() => f.style.transform = `translate(${dx}px,${dy}px) scale(.62)`); }
-  if (!quiet) { sfx('whoosh'); if (drink) setTimeout(() => sfx('pour', FLY / 1000 - .3), 200); } if (m.magic) sfx('magic');
+  // yuboruvchidan qabul qiluvchiga: to'g'ri chiziq bo'ylab, o'lchami va burchagi o'zgarmasdan, sekin (sakramaydi, aylanmaydi)
+  const dx = x2 - x1, dy = y2 - y1, fs = m.mk ? 1.05 : .8, rot = m.mk && kiss ? m.mk.a : 0, T = (x, y) => `translate(${x}px,${y}px) scale(${fs}) rotate(${rot}deg)`;
+  const kf = [{ transform: T(0, 0), opacity: 0 }, { transform: T(dx * .04, dy * .04), opacity: 1, offset: .05 }, { transform: T(dx, dy), opacity: 1 }];
+  try { f.animate(kf, { duration: FLY, easing: 'linear', fill: 'forwards' }); } catch { f.style.transform = T(0, 0); f.style.transition = `transform ${FLY}ms linear`; requestAnimationFrame(() => f.style.transform = T(dx, dy)); }
+  if (!quiet && !GS) { sfx('whoosh'); if (drink) setTimeout(() => sfx('pour', FLY / 1000 - .3), 200); } if (m.magic && !GS) sfx('magic');
   setTimeout(() => {
     room.deco = room.deco || {}; const d = (room.deco[m.to] = room.deco[m.to] || {}); const s2 = seatEl(m.to);
     if (m.mk) {
       (d.mk = d.mk || []).push(m.mk); if (d.mk.length > 6) d.mk.shift(); f.remove();
-      if (s2) { const ph = s2.querySelector('.ph'); const all = ph.querySelectorAll('.mk'); if (all.length >= 6) all[0].remove(); ph.insertAdjacentHTML('beforeend', markHtml(m.mk, 1)); if (throwN) { s2.classList.remove('hit'); void s2.offsetWidth; s2.classList.add('hit'); } }
+      if (s2) { const ph = s2.querySelector('.ph'); const all = ph.querySelectorAll('.mk'); if (all.length >= 6) all[0].remove(); ph.insertAdjacentHTML('beforeend', markHtml(m.mk, 1));  }
       if (stick) { sfx('stick'); emit('star', x2, y2, 7, { v0: 1, v1: 2.6, g: 0, life: 45 }); if (m.to === me.id) hap('medium'); }
-      else if (m.fx === 'kiss') { sfx('kiss'); emit('heart', x2, y2, 6, { up: 1.5, v0: .8, v1: 2.5, life: 60, z0: .18, z1: .3 }); }
+      else if (m.fx === 'kiss') { sfx('kiss'); emit('heart', x2, y2, 6, { up: 1.5, v0: .8, v1: 2.5, life: 60, z0: .18, z1: .3 });
+        if (s2) { s2.querySelectorAll('.gst.kissfx').forEach(x => x.remove()); const g = document.createElement('div'); g.className = 'gst kissfx'; g.innerHTML = iosEmo('💋'); s2.appendChild(g); tgMount(g);   // 💋 Telegram animatsiyasi
+          setTimeout(() => g.classList.add('out'), 2600); setTimeout(() => g.remove(), 3100); } }
       else { sfx('splat'); emit('confetti', x2, y2, 5, { v0: 2, v1: 4, life: 40, z0: .1, z1: .16 }); if (m.to === me.id) hap('heavy'); }
       return;
     }
     f.style.opacity = 0; d[m.slot || 'oth'] = { e: m.e, m: m.mono };
     if (s2) { s2.querySelectorAll('.dc.' + (m.slot || 'oth')).forEach(x => x.remove()); s2.querySelector('.nm').insertAdjacentHTML('beforebegin', `<img class="dc ${m.slot || 'oth'}${m.mono ? ' mono' : ''}" src="${esc(m.e)}" alt="">`); }
-    sfx(drink ? 'clink' : m.slot === 'hat' ? 'sparkle' : 'pop'); if (!drink && m.slot !== 'hat' && !quiet) setTimeout(() => sfx('chime'), 90);
+    { const gc = gcat(m.e); if (GS) {} else if (gc && SFX['g_' + gc]) sfx('g_' + gc); else { sfx(drink ? 'clink' : m.slot === 'hat' ? 'sparkle' : 'pop'); if (!drink && m.slot !== 'hat' && !quiet) setTimeout(() => sfx('chime'), 90); } }   // har sovg'aning o'z ovozi
     emit('star', x2, y2, quiet ? 3 : 6, { v0: 1, v1: 2.5, g: 0, life: 45 }); emit('heart', x2, y2, m.magic ? 8 : quiet ? 1 : 3, { up: 1.5, v0: .8, v1: 2.5, life: 60, z0: .2, z1: .3 });
   }, FLY - 40);
   setTimeout(() => f.remove(), FLY + 300);
@@ -747,6 +825,9 @@ const EA = {
 };
 const rr = (a, b) => a + Math.random() * (b - a);
 function iosEmo(e) {
+  { const k = emoFile(e).toLowerCase(), v = EMOA[k] || EMOA[k.replace(/-fe0f/g, '')];   // haqiqiy animatsiya fayli bo'lsa — o'sha (video)
+    if (v) return /\.(webm|mp4)$/i.test(v) ? `<div class="iew"><video class="ie vid" src="${v}" autoplay muted playsinline loop></video></div>` : `<div class="iew"><img class="ie" src="${v}" alt=""></div>`; }
+  const tg = TGA.has(cpKey(e)) ? ` data-tg="${cpKey(e)}"` : '';   // Telegram animatsiyasi bo'lsa — yuklanguncha iOS harakati ko'rinadi
   const d = EA[e] || EA[String(e).replace(/️/g, '')] || ['bob'], [an, pe, n = 0, kind = 'rise'] = d, src = pe ? EMO_CDN + emoFile(pe) + '.png' : '';
   let pts = '';
   for (let i = 0; i < n; i++) {
@@ -758,16 +839,16 @@ function iosEmo(e) {
     else if (kind === 'zz') { x = 62 + i * 6; y = 8 - i * 4; dx = 14; dl = .5 + i * .6; du = 1.8; sz = 18 + i * 5; k = 'rise'; }
     else if (kind === 'kiss') { x = 58; y = 38; dx = rr(20, 45); dl = .9 + i * .55; du = 1.4; sz = 22; k = 'rise'; }
     else { x = rr(5, 70); y = rr(10, 35); dx = rr(-18, 18); }
-    pts += `<img class="pt pt-${k}" src="${src}" alt="" style="left:${x.toFixed(0)}%;top:${y.toFixed(0)}%;width:${sz}%;--dx:${dx.toFixed(0)}%;animation-delay:${dl.toFixed(2)}s;animation-duration:${du}s">`;
+    pts += `<img class="ept ept-${k}" src="${src}" alt="" style="left:${x.toFixed(0)}%;top:${y.toFixed(0)}%;width:${sz}%;--dx:${dx.toFixed(0)}%;animation-delay:${dl.toFixed(2)}s;animation-duration:${du}s">`;
   }
-  return `<div class="iew"><img class="ie a-${an}" src="${EMO_CDN + emoFile(e)}.png" alt="" draggable="false">${pts}</div>`;
+  return `<div class="iew"${tg}><img class="ie a-${an}" src="${EMO_CDN + emoFile(e)}.png" alt="" draggable="false">${pts}</div>`;
 }
 function onGesture(m) {
-  if (m.uid === me.id && m.c !== undefined) { me.coins = m.c; if ($('stk').classList.contains('on') && tab === 'gest') buildTray(); } sfx('pop');
+  if (m.uid === me.id && m.c !== undefined) { me.coins = m.c; if ($('stk').classList.contains('on') && tab === 'gest') buildTray(); } sfx(gestSnd(m.e));
   const targets = [seatEl(m.uid)]; if ($('pair').style.display === 'block') { if (room.from === m.uid) targets.push($('pa')); else if (room.target === m.uid) targets.push($('pb')); }
   for (const el of targets) {
     if (!el) continue; el.querySelectorAll('.gst').forEach(x => x.remove());
-    const d = document.createElement('div'); d.className = 'gst'; d.innerHTML = iosEmo(m.e); el.appendChild(d);
+    const d = document.createElement('div'); d.className = 'gst'; d.innerHTML = iosEmo(m.e); el.appendChild(d); tgMount(d);
     setTimeout(() => d.classList.add('out'), 3800); setTimeout(() => d.remove(), 4300);
   }
   const [x, y] = seatXY(m.uid); emit(/❤|💋|🥰|😍|😘|🌹|💐/.test(m.e) ? 'heart' : 'star', x, y, 6, { up: 1.5, v0: .8, v1: 2.5, life: 60, z0: .2, z1: .32 });
@@ -864,7 +945,7 @@ async function buyCoins(i) { const r = await api('coins', { buy: i }); out(r); i
 // ---------- do'kon (Telegram Stars) ----------
 async function shop(why) {
   const r = await api('shop'); if (!r.ok) return toast(r.msg || 'Xato');
-  modal(`<div class="hdb" style="background:linear-gradient(#f2593a,#e8903c);text-align:center"><h4>❤ Yuraklar do'koni</h4><small>${why ? esc(why) + ' · ' : ''}Sizda: ❤ ${r.hearts}</small></div>
+  modal(`<div class="hdb hpink" style="text-align:center"><h4>❤ Yuraklar do'koni</h4><small>${why ? esc(why) + ' · ' : ''}Sizda: ❤ ${r.hearts}</small></div>
   <div class="shp">${r.packs.map((p, n) => `<div class="hpk" style="animation-delay:${n * .04}s"><svg class="hsv" viewBox="0 0 24 24"><path d="${P.heart}"/></svg><b>${p.h}</b><button class="pill3 yl sbtn" onclick="buy('${p.k}')">${I('star')}${p.s}</button></div>`).join('')}</div>
   <div class="pcard">${I('crown', 'pcrown')}<div><b>Premium pass · 30 kun</b>VIP, 7-stol, chatda emoji, VIP imo-ishoralar, pass mukofotlari${r.has ? '<br>✅ Faol' : ''}</div><button class="pill3 yl sbtn" onclick="buy('pass')">${I('star')}${r.pass.s}</button></div>
   <div class="pcard npcard" onclick="shopUI('chat')"><img class="npico" src="img/nameplates/a_lion.webp" alt=""><div><b>Shop: ramkalar</b>Profil, ism va chat ramkalari · ❤ evaziga</div><button class="pill3 yl sbtn">Ochish</button></div>
@@ -1001,7 +1082,7 @@ document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target &&
 function enterT(id, ok) { if (room && room.id === id) return closeM(); S({ t: 'switch', room: id }); closeM(); }
 const canImg = () => staff() || !!(me && me.pass);   // rasm: Premium pass / admin / creator
 function themeDlg() {
-  const T = [['wood', 'radial-gradient(#5a3620,#1c100a)', "Yong'oq"], ['dark', 'radial-gradient(#34323e,#0c0c10)', 'Noir'], ['green', 'radial-gradient(#1d7550,#06140f)', 'Zumrad'], ['blue', 'radial-gradient(#27498c,#060c1a)', 'Safir'], ['purple', 'radial-gradient(#57298c,#0d0716)', 'Ametist'], ['rose', 'radial-gradient(#82214a,#12040a)', 'Bordo'], ['damask', 'url(img/bg/damask.webp) center/cover', 'Damask'], ['deco', 'url(img/bg/deco.webp) center/cover', 'Art-deko'], ['cream', 'url(img/bg/cream.webp) center/cover', 'Krem naqsh']];
+  const T = [['wood', 'url(img/bg/wood.webp) center/cover', "Och yog'och"], ['birch', 'url(img/bg/birch.webp) center/cover', 'Qayin'], ['wood2', 'url(img/bg/wood2.webp) center/cover', "Qizil yog'och"], ['walnut', 'radial-gradient(#5a3620,#1c100a)', "Yong'oq"], ['dark', 'radial-gradient(#34323e,#0c0c10)', 'Noir'], ['green', 'radial-gradient(#1d7550,#06140f)', 'Zumrad'], ['blue', 'radial-gradient(#27498c,#060c1a)', 'Safir'], ['purple', 'radial-gradient(#57298c,#0d0716)', 'Ametist'], ['rose', 'radial-gradient(#82214a,#12040a)', 'Bordo'], ['damask', 'url(img/bg/damask.webp) center/cover', 'Damask'], ['deco', 'url(img/bg/deco.webp) center/cover', 'Art-deko'], ['cream', 'url(img/bg/cream.webp) center/cover', 'Krem naqsh']];
   modal(`<p class="mt">🎨 Stol foni</p><p style="text-align:center;font-size:11.5px;font-weight:700;color:var(--t2);margin:-6px 0 10px">Stoldagi hamma shu fonni ko'radi</p>
   <div class="sw">${T.map(([k, c, n]) => `<button class="${room && room.theme === k ? 'on' : ''}" style="background:${c}" onclick="S({t:'theme',theme:'${k}'});closeM()">${n}</button>`).join('')}</div>
   ${canImg() ? `<label class="ob pill3 pu bgup" style="margin-top:12px">${I('upload')} Telefondan rasm qo'yish<input type="file" id="bgf" accept="image/*"></label><div class="prg" id="bgp"><i></i></div>`
@@ -1135,7 +1216,7 @@ async function dailyClaim() { const r = await api('daily', { claim: 1 }); if (!r
 
 // ---------- tugma ikonlari (creator) ----------
 const ICK = [['b1', 'Pass'], ['b2', "G'ildirak"], ['b3', 'Reyting'], ['b4', 'Menyu'], ['b5', 'Sozlama'], ['rf', 'Almashtirish'], ['gf', "Sovg'a"], ['eb', 'Emoji'], ['snd', 'Yuborish'], ['fv', 'Video'], ['fm', 'Musiqa']];
-const ICOPT = ['crown', 'star', 'wheel', 'dice', 'trophy', 'menu', 'sliders', 'refresh', 'swap', 'gift', 'heart', 'smile', 'sparkle', 'send', 'plane', 'film', 'music', 'table', 'calendar', 'frame', 'coin', 'shield', 'mail', 'invite', 'search', 'hash', 'help', 'palette', 'lock', 'door'];
+const ICOPT = ['musp', 'clap', 'crown', 'star', 'wheel', 'dice', 'trophy', 'menu', 'sliders', 'refresh', 'swap', 'gift', 'heart', 'smile', 'sparkle', 'send', 'plane', 'film', 'music', 'table', 'calendar', 'frame', 'coin', 'shield', 'mail', 'invite', 'search', 'hash', 'help', 'palette', 'lock', 'door'];
 let icDraft = {}, icK = 'b1';
 function iconsUI() {
   icDraft = Object.assign({}, ICON); icK = 'b1';
@@ -1225,14 +1306,14 @@ function loadYT(m) {
     events: { onReady: e => { e.target.setVolume(mvol); if (mmute) e.target.mute(); e.target.playVideo(); }, onStateChange: e => { if (e.data === 0) end(); $('mplay').style.display = (e.data === -1 || e.data === 5) ? 'block' : 'none'; }, onError: end } });
   else { try { mp.loadVideoById({ videoId: m.id, startSeconds: m.off || 0 }); mp.setVolume(mvol); } catch {} }
 }
-$('mmu').innerHTML = I('vol', ''); $('mbig').innerHTML = I('expand', ''); $('mch').insertAdjacentHTML('afterbegin', I('swap', '')); $('mst').innerHTML = I('close', '');
-$('mmu').onclick = () => { mmute = !mmute; aud.muted = mmute; try { mmute ? mp.mute() : mp.unMute(); } catch {} $('mmu').innerHTML = I(mmute ? 'mute' : 'vol', ''); };
+$('mmu').innerHTML = I('p_vol', ''); $('mbig').innerHTML = I('p_full', ''); $('mch').insertAdjacentHTML('afterbegin', I('p_next', '')); $('mst').innerHTML = I('p_stop', ''); $('mfv').innerHTML = I('p_star', ''); $('mplay').innerHTML = `<span class="mpb">${I('p_play', '')}</span>`;
+$('mmu').onclick = () => { mmute = !mmute; aud.muted = mmute; try { mmute ? mp.mute() : mp.unMute(); } catch {} $('mmu').innerHTML = I(mmute ? 'p_mute' : 'p_vol', ''); };
 $('mst').onclick = () => S({ t: 'mediaStop' }); $('mbig').onclick = () => $('mf').classList.toggle('xl');
 // boshqalar musiqani 1 daqiqadan keyin almashtira oladi; o'chirish — faqat qo'ygan odam
 const mLeft = () => !mcur || mcur.by === me.id || staff() ? 0 : Math.max(0, 60 - Math.floor((Date.now() - mcur.t0) / 1000));
 let mlt = 0; function mlockTick() { const l = mLeft(), c = $('mcd'); c.textContent = l; c.classList.toggle('on', l > 0); clearTimeout(mlt); if (l > 0) mlt = setTimeout(mlockTick, 1000); }
 $('mplay').onclick = () => { if (mcur && mcur.kind === 'audio') aud.play().catch(() => {}); else try { mp.playVideo(); } catch {} $('mplay').style.display = 'none'; };
-function updFav() { $('mfv').innerHTML = I('star', '') + (mcur && mfav.includes(mcur.id) ? '' : ''); $('mfv').style.opacity = mcur && mfav.includes(mcur.id) ? 1 : .55; }
+function updFav() { $('mfv').innerHTML = I('p_star', '') + (mcur && mfav.includes(mcur.id) ? '' : ''); $('mfv').style.opacity = mcur && mfav.includes(mcur.id) ? 1 : .55; }
 $('mfv').onclick = async () => { if (!mcur) return; const on = !mfav.includes(mcur.id); await api('mfav', { id: mcur.id, title: mcur.title, on }); mfav = on ? [...mfav, mcur.id] : mfav.filter(x => x !== mcur.id); updFav(); };
 const mcost = kind => (gifts.find(g => g.kind === (kind === 'video' ? 'video' : 'music')) || { c: kind === 'video' ? 9 : 5 }).c;
 async function pickDlg(kind, src = 'yt', sub = 'pop') {

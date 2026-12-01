@@ -3,7 +3,7 @@ const fs = require('fs'), path = require('path');
 const { db, touch, user } = require('./db');
 const core = require('./core');
 const dm = require('./dm');
-const THEMES = ['wood', 'dark', 'green', 'blue', 'purple', 'rose', 'damask', 'deco', 'cream'];
+const THEMES = ['wood', 'birch', 'wood2', 'walnut', 'dark', 'green', 'blue', 'purple', 'rose', 'damask', 'deco', 'cream'];
 const SEATS = 12, TURN_MS = 15000, SPIN_MS = 4000, CHOOSE_MS = 10000;
 const ANY_GENDER = process.env.ANY_GENDER === '1';
 const MEDIA_LOCK = 60;                                  // soniya      // 1 = jinsdan qat'i nazar istalgan odamni tanlaydi

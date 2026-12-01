@@ -1,4 +1,4 @@
-const fs = require('fs'), path = require('path'), http = require('http');
+const temoji = require('./temoji'), fs = require('fs'), path = require('path'), http = require('http');
 // .env o'qish
 try { for (const l of fs.readFileSync(path.join(__dirname, '..', '.env'), 'utf8').split('\n')) { const m = l.match(/^\s*([A-Z_]+)\s*=\s*(.*?)\s*$/); if (m && !process.env[m[1]]) process.env[m[1]] = m[2]; } } catch {}
 const { WebSocketServer } = require('ws');
@@ -26,7 +26,17 @@ const server = http.createServer(async (req, res) => {
     if (req.headers['x-telegram-bot-api-secret-token'] === require('./bot').WH) require('./bot').handleUpdate(upd);
     return;
   }
-  if (url.pathname === '/sfx-list') { let l = []; try { l = fs.readdirSync(path.join(PUB, 'sfx')).filter(f => /^[a-z]+\.(mp3|ogg|m4a|wav)$/.test(f)); } catch {} return json(res, l); }
+  if (url.pathname === '/sfx-list') {   // public/sfx/*.mp3 va public/sfx/gifts/*.mp3 (sovg'a ovozlari)
+    const A = /^[\w.-]+\.(mp3|ogg|m4a|wav|aac)$/i; let l = [];
+    try { l = fs.readdirSync(path.join(PUB, 'sfx')).filter(f => A.test(f)); } catch {}
+    try { l = l.concat(fs.readdirSync(path.join(PUB, 'sfx', 'gifts')).filter(f => A.test(f)).map(f => 'gifts/' + f)); } catch {}
+    return json(res, l); }
+  if (url.pathname === '/temoji-list') { temoji.list().then(l => json(res, l)).catch(() => json(res, [])); return; }
+  if (url.pathname.startsWith('/temoji/')) { const k = url.pathname.slice(8).replace(/\.json$/, '');
+    temoji.json(k).then(b => { if (!b) { res.writeHead(404); return res.end(); } res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=604800' }); res.end(b); })
+      .catch(() => { res.writeHead(500); res.end(); }); return; }
+  if (url.pathname === '/emo-list') {   // public/img/emoji_anim/1f602.webm (.mp4/.webp/.gif) — jonli emoji videolari
+    let l = []; try { l = fs.readdirSync(path.join(PUB, 'img', 'emoji_anim')).filter(f => /^[0-9a-f-]+\.(webm|mp4|webp|gif|png)$/i.test(f)); } catch {} return json(res, l); }
   if (req.method === 'GET' && url.pathname.startsWith('/media/dm/')) return require('./media').dmServe(req, res, url.pathname.slice(10));
   if (req.method === 'POST' && url.pathname === '/api/dmupload') {   // shaxsiy xabar: rasm / ovozli xabar
     const u = login(String(req.headers['x-init'] || '')); if (!u) { req.resume(); return json(res, { ok: false, msg: 'Avtorizatsiya xato' }, 401); }
@@ -174,7 +184,7 @@ wss.on('connection', ws => {
   ws.on('close', () => { clearInterval(iv); clearInterval(alive); clearTimeout(hs); if (authed) game.disconnect(ws); });
   ws.on('error', () => {});
 });
-server.listen(PORT, '0.0.0.0', () => console.log('Server: http://localhost:' + PORT));
+server.listen(PORT, '0.0.0.0', () => { console.log('Server: http://localhost:' + PORT); setTimeout(() => temoji.load().catch(() => {}), 2500); });
 if (process.env.RENDER_EXTERNAL_URL) setInterval(() => { fetch(process.env.RENDER_EXTERNAL_URL + '/health').catch(() => {}); }, 9 * 60 * 1000).unref();   // Render bepul rejada uxlab qolmasin
 if (process.env.BOT_TOKEN) require('./bot').start();
 else console.log('BOT_TOKEN yo\'q — faqat webapp ishlayapti');

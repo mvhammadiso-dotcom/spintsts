@@ -27,3 +27,5 @@ Effektlar (fayl nomida): "_kis" — o'pich: avatarning tasodifiy joyiga yopishad
 qizil dog' bilan "rasvo qiladi"; "_egg" — tuxum: sariq-oq dog'; "_stk" — o'pich kabi sekin uchib borib,
 rasmning o'zi avatarga qiyshiq holda yopishib qoladi (masalan pul); "_hop" — qurbaga kabi
 sakrab-sakrab boradi, har sakrashda "vaq" ovozi (g070_2_s4_hop.png). Avatarda bir vaqtda 6 tagacha shunday iz turadi.
+
+"_m" belgili sovg'alar: ochilmagan bo'lsa (yulduz/o'pish yetmasa) sovg'alar oynasida kulrang, ochilgach — rangli.

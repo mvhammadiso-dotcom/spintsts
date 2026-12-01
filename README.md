@@ -127,6 +127,18 @@ Admin/creator menyusi botda: /admin, /creator; o'yinda ☰ → 🛡 panel.
 - O'yin chati: meniki o'ngda, boshqalarniki chapda; xabarga bosib **javob berish**, ismga bosib **@belgilash** (belgilangan odamga ovozli signal).
 - Eslatma: Render bepul rejasida rasm va ovozli xabar fayllari server qayta ishga tushganda o'chadi (matnlar db.json zaxirasida saqlanadi).
 
+## Dizayn (v8 — "Spin the Bottle" uslubi)
+- Stol: och yog'och fon (standart) + o'yma yog'och gul naqsh, to'q sariq dumaloq tugmalar. Qo'shimcha fonlar: Qayin, Qizil yog'och, Yong'oq va avvalgi rangli/naqshli fonlar (`public/img/bg/`).
+- Oynalar: oq kartochka, kulrang sarlavha, oq doiradagi yashil ✕; tugmalar — yashil / ko'k / to'q sariq; ☰ menyu — oq ro'yxat.
+- Chat: kvadrat avatar, "Ism: matn" bir qatorda, oq pufakcha; yozish qatori va to'q sariq yuborish tugmasi.
+- Yorug' va qorong'i rejim (Sozlamalar → Qorong'i/Yorug'/Avto). Birinchi kirishda — yorug'.
+- Sovg'a ovozlari: `public/sfx/gifts/<sovg'a fayli nomi>.mp3` yoki `<tartib raqami>.mp3` (masalan `g070.mp3`) — fayl bo'lsa sovg'a yuborilganda o'sha ovoz chalinadi.
+- Kulrang (qulflangan) sovg'alar rangli qilindi: ochilmagan bo'lsa oynada kulrang turadi, ochilgach — rangli.
+- Sovg'a ovozlari: har bir sovg'aning turiga qarab o'z ovozi (gul, zargarlik, toj, soat, ichimlik, shirinlik, o'yinchoq, yurak, musiqa, shapka, bayroq, qurol, dinamit, qalyon, atir, pul, mashina...). Ro'yxat — `public/js/app.js` dagi `GCATS`.
+- Sovg'a uchishi: yuboruvchidan qabul qiluvchiga to'g'ri chiziq bo'ylab, o'lchami o'zgarmasdan, sekin; avatar qimirlamaydi.
+- Telegram animatsiyali emojilari: bot ishga tushganda Telegram'ning rasmiy Bot API'sidan (`getStickerSet AnimatedEmojies`) ro'yxatni oladi; imo-ishora yuborilganda shu animatsiya (Lottie, `public/js/vendor/lottie_light.min.js`, MIT) avatar ustida o'ynaydi. Fayllar loyihaga qo'shilmaydi — serverda `DATA_DIR/temoji/` ga kesh qilinadi. `BOT_TOKEN` kerak; o'chirish: `TEMOJI=0`. Animatsiya topilmasa — iOS emoji harakati.
+- Jonli emoji videolari: `public/img/emoji_anim/<emoji kodi>.webm|mp4|webp|gif` (masalan `1f602.webm` — 😂). Fayl bo'lsa avatar ustida video o'ynaydi, bo'lmasa iOS emoji harakati.
+
 ## Dizayn
 - Imo-ishora emojilari — **iOS (Apple) emoji** ko'rinishida va avatar ustida jonli harakatlanadi: har biriga o'z harakati (😂 kulib chayqaladi va yoshlari otiladi, 😭 yig'laydi — ko'zidan yosh oqadi, ❤️ uradi va yuraklar ko'tariladi, 😴 💤 chiqaradi, 😡 qizarib titraydi va h.k.). Aylanmaydi.
 - Sovg'alar bosilganda yoki uchganda aylanmaydi — tirikdek siqilib-cho'zilib suzadi; avatardagi sovg'alar ham "tirik": shapka tebranadi, ichimlik suzadi, boshqalari nafas oladi, mashina motorida titraydi.

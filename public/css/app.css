@@ -794,3 +794,77 @@ span.fimg img{position:absolute;inset:0;width:100%;height:100%}
 .bnrs{position:absolute;left:10px;top:0;display:flex;gap:6px;z-index:3;pointer-events:none}
 .bnr{width:46px;height:69px;filter:drop-shadow(0 6px 10px #000b)}
 .frc .frp.fwide{width:28px;height:28px;margin:14px 0 12px}
+
+#btl.btin img{animation:btin .6s cubic-bezier(.2,.8,.2,1)}@keyframes btin{0%{transform:scale(.3);opacity:0}60%{transform:scale(1.12);opacity:1}100%{transform:none}}
+/* sovg'a: bosilganda aylanmaydi — tirikdek siqilib-cho'ziladi */
+#sg button.tap .gi,#sg button.tap .ge{animation:jelly .55s ease-out}
+@keyframes jelly{0%{transform:scale(1)}30%{transform:scale(1.2,.84)}50%{transform:scale(.9,1.14)}70%{transform:scale(1.06,.96)}100%{transform:none}}
+@keyframes gin{0%{transform:scale(0);opacity:0}60%{transform:scale(1.15);opacity:1}100%{transform:none;opacity:1}}
+/* jonli emoji (animatsiyali): o'z harakati bor — qo'shimcha CSS harakat kerak emas */
+.gst .live{animation:none!important}.gst img.lv{width:100%;height:100%;object-fit:contain}
+.gst{inset:-14%}
+/* avatardagi sovg'alar "tirik": shapka tebranadi, ichimlik suzadi, boshqalari nafas oladi, mashina motor titraydi */
+.dc.hat{transform-origin:50% 90%;animation:dcin .45s cubic-bezier(.2,.8,.2,1),dsway 3.4s ease-in-out .45s infinite}
+.dc.drk{animation:dcin .45s cubic-bezier(.2,.8,.2,1),dbob 2.8s ease-in-out .45s infinite}
+.dc.oth{transform-origin:50% 100%;animation:dcin .45s cubic-bezier(.2,.8,.2,1),dbreath 3s ease-in-out .45s infinite}
+.dc.oth.car{animation:dcin .45s cubic-bezier(.2,.8,.2,1),didle .18s linear .45s infinite}
+.dc.mono{animation:dcin .45s cubic-bezier(.2,.8,.2,1)}
+@keyframes dsway{0%,100%{transform:rotate(-3deg)}50%{transform:rotate(3deg) translateY(-2%)}}
+@keyframes dbob{0%,100%{transform:translateY(0)}50%{transform:translateY(-7%)}}
+@keyframes dbreath{0%,100%{transform:scale(1)}50%{transform:scale(1.07,1.04) translateY(-3%)}}
+@keyframes didle{0%,100%{transform:translate(0,0)}25%{transform:translate(.4px,-.5px)}75%{transform:translate(-.4px,.4px)}}
+.seat:nth-child(2n) .dc{animation-delay:0s,.9s}.seat:nth-child(3n) .dc{animation-delay:0s,1.6s}
+@media (prefers-reduced-motion:reduce){.dc{animation:dcin .45s!important}}
+@keyframes dcin{0%{transform:scale(0);opacity:0}65%{transform:scale(1.18,1.08);opacity:1}100%{transform:none}}
+/* yopishadigan sovg'a (pul va h.k.) — avatarga yopishadi */
+.ph img.mk.stk{width:64%;height:auto;object-fit:contain;opacity:1;border-radius:2px;filter:drop-shadow(0 1px 1.5px #0007) saturate(1.05)}
+.mk.stk.in{animation:kpress .55s cubic-bezier(.2,.8,.2,1) both}
+/* qurbaga sakrashi — oyog'i ustida siqiladi */
+.carfl.hop{transform-origin:50% 88%;filter:drop-shadow(0 5px 4px #0009)}
+.dc.oth[src*="_hop"]{transform-origin:50% 95%;animation:dcin .45s cubic-bezier(.2,.8,.2,1),dfrog 3.2s ease-in-out .45s infinite}
+@keyframes dfrog{0%,70%,100%{transform:none}76%{transform:scale(1.12,.86)}84%{transform:translateY(-22%) scale(.92,1.1)}92%{transform:scale(1.1,.9)}}
+
+/* chat ism ramkalari — xabarni o'rab turadigan ramka */
+.cm.npx .t{background:none!important;box-shadow:none!important;padding:0!important;max-width:93%;border-radius:0}
+.cm.npx .who.npn{display:block;font-size:11.5px;font-weight:700;margin:0 0 1px 6px;line-height:1.2}
+.cm.npx.mine .who.npn{text-align:right;margin:0 6px 1px 0}
+.npb{display:flex;align-items:center;--s:.45;max-width:100%;line-height:normal;position:relative}
+.cm.mine .npb{margin-left:auto}
+.npLw{position:relative;flex:none;line-height:0}
+.npL,.npR{display:block;height:calc(var(--H) * var(--s) * 1px);width:calc(var(--LW) * var(--s) * 1px);flex:none;pointer-events:none;filter:drop-shadow(0 1px 1.5px #0004)}
+.npL{margin-right:-1px}.npR{margin-left:-1px;width:calc(var(--RW) * var(--s) * 1px)}
+.npM{flex:0 1 auto;min-width:0;min-width:calc(var(--MW) * var(--s) * .5px);min-height:calc(var(--H) * var(--s) * 1px);box-sizing:border-box;border-style:solid;border-color:transparent;border-width:calc(var(--T) * var(--s) * 1px) 0 calc(var(--B) * var(--s) * 1px);border-image-repeat:stretch;display:flex;align-items:center;justify-content:center}
+.npc{padding:0 3px;font-size:13px;line-height:1.3;word-break:break-word;font-weight:500;text-shadow:0 1px 2px #000a;min-width:0}
+.npb.dk .npc{text-shadow:0 1px 0 #fff8}
+.npc .tx{margin:0}.npc .tm{color:inherit!important;opacity:.62}
+.npc .rq{background:#0003;border-radius:6px;padding:2px 6px;margin:2px 0;font-size:12px}
+.npa{position:absolute;border-radius:50%;overflow:hidden;line-height:normal}
+.npa .ph{width:100%!important;height:100%!important;border-radius:50%!important;font-size:14px!important;box-shadow:none!important}
+.npcard{cursor:pointer;background:linear-gradient(135deg,#2a1d0c,#4a3412)!important}
+img.npico{flex:none;width:92px;height:auto}
+.nphd{background:linear-gradient(#3a2a12,#1c140a);text-align:center;color:#f6dea0}
+.npdemo{padding:12px 8px 6px;border-radius:14px;margin:10px 0 4px;background:var(--bg,#0002)}
+.npdemo .cm{animation:none}
+.npinf{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 4px 10px}
+.npinf b{font-size:15px}
+.npg{display:grid;grid-template-columns:1fr;gap:8px}
+.nptl{position:relative;border-radius:14px;padding:10px 8px 8px;text-align:center;background:var(--in,#ffffff10);border:1.5px solid transparent;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:4px}
+.nptl.sel{border-color:var(--gold,#e3c27a)}.nptl.on{box-shadow:0 0 0 1px #3ecf8e inset}
+.nptl .npv{display:flex;align-items:center;justify-content:center;width:100%;min-height:40px}
+.nptl b{font-size:12.5px}.nptl small{font-size:11px;color:var(--t2);display:flex;align-items:center;gap:3px}.nptl small .si{width:12px;height:12px;color:#f0508c}
+.nptl .ok{position:absolute;right:6px;top:6px;color:#3ecf8e;width:16px;height:16px;z-index:2}
+/* rasmli stol fonlari */
+#tw[data-th=damask]{background:radial-gradient(ellipse 80% 70% at 50% 50%,#0000 35%,#0009 100%),#2a0d13 url(../img/bg/damask.webp) center/cover}
+#tw[data-th=deco]{background:radial-gradient(ellipse 85% 75% at 50% 54.5%,#0000 50%,#0009 100%),#050505 url(../img/bg/deco.webp) 50% 20%/auto 115% no-repeat}
+#tw[data-th=cream]{background:linear-gradient(#1a120bcc,#1a120b00 17%),radial-gradient(ellipse 85% 75% at 50% 50%,#0000 40%,#3a2a1870 100%),#efe6d4 url(../img/bg/cream.webp) center/340px repeat}
+#tw[data-th=cream] #hint,#tw[data-th=cream] #st{color:#2e2010;text-shadow:0 1px 0 #fffb,0 0 8px #fff8}
+#tw[data-th=damask] #wood,#tw[data-th=deco] #wood,#tw[data-th=cream] #wood{display:none}
+#tw[data-th=cream] .nm{color:#2b2014;text-shadow:0 1px 0 #fff9}
+.sw button[style*="cream"]{color:#3b2a16;text-shadow:0 1px 0 #fff8}
+.cm.npx .t::before,.cm.npx .t::after{display:none!important}
+
+/* uzun xabar: boshlar tepada, panel pastga cho'ziladi va yon chiziqlari bilan yopiladi */
+.npb.ov{align-items:flex-start}
+.npb.ov .npM{position:relative}
+.npb.ov .npM::before,.npb.ov .npM::after{content:'';position:absolute;top:calc((var(--H) - var(--T) - var(--B)) * var(--s) * 1px);bottom:0;width:2px;background:var(--fc);border-radius:1px;box-shadow:0 0 2px #0006}
+.npb.ov .npM::before{left:0}.npb.ov .npM::after{right:0}

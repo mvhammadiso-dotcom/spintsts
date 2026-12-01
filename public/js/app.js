@@ -309,11 +309,16 @@ function addMsg(m) {
   if (cont) prev.classList.add('grp');
   const p = pl(m.uid) || { id: m.uid, name: m.name, photo: '' }; const b = (m.badges || []).find(x => x.t !== 'TOP'); const col = nameCol(m.uid, b);
   let tx = emoHtml(esc(m.text)); for (const x of m.men || []) tx = tx.split(esc('@' + x.n)).join(`<span class="mn">@${esc(x.n)}</span>`);
-  d.innerHTML = `${mine ? '' : `<div class="a">${av(p)}</div>`}<div class="t">${mine || cont ? '' : `<b style="color:${esc(col)}" class="who">${esc(m.name)}</b>`}${m.rp ? `<div class="rq"><b>${esc(m.rp.n)}</b>${emoHtml(esc(m.rp.t))}</div>` : ''}<div class="tx">${tx}<span class="tm">${hm(m.at)}</span></div></div>`;
+  const rq = m.rp ? `<div class="rq"><b>${esc(m.rp.n)}</b>${emoHtml(esc(m.rp.t))}</div>` : '', body = `${rq}<div class="tx">${tx}<span class="tm">${hm(m.at)}</span></div>`;
+  const NP = m.np && NPL[m.np], circ = NP && NP.length > 7;   // ism ramkasi — xabarning o'zini o'rab turadi
+  if (NP) d.classList.add('npx');
+  d.innerHTML = NP
+    ? `${mine ? '' : `<div class="a"${circ ? ' style="visibility:hidden"' : ''}>${av(p)}</div>`}<div class="t">${cont ? '' : `<b style="color:${esc(col)}" class="who npn">${esc(m.name)}</b>`}${npBubble(m.np, body, p)}</div>`
+    : `${mine ? '' : `<div class="a">${av(p)}</div>`}<div class="t">${mine || cont ? '' : `<b style="color:${esc(col)}" class="who">${esc(m.name)}</b>`}${body}</div>`;
   if (!mine) { d.querySelector('.a').onclick = e => { e.stopPropagation(); const q = pl(m.uid); if (q) profile(q); }; const w = d.querySelector('.who'); if (w) w.onclick = e => { e.stopPropagation(); mention(m.uid, m.name); }; }
   const t = d.querySelector('.t'); t.onclick = () => chatAct(m);
   swipeReply(t, () => { chAct.m = m; chSetReply(m.id); }, () => chatAct(m));
-  push(d, m.uid);
+  push(d, m.uid); if (NP) { d.querySelectorAll('.npb').forEach(npFit); const c = $('chat'); c.scrollTop = c.scrollHeight; }
   if (ment) { sfx('bell'); hap('medium'); }
 }
 function mention(uid, name) { if (uid === me.id) return; const i = $('inp'), tag = '@' + name + ' '; menMap.set(name, uid); if (!i.value.includes('@' + name)) i.value = (i.value + (i.value && !i.value.endsWith(' ') ? ' ' : '') + tag).slice(0, 200); i.focus(); hap('light'); }
@@ -347,13 +352,13 @@ function on(m) {
       $('btl').style.opacity = 1; $('btl').classList.remove('my'); $('hint').style.display = 'none';
       playMedia(m.media || { stop: 1 }); m.chat.forEach(addMsg); $('newm').classList.remove('on');
       if (m.state === 'wait') waitStatus(m.need); else if (m.state === 'turn') { status(''); hint(m.turn); } else status('');
-      setBtl(m.turn || null); giftTo = null; buildTray(); { const mp = room.seats.find(x => x && x.id === me.id); if (isBig(mp)) { vipHide.add(mp.id); drawSeats(); setTimeout(() => grandEntry(mp), 350); } } break;
+      setBtl(); giftTo = null; buildTray(); { const mp = room.seats.find(x => x && x.id === me.id); if (isBig(mp)) { vipHide.add(mp.id); drawSeats(); setTimeout(() => grandEntry(mp), 350); } } break;
     case 'join': { room.seats[m.seat] = m.p; const big = isBig(m.p) && m.p.id !== me.id; if (big) vipHide.add(m.p.id); drawSeats(); if (big) grandEntry(m.p); } { const [x, y] = seatXY(m.p.id); emit('magic', x, y, 5, { v0: .5, v1: 2.5, g: 0, life: 50 }); } break;
     case 'leave': { const p = room.seats[m.seat]; room.seats[m.seat] = null; if (p) { delete room.deco[p.id]; delete room.lips[p.id]; delete kicks[p.id]; } if (giftTo && p && giftTo.id === p.id) { giftTo = null; buildTray(); } drawSeats(); break; }
     case 'lock': room.locked = m.locked; hdr(); sys(m.locked ? '🔒 Stol qulflandi' : '🔓 Stol ochildi'); break;
     case 'theme': room.theme = m.theme; room.img = m.img || ''; hdr(); if (m.by) sys(`🎨 ${m.by} stol fonini o'zgartirdi`); break;
-    case 'wait': setBtl(null); room.state = 'wait'; room.turn = room.target = null; mark(); clearInterval(ptimer); pairHide(); $('btl').style.opacity = 1; $('btl').classList.remove('my'); $('hint').style.display = 'none'; waitStatus(m.need); break;
-    case 'turn': setBtl(m.uid); room.state = 'turn'; room.turn = m.uid; room.target = null; mark(); pairHide(); clearInterval(ptimer); $('btl').classList.remove('my'); $('btl').style.opacity = 1; $('st').style.whiteSpace = '';
+    case 'wait': room.state = 'wait'; room.turn = room.target = null; mark(); clearInterval(ptimer); pairHide(); $('btl').style.opacity = 1; $('btl').classList.remove('my'); $('hint').style.display = 'none'; waitStatus(m.need); break;
+    case 'turn': room.state = 'turn'; room.turn = m.uid; room.target = null; mark(); pairHide(); clearInterval(ptimer); $('btl').classList.remove('my'); $('btl').style.opacity = 1; $('st').style.whiteSpace = '';
       if (m.uid === me.id) { const [x, y] = seatXY(me.id); emit('star', x, y, 8, { v0: 1, v1: 3.5, g: 0, life: 55 }); status('Butilkani aylantiring', 1); $('btl').classList.add('my'); hap('medium'); sfx('bell'); $('hint').style.display = 'none'; }
       else { status(''); hint(m.uid); } break;
     case 'spin': $('btl').classList.remove('my'); room.state = 'spin'; room.target = m.to; $('hint').style.display = 'none';
@@ -396,7 +401,9 @@ function on(m) {
     case 'saved': sfx('sparkle'); delete kicks[m.uid]; sys(`🛡 ${m.byName} ${m.name} ni saqlab qoldi!`, 'save'); drawSeats(); { const [x, y] = seatXY(m.uid); emit('star', x, y, 10, { v0: 1, v1: 3, g: 0, life: 60 }); } break;
     case 'chat': addMsg(m); break;
     case 'icons': applyIcons(m.icons); break;
-    case 'card': if (room && room.seats[m.seat] && room.seats[m.seat].id === m.p.id) { room.seats[m.seat] = m.p; drawSeats(); } if (m.p.id === me.id) { me.frame = m.p.frame; me.bottle = m.p.bottle; } if (room && room.turn === m.p.id) setBtl(m.p.id); break;
+    case 'bottle': if (room) { room.bottle = m.k; room.btBy = { name: m.by, left: m.left }; } setBtl(); sys(`🍾 ${m.by} stolga «${m.n}» butilkasini qo'ydi`); sfx('pop');
+      { const b = $('btl'); b.classList.remove('btin'); void b.offsetWidth; b.classList.add('btin'); } if ($('md').classList.contains('on') && document.querySelector('.btg')) { btSel = m.k; renderBottles(); } if (m.uid === me.id) hap('success', 1); break;
+    case 'card': if (room && room.seats[m.seat] && room.seats[m.seat].id === m.p.id) { room.seats[m.seat] = m.p; drawSeats(); } if (m.p.id === me.id) { me.frame = m.p.frame; me.np = m.p.np; } break;
     case 'notice': toast(m.msg); if (m.shop) shop(m.msg); else if (m.coins) coinShop(m.msg); else if (m.pass) emoLocked(); break;
     case 'banned': ws.final = 1; show('login'); $('go').style.display = 'none'; $('bar0').style.display = 'none'; $('lmsg').textContent = m.msg || 'Siz bloklangansiz'; break;
     case 'kicked': case 'error': ws.final = 1; show('login'); $('go').style.display = 'none'; $('bar0').style.display = 'none'; $('lmsg').textContent = m.msg || 'Xato'; break;
@@ -523,6 +530,7 @@ const SFX = {
   pour: dur => { noise(dur, .05, 'bandpass', 700, 1400, 2); for (let i = 0; i < Math.floor(dur / .14); i++) tone(260 + Math.random() * 260, 180, .07, 'sine', .07, i * .14 + Math.random() * .04); },
   clink: () => { tone(2950, 2900, .28, 'sine', .12); tone(4100, 4000, .2, 'sine', .07, .015); },
   smack: () => { noise(.09, .3, 'bandpass', 2200, 900, 1.5); tone(950, 260, .12, 'sine', .16, .01); },
+  stick: () => { noise(.16, .22, 'bandpass', 2600, 1800, .9); noise(.08, .3, 'highpass', 4200, 3000, .5, .1); tone(520, 300, .12, 'triangle', .18, .12); },
   splat: () => { noise(.3, .45, 'lowpass', 1400, 200, .8); tone(170, 45, .28, 'sine', .4); noise(.18, .15, 'highpass', 3000, 1500, .7, .05); },
   magic: () => { [523, 659, 784, 1046, 1318].forEach((f, i) => tone(f, f * 1.02, .5, 'triangle', .07, i * .08)); noise(.8, .03, 'highpass', 4000, 8000, .5, .1); },
   spin: ms => { const n = Math.floor(ms / 1000 * 9); for (let i = 0; i < n; i++) { const t = (i / n) ** 1.7 * ms / 1000; tone(1200, 900, .03, 'square', .025, t); } },
@@ -544,7 +552,9 @@ function splatSvg(k) {
     + (egg ? `<circle r="13" fill="#ffc21a"/><circle r="13" fill="none" stroke="#f09d00" stroke-width="1.5"/><ellipse cx="-4" cy="-5" rx="5" ry="3" fill="#fff" opacity=".7"/>`
            : `<ellipse cx="-8" cy="-10" rx="9" ry="5" fill="#ff6b52" opacity=".7"/><g fill="#ffd34d"><ellipse cx="6" cy="4" rx="2.2" ry="1.3"/><ellipse cx="-10" cy="8" rx="2.2" ry="1.3" transform="rotate(30 -10 8)"/><ellipse cx="14" cy="-8" rx="2.2" ry="1.3" transform="rotate(-20 14 -8)"/><ellipse cx="-2" cy="16" rx="2.2" ry="1.3"/></g>`) + '</svg>';
 }
-const markHtml = (m, anim) => m.k === 'kiss'
+const markHtml = (m, anim) => m.k === 'stick'   // pul va boshqa yopishadigan sovg'alar — avatarga yopishadi
+  ? `<img class="mk stk${anim ? ' in' : ''}" src="${esc(m.e)}" alt="" draggable="false" style="left:${m.x}%;top:${m.y}%;--a:${m.a}deg;--s:${m.s}">`
+  : m.k === 'kiss'
   ? kissImg(`mk kis${anim ? ' in' : ''}`, `left:${m.x}%;top:${m.y}%;--a:${m.a}deg;--s:${m.s}`)
   : `<span class="mk spl${anim ? ' in' : ''}" style="left:${m.x}%;top:${m.y}%;--a:${m.a}deg;--s:${m.s}">${splatSvg(m.k)}</span>`;
 const marksHtml = uid => { const d = room && room.deco && room.deco[uid]; return d && d.mk ? d.mk.map(m => markHtml(m)).join('') : ''; };
@@ -566,7 +576,8 @@ function onGift(m) {
     d.innerHTML = `${A ? av(A) : ''}${GI(m.e, m.mono)}${m.magic ? `<b style="color:var(--pu2)">×${m.qty}</b>` : ''}<span class="ar">»</span>${tgt}${m.magic ? `<b style="color:#e4492d">+${m.qty} ❤</b>` : ''}`;
     push(d, m.from);
   }
-  { const CG = gifts.find(x => x.e === m.e); if (CG && CG.car && !m.mk) return carDrive(m, CG.car, batch); }   // mashina: yurib boradi, tutun, motor ovozi
+  { const CG = gifts.find(x => x.e === m.e); if (CG && CG.car && !m.mk) return carDrive(m, CG.car, batch); }
+  if (isHop(m.e) && !m.mk) return frogHop(m, batch);   // qurbaga sakrab boradi   // mashina: yurib boradi, tutun, motor ovozi
   const se = seatEl(m.to), [x1, y1] = seatXY(m.from); let [x2, y2] = seatXY(m.to);
   if (se) {
     const r = se.getBoundingClientRect();
@@ -574,7 +585,7 @@ function onGift(m) {
     else if (m.slot === 'hat') { x2 = r.right - r.width * .06; y2 = r.top + r.height * .02; } else if (m.slot === 'drk') { x2 = r.right - r.width * .06; y2 = r.bottom - r.height * .12; } else { x2 = r.left + r.width * .06; y2 = r.bottom - r.height * .12; }
   }
   const sp = batch ? .4 : speedOf(m.from), drink = m.slot === 'drk' && !m.magic, throwN = m.fx === 'splat' || m.fx === 'egg';
-  const kiss = m.fx === 'kiss', FLY = Math.round((drink ? 1900 : throwN ? 1150 : kiss ? 2500 : 1450) * (kiss ? Math.max(.55, sp) : sp)), quiet = sp < .7;
+  const stick = m.fx === 'stick', kiss = m.fx === 'kiss' || stick, FLY = Math.round((drink ? 1900 : throwN ? 1150 : kiss ? 2500 : 1450) * (kiss ? Math.max(.55, sp) : sp)), quiet = sp < .7;
   const f = document.createElement('div'); f.className = 'gfl' + (drink ? ' drink' : '');
   f.innerHTML = drink ? `<img class="gi base" src="${esc(m.e)}" alt=""><img class="gi fill${m.mono ? ' mono' : ''}" src="${esc(m.e)}" alt="" style="animation-duration:${FLY}ms"><i class="bub"></i><i class="bub"></i><i class="bub"></i>` : GI(m.e, m.mono);
   f.style.left = x1 - 23 + 'px'; f.style.top = y1 - 23 + 'px'; document.body.appendChild(f);
@@ -588,8 +599,11 @@ function onGift(m) {
     : drink
     ? [{ transform: 'translate(0,0) scale(.8) rotate(0)', opacity: 0 }, { transform: `translate(${dx * .1}px,${dy * .1 + lift * .4}px) scale(1.25) rotate(-6deg)`, opacity: 1, offset: .12 },
        { transform: `translate(${dx * .3}px,${dy * .3 + lift}px) scale(1.45) rotate(5deg)`, offset: .45 }, { transform: `translate(${dx * .7}px,${dy * .7 + lift * .6}px) scale(1.3) rotate(-4deg)`, offset: .8 }, { transform: `translate(${dx}px,${dy}px) scale(.62) rotate(8deg)`, opacity: 1 }]
-    : [{ transform: 'perspective(400px) translate(0,0) scale(.7) rotate(0) rotateY(0)', opacity: 0 }, { transform: `perspective(400px) translate(${dx * .15}px,${dy * .15 + lift * .5}px) scale(1.15) rotate(${-R * .15}deg) rotateY(${throwN ? 0 : 120}deg)`, opacity: 1, offset: .15 },
-       { transform: `perspective(400px) translate(${dx * .5}px,${dy * .5 + lift}px) scale(1.4) rotate(${R * .5}deg) rotateY(${throwN ? 0 : 360}deg)`, offset: .5 }, { transform: `perspective(400px) translate(${dx}px,${dy}px) scale(${end}) rotate(${R}deg) rotateY(${throwN ? 0 : 360}deg)`, opacity: 1 }];
+    : throwN ? [{ transform: 'translate(0,0) scale(.7) rotate(0)', opacity: 0 }, { transform: `translate(${dx * .15}px,${dy * .15 + lift * .5}px) scale(1.15) rotate(${-R * .15}deg)`, opacity: 1, offset: .15 },
+       { transform: `translate(${dx * .5}px,${dy * .5 + lift}px) scale(1.4) rotate(${R * .5}deg)`, offset: .5 }, { transform: `translate(${dx}px,${dy}px) scale(${end}) rotate(${R}deg)`, opacity: 1 }]
+    : [{ transform: 'translate(0,0) scale(.6,.6)', opacity: 0 }, { transform: `translate(${dx * .08}px,${dy * .08 + lift * .3}px) scale(1.18,.92)`, opacity: 1, offset: .12 },
+       { transform: `translate(${dx * .3}px,${dy * .3 + lift * .9}px) scale(1.3,1.42)`, offset: .38 }, { transform: `translate(${dx * .55}px,${dy * .55 + lift}px) scale(1.45,1.38)`, offset: .55 },
+       { transform: `translate(${dx * .85}px,${dy * .85 + lift * .4}px) scale(1.2,1.3)`, offset: .82 }, { transform: `translate(${dx}px,${dy}px) scale(${end * 1.15},${end * .85})`, offset: .93 }, { transform: `translate(${dx}px,${dy}px) scale(${end})`, opacity: 1 }];
   try { f.animate(kf, { duration: FLY, easing: throwN ? 'cubic-bezier(.3,.1,.6,1)' : kiss ? 'cubic-bezier(.4,0,.25,1)' : 'cubic-bezier(.45,.05,.35,1)', fill: 'forwards' }); } catch { f.style.transition = `transform ${FLY}ms ease`; requestAnimationFrame(() => f.style.transform = `translate(${dx}px,${dy}px) scale(.62)`); }
   if (!quiet) { sfx('whoosh'); if (drink) setTimeout(() => sfx('pour', FLY / 1000 - .3), 200); } if (m.magic) sfx('magic');
   setTimeout(() => {
@@ -597,7 +611,8 @@ function onGift(m) {
     if (m.mk) {
       (d.mk = d.mk || []).push(m.mk); if (d.mk.length > 6) d.mk.shift(); f.remove();
       if (s2) { const ph = s2.querySelector('.ph'); const all = ph.querySelectorAll('.mk'); if (all.length >= 6) all[0].remove(); ph.insertAdjacentHTML('beforeend', markHtml(m.mk, 1)); if (throwN) { s2.classList.remove('hit'); void s2.offsetWidth; s2.classList.add('hit'); } }
-      if (m.fx === 'kiss') { sfx('kiss'); emit('heart', x2, y2, 6, { up: 1.5, v0: .8, v1: 2.5, life: 60, z0: .18, z1: .3 }); }
+      if (stick) { sfx('stick'); emit('star', x2, y2, 7, { v0: 1, v1: 2.6, g: 0, life: 45 }); if (m.to === me.id) hap('medium'); }
+      else if (m.fx === 'kiss') { sfx('kiss'); emit('heart', x2, y2, 6, { up: 1.5, v0: .8, v1: 2.5, life: 60, z0: .18, z1: .3 }); }
       else { sfx('splat'); emit('confetti', x2, y2, 5, { v0: 2, v1: 4, life: 40, z0: .1, z1: .16 }); if (m.to === me.id) hap('heavy'); }
       return;
     }
@@ -660,6 +675,42 @@ function carDrive(m, v, quiet) {
   };
   requestAnimationFrame(step);
 }
+// ---------- qurbaga: sakrab-sakrab boradi, har sakrashda "vaq" ----------
+const isHop = e => /_hop(?=[_.])/.test(String(e));
+function croak(delay = 0, p = 1) {
+  const c = ac(); if (!c) return; const t = c.currentTime + delay, dur = .2 + Math.random() * .06;
+  const o = c.createOscillator(), am = c.createGain(), lfo = c.createOscillator(), lg = c.createGain(), bp = c.createBiquadFilter(), g = c.createGain();
+  o.type = 'sawtooth'; o.frequency.setValueAtTime(205 * p, t); o.frequency.exponentialRampToValueAtTime(150 * p, t + dur);
+  lfo.type = 'square'; lfo.frequency.value = 34 + Math.random() * 8; lg.gain.value = .5; am.gain.value = .5; lfo.connect(lg).connect(am.gain);
+  bp.type = 'bandpass'; bp.frequency.setValueAtTime(1100 * p, t); bp.frequency.exponentialRampToValueAtTime(650 * p, t + dur); bp.Q.value = 2.2;
+  g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.32, t + .015); g.gain.setValueAtTime(.3, t + dur * .7); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+  o.connect(am).connect(bp).connect(g).connect(c.destination); o.start(t); lfo.start(t); o.stop(t + dur + .03); lfo.stop(t + dur + .03);
+  noise(.05, .06, 'bandpass', 2400, 1600, 1.5, delay);
+}
+function frogHop(m, quiet) {
+  const se = seatEl(m.to), [x1, y1] = seatXY(m.from); if (!se) return;
+  const r = se.getBoundingClientRect(), x2 = r.left + r.width * .06, y2 = r.bottom - r.height * .12;
+  const W = Math.max(46, Math.min(64, r.width * .8)), dx = x2 - x1, dy = y2 - y1, dist = Math.hypot(dx, dy);
+  const N = Math.max(3, Math.min(6, Math.round(dist / 75))), HT = quiet ? 300 : 470, T = N * HT, t0 = performance.now();
+  const f = document.createElement('div'); f.className = 'carfl hop'; f.style.width = f.style.height = W + 'px'; f.innerHTML = `<img src="${esc(m.e)}" alt="">`; document.body.appendChild(f);
+  let last = -1;
+  const step = now => {
+    const tt = Math.min(1, (now - t0) / T), k = Math.min(N - 1, Math.floor(tt * N)), u = tt * N - k;   // k — nechanchi sakrash, u — sakrash ichida 0..1
+    if (k !== last) { last = k; if (!quiet || k === 0) croak(0, .92 + Math.random() * .2); }
+    const air = Math.min(1, Math.max(0, (u - .14) / .72)), p = (k + air) / N;              // yerda bir oz o'tirib, keyin sakraydi
+    const h = (26 + Math.min(40, dist / N * .35)) * 4 * air * (1 - air);
+    const x = x1 + dx * p, y = y1 + dy * p - h, sc = .62 + .38 * Math.min(1, tt * 4);
+    const sq = u < .14 ? 1 - Math.sin(u / .14 * Math.PI) * .22 : air < 1 ? 1 + Math.sin(air * Math.PI) * .14 : 1 - Math.sin((u - .86) / .14 * Math.PI) * .18;   // siqilish / cho'zilish
+    f.style.transform = `translate(${x - W / 2}px,${y - W * .88}px) scale(${sc * (2 - sq)},${sc * sq})`;
+    if (tt < 1) requestAnimationFrame(step); else arrive();
+  };
+  const arrive = () => {
+    f.remove(); room.deco = room.deco || {}; const d = (room.deco[m.to] = room.deco[m.to] || {}); d.oth = { e: m.e, m: m.mono };
+    const s2 = seatEl(m.to); if (s2) { s2.querySelectorAll('.dc.oth').forEach(x => x.remove()); s2.querySelector('.nm').insertAdjacentHTML('beforebegin', `<img class="dc oth" src="${esc(m.e)}" alt="">`); }
+    croak(.05, 1); if (!quiet) croak(.36, .9); emit('star', x2, y2, 5, { v0: 1, v1: 2.4, g: 0, life: 40 }); if (m.to === me.id) hap('light');
+  };
+  requestAnimationFrame(step);
+}
 function flyFx(src, dst, img, kind) {
   if (!src || !dst) return; const [x1, y1] = ctr(src), [x2, y2] = ctr(dst), f = document.createElement('div'); f.className = 'gfl ' + kind;
   f.innerHTML = img ? `<img src="${img}" alt="" style="width:46px;height:46px">` : `<span style="font-size:46px;line-height:1">${emoImg('🖐', '')}</span>`;
@@ -674,13 +725,19 @@ function flyFx(src, dst, img, kind) {
     else { sfx('kiss'); dst.insertAdjacentHTML('beforeend', kissImg('lip')); emit('heart', x2, y2, 6, { up: 2, v0: .8, v1: 2.5, life: 70, z0: .18, z1: .3 }); }
   }, T - 20);
 }
-const GANIM = ['g-bnc', 'g-beat', 'g-shk', 'g-flt', 'g-tada'];
+const GANIM = ['g-bnc', 'g-beat', 'g-flt', 'g-bnc', 'g-beat'];
+const NOTO = 'https://fonts.gstatic.com/s/e/notoemoji/latest/';
+const cpOf = (e, fe) => [...String(e)].map(c => c.codePointAt(0).toString(16)).filter(h => fe || h !== 'fe0f').join('_');
+function liveEmo(e) {   // jonli (animatsiyali) emoji: avval to'liq kod, keyin fe0f'siz, oxiri — iOS rasm
+  const a = NOTO + cpOf(e, 1) + '/512.webp', b = NOTO + cpOf(e, 0) + '/512.webp', c = EMO_CDN + emoFile(e) + '.png';
+  return `<img class="lv" src="${a}" data-n="${b}" data-f="${c}" alt="" draggable="false" onload="if(this.src.indexOf('gstatic')>0)this.parentNode.classList.add('live')" onerror="if(this.dataset.n&&this.src!==this.dataset.n){this.src=this.dataset.n;this.dataset.n=''}else{this.onerror=null;this.src=this.dataset.f}">`;
+}
 function onGesture(m) {
   if (m.uid === me.id && m.c !== undefined) { me.coins = m.c; if ($('stk').classList.contains('on') && tab === 'gest') buildTray(); } sfx('pop');
   const targets = [seatEl(m.uid)]; if ($('pair').style.display === 'block') { if (room.from === m.uid) targets.push($('pa')); else if (room.target === m.uid) targets.push($('pb')); }
   for (const el of targets) {
     if (!el) continue; el.querySelectorAll('.gst').forEach(x => x.remove());
-    const d = document.createElement('div'); d.className = 'gst'; d.innerHTML = `<div class="${GANIM[m.i % GANIM.length]}">${emoImg(m.e, '')}</div>`; el.appendChild(d);
+    const d = document.createElement('div'); d.className = 'gst'; d.innerHTML = `<div class="${GANIM[m.i % GANIM.length]}">${liveEmo(m.e)}</div>`; el.appendChild(d);
     setTimeout(() => d.classList.add('out'), 3800); setTimeout(() => d.remove(), 4300);
   }
   const [x, y] = seatXY(m.uid); emit(/❤|💋|🥰|😍|😘|🌹|💐/.test(m.e) ? 'heart' : 'star', x, y, 6, { up: 1.5, v0: .8, v1: 2.5, life: 60, z0: .2, z1: .32 });
@@ -732,7 +789,7 @@ function rules() {
   <p>🎁 Sovg'a tokchasidagi <b>+</b> orqali barcha qizlarga, barcha yigitlarga yoki hammaga birdan sovg'a yuborasiz.</p>
   <p>👢 Profil kartasidan <b>haydash</b>: 30 soniyada hech kim 🛡 saqlamasa, o'yinchi shu stoldan ${cost.min} daqiqaga chiqadi. Kuniga birinchisi bepul, keyin 5, 10, 20 ...</p>
   <p>⭐ Yulduz = o'pishlar / 2. Eng yuqori daraja — <b>${esc(levels.length ? levels[levels.length - 1][0] : 'Brilliand')}</b>: sehrli ichimlik ochiladi.</p>
-  <p>👑 7-stol — faqat VIP uchun. Stolga <b>raqami orqali</b> kirish mumkin: ☰ → Stollar. Chatda emoji — VIP / Premium pass uchun.</p><p>📅 Har kuni kiring — <b>kunlik bonus</b> (5 kunlik aylana). 🖼 <b>Ramkalar</b> va 🍾 <b>butilkalar</b> (☰ menyuda) yurak evaziga sotiladi — navbatingizda stolda sizning butilkangiz aylanadi.</p></div>`);
+  <p>👑 7-stol — faqat VIP uchun. Stolga <b>raqami orqali</b> kirish mumkin: ☰ → Stollar. Chatda emoji — VIP / Premium pass uchun.</p><p>📅 Har kuni kiring — <b>kunlik bonus</b> (5 kunlik aylana). 🖼 <b>Ramkalar</b> yurak evaziga sotiladi. 🍾 <b>Butilka</b> (☰ menyuda) yurak evaziga tanlanadi va stoldagi hamma uchun aylanadi; boshqa odam uni 2 daqiqadan keyin almashtira oladi.</p></div>`);
 }
 function settings() {
   const U = [['dark', 'moon', "Qorong'i"], ['light', 'sun2', "Yorug'"], ['auto', 'auto', 'Avto']];
@@ -780,8 +837,38 @@ async function shop(why) {
   modal(`<div class="hdb" style="background:linear-gradient(#f2593a,#e8903c);text-align:center"><h4>❤ Yuraklar do'koni</h4><small>${why ? esc(why) + ' · ' : ''}Sizda: ❤ ${r.hearts}</small></div>
   <div class="shp">${r.packs.map((p, n) => `<div class="hpk" style="animation-delay:${n * .04}s"><svg class="hsv" viewBox="0 0 24 24"><path d="${P.heart}"/></svg><b>${p.h}</b><button class="pill3 yl sbtn" onclick="buy('${p.k}')">${I('star')}${p.s}</button></div>`).join('')}</div>
   <div class="pcard">${I('crown', 'pcrown')}<div><b>Premium pass · 30 kun</b>VIP, 7-stol, chatda emoji, VIP imo-ishoralar, pass mukofotlari${r.has ? '<br>✅ Faol' : ''}</div><button class="pill3 yl sbtn" onclick="buy('pass')">${I('star')}${r.pass.s}</button></div>
+  <div class="pcard npcard" onclick="npUI()"><img class="npico" src="img/nameplates/a_lion.webp" alt=""><div><b>Chat ism ramkalari</b>Ismingiz chatda bezakli ramkada chiqadi · ❤ evaziga</div><button class="pill3 yl sbtn">Ochish</button></div>
   <p style="text-align:center;color:var(--t2);font-size:11px;font-weight:700;margin:8px 0 0">To'lov Telegram Stars ⭐ orqali</p><div id="out"></div>`);
 }
+// ---------- chat ism ramkalari (do'kon) ----------
+const NPL = {"a_lion":[440,93,107,333,26,26,"#1c1a17"],"a_tiger":[440,92,109,330,21,28,"#1c1a17"],"a_wolf":[440,92,117,323,22,21,"#f7e2a6"],"a_snake":[440,90,110,331,22,21,"#f7e2a6"],"a_monkey":[440,95,109,330,24,23,"#f7e2a6"],"a_bear":[440,89,112,327,26,22,"#f7e2a6"],"a_dragon":[440,93,121,318,26,23,"#f7e2a6"],"a_eagle":[440,97,107,332,27,27,"#f7e2a6"],"a_giraffe":[440,100,109,330,32,19,"#f7e2a6"],"flame":[440,177,81,359,47,47,"#141414"],"baroque":[440,119,46,394,31,25,"#3b2608"],"ruby":[440,108,42,398,16,16,"#f7e2a6"],"crystal":[440,130,97,348,37,30,"#f7e2a6"],"minimal":[440,147,93,349,35,35,"#f7e2a6"],"crown":[440,166,172,381,96,33,"#f7e2a6",0.13,0.386,0.332,0.912],"blue":[440,188,190,391,73,69,"#1c3aa6",0.155,0.23,0.389,0.775],"royal":[440,204,132,389,77,55,"#f7e2a6"]};   // [W,H, o'rta qism x0,x1, tepa/past chiziq T,B, matn rangi, (avatar doirasi)]
+function npBubble(k, inner, p) {
+  const m = NPL[k]; if (!m) return inner; const [W, H, xa, xb, T, B, col, cx0, cy0, cx1, cy1] = m, d = `img/nameplates/${k}`;
+  const circ = cx0 !== undefined && p ? `<span class="npa" style="left:calc(${(cx0 * W).toFixed(1)}px * var(--s));top:calc(${(cy0 * H).toFixed(1)}px * var(--s));width:calc(${((cx1 - cx0) * W).toFixed(1)}px * var(--s));height:calc(${((cy1 - cy0) * H).toFixed(1)}px * var(--s))">${av(p)}</span>` : '';
+  const dark = parseInt(col.slice(1, 3), 16) < 128;
+  return `<div class="npb${dark ? ' dk' : ''}" data-np="${k}" style="--fc:${({ blue: '#2c50c4', crown: '#e0902a' })[k] || '#d4ad5c'};--H:${H};--T:${T};--B:${B};--MW:${xb - xa};--LW:${xa};--RW:${W - xb};color:${col}"><span class="npLw"><img class="npL" src="${d}_L.webp" alt="" draggable="false">${circ}</span>`
+    + `<div class="npM" style="border-image-source:url(${d}_M.webp);border-image-slice:${T} 0 ${B} 0 fill"><div class="npc">${inner}</div></div><img class="npR" src="${d}_R.webp" alt="" draggable="false"></div>`;
+}
+// ramka o'lchami matnga moslanadi: bir xil masshtab (bezaklar cho'zilmaydi), faqat o'rta qism eniga cho'ziladi
+function npFit(el) {
+  const m = NPL[el.dataset.np]; if (!m) return; const [W, H, xa, xb, T, B] = m, ph = H - T - B, c = el.querySelector('.npc');
+  const smin = 36 / H, smax = Math.max(smin, 58 / H); let s = smin;   // ramka balandligi 36..58px; uzun matnda o'rta qism cho'ziladi
+  for (let i = 0; i < 4; i++) { el.style.setProperty('--s', s.toFixed(3)); const h = c.offsetHeight + 2, ns = Math.min(smax, Math.max(smin, h / ph)); if (Math.abs(ns - s) < .008) break; s = ns; }
+  el.style.setProperty('--s', s.toFixed(3)); el.classList.toggle('ov', c.offsetHeight + 2 > ph * s + 1);   // uzun matn: ramka pastga davom etadi
+}
+let npData = null, npSel = '';
+async function npUI(msg) { const r = await api('nameplates'); if (!r.ok) return toast(r.msg || 'Xato'); npData = r; npSel = r.cur || (r.list[0] || {}).k || ''; renderNp(msg); }
+function renderNp(msg) {
+  const r = npData, f = r.list.find(x => x.k === npSel), sc = $('mb') ? $('mb').scrollTop : 0;
+  const act = !f ? '' : r.cur === f.k ? `<button class="pill3 gy" onclick="npAct({use:''})">Olib tashlash</button>` : f.own ? `<button class="pill3 bl" onclick="npAct({use:'${f.k}'})">Qo'yish</button>`
+    : `<button class="pill3 pk" onclick="npAct({buy:'${f.k}'})">${I('heart')} ${fmtK(f.v)} · Sotib olish</button>`;
+  const demo = f ? `<div class="npdemo"><div class="cm npx"><div class="a"${NPL[f.k] && NPL[f.k].length > 7 ? ' style="visibility:hidden"' : ''}>${av(me)}</div><div class="t"><b class="who npn" style="color:${esc(nameCol(me.id))}">${esc(me.name)}</b>${npBubble(f.k, '<div class="tx">Salom hammaga! 👋<span class="tm">12:00</span></div>', me)}</div></div></div>` : '';
+  const tile = x => `<div class="nptl${r.cur === x.k ? ' on' : ''}${npSel === x.k ? ' sel' : ''}" onclick="npPick('${x.k}')">${r.cur === x.k ? `<i class="ok">${I('check', '')}</i>` : ''}<div class="npv">${npBubble(x.k, '<div class="tx">Salom! 👋</div>', me)}</div><b>${esc(x.n)}</b>${x.own ? '<small class="tp">Sizda</small>' : `<small>${I('heart')}${fmtK(x.v)}</small>`}</div>`;
+  modal(`<div class="hdb nphd"><h4>Chat ism ramkalari</h4><small>Ismingiz chatda shu ramkada chiqadi · Sizda: ❤ ${fmtK(r.hearts)}</small></div>${demo}<div class="npinf"><b>${f ? esc(f.n) : ''}</b>${act}</div><div class="npg">${r.list.map(tile).join('')}</div><div id="out"></div>`);
+  document.querySelectorAll('#mb .npb').forEach(npFit); $('mb').scrollTop = sc; if (msg) out({ ok: true, msg });
+}
+function npPick(k) { npSel = k; hap('light'); renderNp(); }
+async function npAct(x) { const r = await api('nameplates', x); if (!r.ok) return /Yurak/.test(r.msg || '') ? shop(r.msg) : toast(r.msg || 'Xato'); npData = r; me.np = r.cur; setHearts(r.hearts); sfx(x.buy ? 'coin' : 'pop'); hap('success', 1); renderNp(r.msg); }
 async function buy(item, after) {
   const r = await api('buy', { item }); if (!r.ok) return out(r);
   const done = async () => { const m = await api('me'); if (m.ok) { me = m.me; setHearts(me.hearts); } if (after) after(); else if ($('md').classList.contains('on')) out({ ok: true, msg: '✅ ' + (r.msg || "To'lov qabul qilindi") }); };
@@ -869,7 +956,7 @@ document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target &&
 function enterT(id, ok) { if (room && room.id === id) return closeM(); S({ t: 'switch', room: id }); closeM(); }
 const canImg = () => staff() || !!(me && me.pass);   // rasm: Premium pass / admin / creator
 function themeDlg() {
-  const T = [['wood', 'radial-gradient(#5a3620,#1c100a)', "Yong'oq"], ['dark', 'radial-gradient(#34323e,#0c0c10)', 'Noir'], ['green', 'radial-gradient(#1d7550,#06140f)', 'Zumrad'], ['blue', 'radial-gradient(#27498c,#060c1a)', 'Safir'], ['purple', 'radial-gradient(#57298c,#0d0716)', 'Ametist'], ['rose', 'radial-gradient(#82214a,#12040a)', 'Bordo']];
+  const T = [['wood', 'radial-gradient(#5a3620,#1c100a)', "Yong'oq"], ['dark', 'radial-gradient(#34323e,#0c0c10)', 'Noir'], ['green', 'radial-gradient(#1d7550,#06140f)', 'Zumrad'], ['blue', 'radial-gradient(#27498c,#060c1a)', 'Safir'], ['purple', 'radial-gradient(#57298c,#0d0716)', 'Ametist'], ['rose', 'radial-gradient(#82214a,#12040a)', 'Bordo'], ['damask', 'url(img/bg/damask.webp) center/cover', 'Damask'], ['deco', 'url(img/bg/deco.webp) center/cover', 'Art-deko'], ['cream', 'url(img/bg/cream.webp) center/cover', 'Krem naqsh']];
   modal(`<p class="mt">🎨 Stol foni</p><p style="text-align:center;font-size:11.5px;font-weight:700;color:var(--t2);margin:-6px 0 10px">Stoldagi hamma shu fonni ko'radi</p>
   <div class="sw">${T.map(([k, c, n]) => `<button class="${room && room.theme === k ? 'on' : ''}" style="background:${c}" onclick="S({t:'theme',theme:'${k}'});closeM()">${n}</button>`).join('')}</div>
   ${canImg() ? `<label class="ob pill3 pu bgup" style="margin-top:12px">${I('upload')} Telefondan rasm qo'yish<input type="file" id="bgf" accept="image/*"></label><div class="prg" id="bgp"><i></i></div>`
@@ -954,18 +1041,17 @@ function frPick(k) { frSel = k; hap('light'); renderFrames(); }
 async function frAct(x) { const r = await api('frames', x); if (!r.ok) return /Yurak/.test(r.msg || '') ? shop(r.msg) : toast(r.msg || 'Xato'); frData = r; me.frame = r.cur; setHearts(r.hearts); sfx(x.buy ? 'coin' : 'pop'); hap('success', 1); renderFrames(r.msg); }
 
 // ---------- stol butilkasi: navbat kimda bo'lsa, o'shaning butilkasi ----------
-function setBtl(uid) { const p = uid && pl(uid), k = (p && p.bottle) || 'green', img = $('btl').querySelector('img'), src = `img/bottles/${k}.webp`; if (img && !img.getAttribute('src').endsWith(src)) img.setAttribute('src', src); }
-let btData = null, btSel = '';
-async function bottlesUI(msg) { const r = await api('bottles'); if (!r.ok) return toast(r.msg || 'Xato'); btData = r; btSel = r.cur; renderBottles(msg); }
-function renderBottles(msg) {
-  const r = btData, b = r.list.find(x => x.k === btSel) || r.list[0];
-  const act = r.cur === b.k ? `<button class="pill3 gy" disabled>✓ Tanlangan</button>` : b.own ? `<button class="pill3 bl" onclick="btAct({use:'${b.k}'})">Tanlash</button>` : `<button class="pill3 pk" onclick="btAct({buy:'${b.k}'})">${I('heart')} ${fmtK(b.p)} · Sotib olish</button>`;
-  modal(`<div class="frtop"><div class="btbig"><img src="img/bottles/${b.k}.webp" alt=""></div><div class="frinf"><b>${esc(b.n)}</b><p>Navbatingiz kelganda stolda hamma shu butilkani ko'radi va u aylanadi</p>${act}</div></div>
-  <div class="frg btg">${r.list.map(x => `<div class="frc${r.cur === x.k ? ' on' : ''}${btSel === x.k ? ' sel' : ''}" onclick="btPick('${x.k}')">${r.cur === x.k ? `<i class="ok">${I('check', '')}</i>` : ''}<img class="bti" src="img/bottles/${x.k}.webp" alt=""><b>${esc(x.n)}</b>${x.own ? `<small class="tp">${x.p ? 'Sizda' : 'Bepul'}</small>` : `<small>${I('heart')}${fmtK(x.p)}</small>`}</div>`).join('')}</div><div id="out"></div>`);
-  if (msg) out({ ok: true, msg });
+function setBtl() { const k = (room && room.bottle) || 'green', img = $('btl').querySelector('img'), src = `img/bottles/${k}.webp`; if (img && !img.getAttribute('src').endsWith(src)) img.setAttribute('src', src); }
+let btList = null, btSel = '';
+async function bottlesUI() { if (!btList) { const r = await api('bottles'); if (!r.ok) return toast(r.msg || 'Xato'); btList = r.list; } btSel = (room && room.bottle) || 'green'; renderBottles(); }
+function renderBottles() {
+  const cur = (room && room.bottle) || 'green', b = btList.find(x => x.k === btSel) || btList[0], by = room && room.btBy;
+  const act = cur === b.k ? `<button class="pill3 gy" disabled>✓ Stolda turibdi</button>` : `<button class="pill3 pk" onclick="btSet('${b.k}')">${b.p && !staff() ? `${I('heart')} ${fmtK(b.p)} · ` : ''}Stolga qo'yish</button>`;
+  modal(`<div class="frtop"><div class="btbig"><img src="img/bottles/${b.k}.webp" alt=""></div><div class="frinf"><b>${esc(b.n)}</b><p>Tanlangan butilka stoldagi <b>hamma o'yinchi</b> uchun aylanadi${by && by.name ? `<br><span style="color:var(--t3)">Hozirgisini ${esc(by.name)} qo'ygan</span>` : ''}</p>${act}</div></div>
+  <div class="frg btg">${btList.map(x => `<div class="frc${cur === x.k ? ' on' : ''}${btSel === x.k ? ' sel' : ''}" onclick="btPick('${x.k}')">${cur === x.k ? `<i class="ok">${I('check', '')}</i>` : ''}<img class="bti" src="img/bottles/${x.k}.webp" alt="" loading="lazy"><b>${esc(x.n)}</b>${x.p ? `<small>${I('heart')}${fmtK(x.p)}</small>` : '<small class="tp">Bepul</small>'}</div>`).join('')}</div><div id="out"></div>`);
 }
 function btPick(k) { btSel = k; hap('light'); renderBottles(); }
-async function btAct(x) { const r = await api('bottles', x); if (!r.ok) return /Yurak/.test(r.msg || '') ? shop(r.msg) : toast(r.msg || 'Xato'); btData = r; me.bottle = r.cur; setHearts(r.hearts); sfx(x.buy ? 'coin' : 'pop'); hap('success', 1); renderBottles(r.msg); }
+function btSet(k) { S({ t: 'bottle', k }); hap('light'); }
 
 // ---------- yirik kirish: creator / bosh CEO stolga kirganda ----------
 const vipHide = new Set();
@@ -985,7 +1071,7 @@ function grandEntry(p) {
     an.onfinish = () => { vipHide.delete(p.id); ov.remove(); const e2 = seatEl(p.id); if (e2) { e2.style.visibility = ''; e2.classList.add('landed'); const [x, y] = ctr(e2); emit('magic', x, y, 8, { v0: .5, v1: 2.5, g: 0, life: 50 }); } };
   }, 1900);
 }
-const isBig = p => !!p && (p.role === 'creator' || p.sup);
+const isBig = p => false;   // katta kirish animatsiyasi o'chirilgan (creator va doimiy CEO uchun ham)
 
 // ---------- kunlik bonus: 5 kunlik aylana ----------
 async function dailyCheck() {

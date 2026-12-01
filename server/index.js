@@ -115,6 +115,7 @@ const server = http.createServer(async (req, res) => {
       case '/api/daily': return json(res, core.daily(id, !!b.claim));
       case '/api/bottles': return json(res, core.bottles(id, b));
       case '/api/frames': return json(res, core.frames(id, b));
+      case '/api/nameplates': return json(res, core.nameplates(id, b));
       case '/api/coins': return json(res, b.buy !== undefined ? core.coinBuy(id, b.buy) : { ok: true, coins: core.coinsOf(u), hearts: u.hearts || 0, packs: core.COIN_PACKS });
       case '/api/pass': return json(res, core.passApi(id, b.claim));
       case '/api/ach': return json(res, core.achList(id, b.claim));
@@ -168,7 +169,7 @@ wss.on('connection', ws => {
     else if (m.t === 'dmEdit') { const x = dm.edit(ws.uid, String(m.peer), m.id, m.text); if (x) { game.send(ws, { t: 'dmEdit', peer: String(m.peer), m: x }); notify(m.peer, { t: 'dmEdit', peer: ws.uid, m: x }); } }
     else if (m.t === 'dmReact') { const x = dm.react(ws.uid, String(m.peer), m.id, m.e); if (x) { game.send(ws, { t: 'dmReact', peer: String(m.peer), id: x.id, rc: x.rc || {} }); notify(m.peer, { t: 'dmReact', peer: ws.uid, id: x.id, rc: x.rc || {} }); } }
     else if (m.t === 'dmRead') { const at = dm.read(ws.uid, String(m.peer)); if (at) notify(m.peer, { t: 'dmRead', peer: ws.uid, at }); }
-    else if (m.t === 'gesture') game.gesture(ws, m); else if (m.t === 'kick') game.kick(ws, m); else if (m.t === 'save') game.save(ws, m); else if (m.t === 'theme') game.theme(ws, m); else if (m.t === 'media') game.media(ws, m); else if (m.t === 'mediaStop') game.mediaStop(ws); else if (m.t === 'mediaEnd') game.mediaEnd(ws, m);
+    else if (m.t === 'gesture') game.gesture(ws, m); else if (m.t === 'kick') game.kick(ws, m); else if (m.t === 'save') game.save(ws, m); else if (m.t === 'theme') game.theme(ws, m); else if (m.t === 'bottle') game.bottle(ws, m); else if (m.t === 'media') game.media(ws, m); else if (m.t === 'mediaStop') game.mediaStop(ws); else if (m.t === 'mediaEnd') game.mediaEnd(ws, m);
   });
   ws.on('close', () => { clearInterval(iv); clearInterval(alive); clearTimeout(hs); if (authed) game.disconnect(ws); });
   ws.on('error', () => {});

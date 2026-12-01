@@ -47,7 +47,7 @@ function locked(u, g) {
   return '';
 }
 const allOpen = id => isAdmin(id);
-const pub = id => { const u = user(id); return { id: u.id, name: u.name, photo: u.photo, gender: u.gender || '', age: u.age || 0, score: u.score, kisses: u.kisses || 0, stars: starsOf(u), lvl: lvlOf(u), level: LEVELS[lvlOf(u)][0], hearts: u.hearts || 0, role: role(id), perms: permsOf(id), badges: badges(id), vip: hasVip(u), pass: hasPass(u), coins: coinsOf(u), frame: frameOf(id, u), bottle: bottleOf(id, u), sup: isSuper(id) }; };
+const pub = id => { const u = user(id); return { id: u.id, name: u.name, photo: u.photo, gender: u.gender || '', age: u.age || 0, score: u.score, kisses: u.kisses || 0, stars: starsOf(u), lvl: lvlOf(u), level: LEVELS[lvlOf(u)][0], hearts: u.hearts || 0, role: role(id), perms: permsOf(id), badges: badges(id), vip: hasVip(u), pass: hasPass(u), coins: coinsOf(u), frame: frameOf(id, u), np: npOf(id, u), sup: isSuper(id) }; };
 // ---- Ramkalar: sotiladigan (❤), davlat (❤), TOP (reyting o'rni), daraja (⭐ yulduz) ----
 const FP = +process.env.FRAME_PRICE || 500;
 const FRAMES = [
@@ -55,7 +55,7 @@ const FRAMES = [
   ['u04', "Oltin to'lqin", 'b', FP], ['u06', 'Oltin lenta', 'b', FP], ['u10', 'Olmos qator', 'b', FP], ['u11', 'Ipak lenta', 'b', FP],
   ['u14', "Shoh yo'li", 'b', FP], ['u17', 'Billur', 'b', FP], ['u18', 'Saroy naqshi', 'b', FP], ['u19', "Oltin o'ram", 'b', FP],
   ['u20', 'Oltin yurak', 'b', FP], ['u24', 'Malika', 'b', FP], ['u27', 'Klassik oltin', 'b', FP], ['u29', 'Olmos yurak', 'b', FP],
-  ['lion', 'Qirol sher', 'b', +process.env.LION_PRICE || 1500], ['w1', 'Qanotlar', 'b', FP], ['w2', 'Pushti ajdar', 'c', 0], ['w3', 'Qora ajdar', 'b', FP], ['b1', 'Muzey', 'b', FP], ['b2', 'Barokko', 'b', FP],
+  ['lion', 'Qirol sher', 'b', +process.env.LION_PRICE || 1500], ['w1', 'Qanotlar', 'b', FP], ['w2', 'Pushti ajdar', 'c', 0], ['w3', 'Qora ajdar', 'b', FP], ['w4', "Ko'k toj", 'b', FP], ['b1', 'Muzey', 'b', FP], ['b2', 'Barokko', 'b', FP],
   ['sevgi', 'Sevgi', 'b', FP], ['neon', 'Neon', 'b', FP],
   ['uz', "O'zbekiston", 'b', FP], ['kz', "Qozog'iston", 'b', FP], ['tj', 'Tojikiston', 'b', FP], ['tm', 'Turkmaniston', 'b', FP],
   ['kg', "Qirg'iziston", 'b', FP], ['az', 'Ozarbayjon', 'b', FP], ['tr', 'Turkiya', 'b', FP], ['ru', 'Rossiya', 'b', FP],
@@ -63,23 +63,32 @@ const FRAMES = [
   ['t50', 'TOP 50', 't', 50], ['t25', 'TOP 25', 't', 25], ['t10', 'TOP 10', 't', 10], ['t3', 'TOP 3', 't', 3], ['t1', 'TOP 1', 't', 1],
   ['kumush', 'Kumush', 'l', 5], ['oltin', 'Oltin', 'l', 10], ['platina', 'Platina', 'l', 20], ['qahrabo', 'Qahrabo', 'l', 35], ['ametist', 'Ametist', 'l', 50],
   ['topaz', 'Topaz', 'l', 75], ['marvarid', 'Marvarid', 'l', 100], ['safir', 'Safir', 'l', 150], ['yoqut', 'Yoqut', 'l', 200], ['zumrad', 'Zumrad', 'l', 300], ['brilliant', 'Brilliant', 'l', 500]];
-// ---- Stol butilkasi: navbat kelganda stolda o'yinchining butilkasi aylanadi
+// ---- Chat ism ramkalari (do'kondan ❤ evaziga): [kalit, nomi, narx]
+const NPP = +process.env.NP_PRICE || 500, NPP2 = +process.env.NP_PRICE_VIP || 1000;
+const NAMEPLATES = [['a_lion', 'Sher', NPP], ['a_tiger', "Yo'lbars", NPP], ['a_wolf', "Bo'ri", NPP], ['a_snake', 'Ilon', NPP], ['a_monkey', 'Maymun', NPP],
+  ['a_bear', 'Ayiq', NPP], ['a_dragon', 'Ajdar', NPP], ['a_eagle', 'Burgut', NPP], ['a_giraffe', 'Jirafa', NPP], ['baroque', 'Barokko', NPP], ['ruby', 'Yoqut', NPP],
+  ['flame', 'Qora tikan', NPP], ['minimal', 'Oltin naqsh', NPP], ['crystal', 'Feniks', NPP2], ['royal', 'Qirollik', NPP2], ['crown', 'Qirol toji', NPP2], ['blue', "Ko'k gulzor", NPP2]];
+const npOwn = (id, u, k) => isAdmin(id) || (u.npo || []).includes(k);
+const npOf = (id, u) => { u = u || user(id); return u.np && NAMEPLATES.some(x => x[0] === u.np) && npOwn(id, u, u.np) ? u.np : ''; };
+function nameplates(id, act) {
+  const u = user(id); u.npo = u.npo || []; let msg = '';
+  if (act && act.buy) { const f = NAMEPLATES.find(x => x[0] === act.buy); if (!f) return { ok: false, msg: 'Ramka topilmadi' };
+    if (npOwn(id, u, f[0])) return { ok: false, msg: 'Bu ramka sizda bor' };
+    if ((u.hearts || 0) < f[2]) return { ok: false, msg: `💔 Yurak yetarli emas (❤ ${f[2]} kerak)` };
+    u.hearts -= f[2]; u.npo.push(f[0]); u.np = f[0]; msg = `🏷 «${f[1]}» ism ramkasi olindi va qo'yildi`; touch(); frameHook(id); }
+  else if (act && act.use !== undefined) { const v = String(act.use), f = NAMEPLATES.find(x => x[0] === v);
+    if (v && !f) return { ok: false, msg: 'Ramka topilmadi' };
+    if (f && !npOwn(id, u, f[0])) return { ok: false, msg: 'Avval sotib oling' };
+    u.np = f ? f[0] : ''; msg = u.np ? `🏷 «${f[1]}» qo'yildi` : 'Ism ramkasi olib tashlandi'; touch(); frameHook(id); }
+  return { ok: true, msg, hearts: u.hearts || 0, cur: npOf(id, u), list: NAMEPLATES.map(f => ({ k: f[0], n: f[1], v: f[2], own: npOwn(id, u, f[0]) })) };
+}
+// ---- Stol butilkasi: yurak evaziga tanlanadi, stoldagi hamma uchun bir xil
 const BOTTLES = [['green', 'Klassik', 0], ['white', 'Oq', +process.env.BOTTLE_PRICE_1 || 300], ['wave', 'Qizil vino', +process.env.BOTTLE_PRICE_2 || 500],
   ['gold', 'Oltin shampan', +process.env.BOTTLE_PRICE_3 || 1000], ['xante', 'Konyak', +process.env.BOTTLE_PRICE_3 || 1000], ['decanter', 'Billur grafin', +process.env.BOTTLE_PRICE_4 || 2000],
   ['coca', 'Coca-Cola', 200], ['pepsi', 'Pepsi', 200], ['fanta', 'Fanta', 200], ['sprite', 'Sprite', 200], ['nestea', 'Nestea', 200], ['redbull', 'Red Bull', 250],
-  ['monster', 'Monster', 250], ['evian', 'Evian', 200], ['bonaqua', 'BonAqua', 200], ['perrier', 'Perrier', 300], ['pellegrino', 'San Pellegrino', 300], ['voss', 'Voss', 300], ['jaguar', 'Jaguar', 250]];
-const bottleOf = (id, u) => { const b = u.bottle && BOTTLES.find(x => x[0] === u.bottle); return b && (b[2] === 0 || isAdmin(id) || (u.bt || []).includes(b[0])) ? b[0] : 'green'; };
-function bottles(id, act) {
-  const u = user(id); u.bt = u.bt || []; let msg = '';
-  const own = b => b[2] === 0 || isAdmin(id) || u.bt.includes(b[0]);
-  if (act && act.buy) { const b = BOTTLES.find(x => x[0] === act.buy); if (!b) return { ok: false, msg: 'Butilka topilmadi' };
-    if (own(b)) return { ok: false, msg: 'Bu butilka sizda bor' };
-    if ((u.hearts || 0) < b[2]) return { ok: false, msg: `💔 Yurak yetarli emas (❤ ${b[2]} kerak)` };
-    u.hearts -= b[2]; u.bt.push(b[0]); u.bottle = b[0]; msg = `🍾 «${b[1]}» olindi — navbatingizda shu butilka aylanadi`; touch(); frameHook(id); }
-  else if (act && act.use) { const b = BOTTLES.find(x => x[0] === act.use); if (!b) return { ok: false, msg: 'Butilka topilmadi' };
-    if (!own(b)) return { ok: false, msg: 'Avval sotib oling' }; u.bottle = b[0]; msg = `🍾 «${b[1]}» tanlandi`; touch(); frameHook(id); }
-  return { ok: true, msg, hearts: u.hearts || 0, cur: bottleOf(id, u), list: BOTTLES.map(b => ({ k: b[0], n: b[1], p: b[2], own: own(b) })) };
-}
+  ['monster', 'Monster', 250], ['evian', 'Evian', 200], ['bonaqua', 'BonAqua', 200], ['perrier', 'Perrier', 300], ['pellegrino', 'San Pellegrino', 300], ['voss', 'Voss', 300], ['jaguar', 'Jaguar', 250], ['jaguar_red', 'Jaguar Strong', 250]];
+// butilkalar endi stolga tegishli (game.bottle) — bu yerda faqat ro'yxat va narxlar
+function bottles() { return { ok: true, list: BOTTLES.map(b => ({ k: b[0], n: b[1], p: b[2] })) }; }
 const kissRank = u => Object.values(db.users).filter(x => (x.kisses || 0) > (u.kisses || 0)).length + 1;
 function frameOwn(id, f, u, rk) {
   if (f[2] === 'c') return isCreator(id);
@@ -112,8 +121,8 @@ const SPECIAL = [7, 77, 777, 7777, 77777];
 const TP = (process.env.TABLE_PRICES || '77,777,7777,10000').split(',').map(x => Math.max(1, parseInt(x) || 1));
 const TPRICE = { 77: TP[0] || 77, 777: TP[1] || 777, 7777: TP[2] || 7777, 77777: TP[3] || 10000 };
 const tableFree = id => !!(db.tables[id] && db.tables[id].owner);
-// Sotuvdagi stollar (hozircha 77, 777, 7777 sotilmaydi). TABLE_SALE=77,777,7777,77777 qilib qaytarish mumkin
-const SALE = String(process.env.TABLE_SALE === undefined ? '77777' : process.env.TABLE_SALE).split(',').map(x => parseInt(x)).filter(x => TPRICE[x]);
+// Sotuvdagi stollar (hozircha hech biri sotilmaydi). TABLE_SALE=77,777,7777,77777 qilib qaytarish mumkin
+const SALE = String(process.env.TABLE_SALE === undefined ? '' : process.env.TABLE_SALE).split(',').map(x => parseInt(x)).filter(x => TPRICE[x]);
 const onSale = id => SALE.includes(+id);
 
 // ---- Do'kon (Telegram Stars)
@@ -374,5 +383,5 @@ const A = {
     return R(true, `ADMINLAR:\n${l.join('\n') || '—'}\n\nCEO:\n${c.join('\n') || '—'}`);
   },
 };
-module.exports = { bottles, BOTTLES, onSale, daily, dailyCfg, isSuper, isBoss, frames, FRAMES, coinsOf, wheelBuy, coinBuy, COIN_PACKS, refCfg, refMark, refCredit, refInfo, GESTURES, gestureLock, canEmoji, costOf, useCost, KICK_MIN, KICK_WAIT, SPECIAL, TPRICE, tableFree, PERMS, permsOf, can, rank, isCeo, PACKS, PASS, CHANCE_PACKS, hasPass, wheel, wheelInfo, passApi, achList, credit, product, admireMin, LEVELS, MAGIC_COST, locked, CREATOR, isCreator, isAdmin, role, hasVip, isBanned, banLeft, badges, allOpen, pub, A, starsOf,
+module.exports = { nameplates, NAMEPLATES, npOf, bottles, BOTTLES, onSale, daily, dailyCfg, isSuper, isBoss, frames, FRAMES, coinsOf, wheelBuy, coinBuy, COIN_PACKS, refCfg, refMark, refCredit, refInfo, GESTURES, gestureLock, canEmoji, costOf, useCost, KICK_MIN, KICK_WAIT, SPECIAL, TPRICE, tableFree, PERMS, permsOf, can, rank, isCeo, PACKS, PASS, CHANCE_PACKS, hasPass, wheel, wheelInfo, passApi, achList, credit, product, admireMin, LEVELS, MAGIC_COST, locked, CREATOR, isCreator, isAdmin, role, hasVip, isBanned, banLeft, badges, allOpen, pub, A, starsOf,
   setHooks: (k, s, n, ic, fr) => { kickHook = k; statsHook = s; notifyHook = n; if (ic) iconsHook = ic; if (fr) frameHook = fr; } };

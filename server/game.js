@@ -3,7 +3,7 @@ const fs = require('fs'), path = require('path');
 const { db, touch, user } = require('./db');
 const core = require('./core');
 const dm = require('./dm');
-const THEMES = ['wood', 'dark', 'green', 'blue', 'purple', 'rose'];
+const THEMES = ['wood', 'dark', 'green', 'blue', 'purple', 'rose', 'damask', 'deco', 'cream'];
 const SEATS = 12, TURN_MS = 15000, SPIN_MS = 4000, CHOOSE_MS = 10000;
 const ANY_GENDER = process.env.ANY_GENDER === '1';
 const MEDIA_LOCK = 60;                                  // soniya      // 1 = jinsdan qat'i nazar istalgan odamni tanlaydi
@@ -17,7 +17,7 @@ const nextId = () => { while (core.SPECIAL.includes(rid) || rooms.has(rid)) rid+
 function newRoom(id) {
   id = id || nextId(); const t = db.tables[id] || {};
   const r = { id, seats: Array(SEATS).fill(null), state: 'wait', turn: null, target: null, ch: {}, timer: null, chat: [], deco: {}, lips: {}, kicks: new Map(),
-    locked: !!t.locked, theme: THEMES.includes(t.theme) || (t.theme === 'img' && t.img) ? t.theme : 'wood', img: t.img || '' };
+    locked: !!t.locked, theme: THEMES.includes(t.theme) || (t.theme === 'img' && t.img) ? t.theme : 'wood', img: t.img || '', bottle: core.BOTTLES.some(b => b[0] === t.bottle) ? t.bottle : 'green', btBy: null };
   rooms.set(r.id, r); return r;
 }
 const members = r => r.seats.filter(Boolean);
@@ -35,7 +35,7 @@ function needG(r) {
 }
 function roomState(r) {
   return { t: 'room', media: mview(r), id: r.id, state: r.state, turn: r.turn, target: r.target, need: r.state === 'wait' ? needG(r) : '',
-    seats: r.seats.map(u => u ? card(u) : null), chat: r.chat.slice(-30), locked: r.locked, theme: r.theme, img: r.img || '', deco: r.deco, lips: r.lips, kicks: kview(r), owner: ownerOf(r.id) };
+    seats: r.seats.map(u => u ? card(u) : null), chat: r.chat.slice(-30), locked: r.locked, theme: r.theme, img: r.img || '', bottle: r.bottle || 'green', btBy: r.btBy ? { name: r.btBy.name, left: Math.max(0, r.btBy.until - Date.now()) } : null, deco: r.deco, lips: r.lips, kicks: kview(r), owner: ownerOf(r.id) };
 }
 function ownerOf(id) { const t = db.tables[id]; if (!t || !t.owner) return null; const u = db.users[t.owner]; return u ? { id: u.id, name: u.name } : null; }
 const banLeft = (uid, id) => { const b = bans.get(id + ':' + uid); if (!b) return 0; if (b <= Date.now()) { bans.delete(id + ':' + uid); return 0; } return b - Date.now(); };
@@ -133,7 +133,7 @@ function loadGifts() {
   let list = DEFAULT_GIFTS;
   if (f.length) list = f.map(x => {
     const g = { e: 'img/gifts/' + encodeURIComponent(x), c: 1, s: 0, k: 0 };
-    for (const t of x.replace(/\.[^.]+$/, '').split('_')) { let m; if (t === 'm') g.m = 1; else if (t === 'hat' || t === 'drk') g.slot = t; else if (t === 'kis') g.fx = 'kiss'; else if (t === 'spl') g.fx = 'splat'; else if (t === 'egg') g.fx = 'egg'; else if (t === 'vid') g.kind = 'video'; else if (t === 'mus') g.kind = 'music'; else if (/^\d+$/.test(t)) g.c = Math.min(+t, 100000); else if ((m = t.match(/^s(\d+)$/i))) g.s = +m[1]; else if ((m = t.match(/^k(\d+)$/i))) g.k = +m[1]; else if ((m = t.match(/^car(\d+)$/))) g.car = +m[1]; else if ((m = t.match(/^h(\d+)$/))) g.give = Math.min(+m[1], 100000); }
+    for (const t of x.replace(/\.[^.]+$/, '').split('_')) { let m; if (t === 'm') g.m = 1; else if (t === 'hat' || t === 'drk') g.slot = t; else if (t === 'kis') g.fx = 'kiss'; else if (t === 'spl') g.fx = 'splat'; else if (t === 'egg') g.fx = 'egg'; else if (t === 'stk') g.fx = 'stick'; else if (t === 'vid') g.kind = 'video'; else if (t === 'mus') g.kind = 'music'; else if (/^\d+$/.test(t)) g.c = Math.min(+t, 100000); else if ((m = t.match(/^s(\d+)$/i))) g.s = +m[1]; else if ((m = t.match(/^k(\d+)$/i))) g.k = +m[1]; else if ((m = t.match(/^car(\d+)$/))) g.car = +m[1]; else if ((m = t.match(/^h(\d+)$/))) g.give = Math.min(+m[1], 100000); }
     return g;
   });
   giftCache = { t: Date.now(), list: list.concat([{ e: 'img/special/magic.svg', c: core.MAGIC_COST, magic: 1, s: 0, k: 0, slot: 'drk' }]) };
@@ -158,7 +158,7 @@ function gift(ws, m) {
     if (g.give) { const t = user(to); t.hearts = (t.hearts || 0) + g.give; send(online.get(to), { t: 'hearts', v: t.hearts, d: g.give }); }   // yurak sovg'asi (masalan toj: +100 ❤)
     const d = (r.deco[to] = r.deco[to] || {}); let mk = null;
     if (g.fx) {   // o'pich / pomidor / tuxum — avatarning tasodifiy joyiga yopishadi
-      mk = { e: g.e, k: g.fx, x: rnd(18, 82), y: rnd(18, 82), a: rnd(-40, 40), s: rnd(85, 120) / 100 };
+      mk = g.fx === 'stick' ? { e: g.e, k: 'stick', x: rnd(30, 70), y: rnd(30, 72), a: rnd(-28, 28), s: rnd(90, 112) / 100 } : { e: g.e, k: g.fx, x: rnd(18, 82), y: rnd(18, 82), a: rnd(-40, 40), s: rnd(85, 120) / 100 };
       if (g.fx === 'kiss') { const t = user(to); t.kisses = (t.kisses || 0) + qty; }   // o'pich sovg'asi — profil o'pishlari +1
       (d.mk = d.mk || []).push(mk); if (d.mk.length > 6) d.mk.shift();
     } else d[slot] = { e: g.e, m: g.m ? 1 : 0 };
@@ -234,7 +234,7 @@ function chat(ws, m) {
   if (now - (last.get(ws.uid) || 0) < 700) return; last.set(ws.uid, now);
   let text = String(m.text || '').slice(0, 200).replace(/\s+/g, ' ').trim(); if (!text) return;
   if (!core.canEmoji(ws.uid)) { text = text.replace(EMO_RE, '').trim(); if (!text) return notice(ws, '🔒 Emoji faqat VIP / Premium pass uchun', { pass: 1 }); }
-  const msg = { t: 'chat', id: ++chatSeq, uid: ws.uid, name: user(ws.uid).name, badges: core.badges(ws.uid), text, at: now };
+  const msg = { t: 'chat', id: ++chatSeq, uid: ws.uid, name: user(ws.uid).name, badges: core.badges(ws.uid), np: core.npOf(ws.uid), text, at: now };
   if (m.reply) { const q = r.chat.find(x => x.id === +m.reply); if (q) msg.rp = { id: q.id, uid: q.uid, n: q.name, t: String(q.text || '').slice(0, 80) }; }
   const men = [...new Set([].concat(m.men || []).map(String))].filter(u => u !== ws.uid && seatOf(r, u) >= 0).slice(0, 5);
   if (men.length) msg.men = men.map(u => ({ id: u, n: user(u).name }));
@@ -271,7 +271,7 @@ function switchRoom(ws, id) {
   leave(ws); join(ws, id || 0, cur);
 }
 function canManage(ws, perm) { const r = rooms.get(ws.room); if (!r) return null; const t = db.tables[r.id]; return (core.can(ws.uid, perm) || (t && String(t.owner) === ws.uid)) ? r : null; }
-function persist(r) { if (core.SPECIAL.includes(r.id)) { db.tables[r.id] = Object.assign(db.tables[r.id] || {}, { locked: r.locked, theme: r.theme, img: r.img || '' }); touch(); } }
+function persist(r) { if (core.SPECIAL.includes(r.id)) { db.tables[r.id] = Object.assign(db.tables[r.id] || {}, { locked: r.locked, theme: r.theme, img: r.img || '', bottle: r.bottle || 'green' }); touch(); } }
 function lock(ws) { const r = canManage(ws, 'lock'); if (!r) return notice(ws, "Ruxsat yo'q"); r.locked = !r.locked; persist(r); bcast(r, { t: 'lock', locked: r.locked }); }
 // stol foni: hamma o'zgartira oladi (sotib olingan stolda — egasi va adminlar). Rasm: Premium pass / admin / creator
 const lastTh = new Map();
@@ -286,4 +286,17 @@ function theme(ws, m) {
   } else { if (!THEMES.includes(m.theme)) return; r.theme = m.theme; r.img = ''; }
   persist(r); bcast(r, { t: 'theme', theme: r.theme, img: r.img || '', by: u.name });
 }
-module.exports = { recent, media, mediaStop, mediaEnd, gift, gesture, kick, save, list, switchRoom, lock, theme, access, connect, disconnect, spin, choice, chat, send, online, leave, join, rooms };
+// stol butilkasi: yurak evaziga tanlanadi, stoldagi hamma o'yinchi uchun bir xil. Qo'ygan odamdan boshqasi BOTTLE_LOCK (2 daq) o'tgach almashtira oladi
+const BT_LOCK = (+process.env.BOTTLE_LOCK || 120) * 1000;
+function bottle(ws, m) {
+  const r = rooms.get(ws.room); if (!r) return; const b = core.BOTTLES.find(x => x[0] === String(m.k || '')); if (!b) return notice(ws, 'Butilka topilmadi');
+  if (r.bottle === b[0]) return notice(ws, 'Bu butilka allaqachon stolda');
+  const u = user(ws.uid), now = Date.now(), staff = core.isAdmin(ws.uid);
+  if (r.btBy && r.btBy.id !== ws.uid && r.btBy.until > now && !staff) return notice(ws, `🍾 ${r.btBy.name} qo'ygan butilkani ${Math.ceil((r.btBy.until - now) / 1000)} soniyadan keyin almashtirish mumkin`);
+  const cost = staff ? 0 : b[2];
+  if ((u.hearts || 0) < cost) return send(ws, { t: 'notice', shop: 1, msg: `💔 Yurak yetarli emas (❤ ${cost} kerak)` });
+  if (cost) { u.hearts -= cost; send(ws, { t: 'hearts', v: u.hearts, d: -cost }); }
+  r.bottle = b[0]; r.btBy = { id: ws.uid, name: u.name, until: now + BT_LOCK }; persist(r); touch();
+  bcast(r, { t: 'bottle', k: b[0], n: b[1], by: u.name, uid: ws.uid, left: BT_LOCK });
+}
+module.exports = { bottle, recent, media, mediaStop, mediaEnd, gift, gesture, kick, save, list, switchRoom, lock, theme, access, connect, disconnect, spin, choice, chat, send, online, leave, join, rooms };

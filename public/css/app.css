@@ -1362,3 +1362,104 @@ img.imi{width:1.25em;height:1.25em;object-fit:contain;display:inline-block;verti
 #sv img.hem{width:13px!important;height:13px!important;margin:0 1px 0 0!important;vertical-align:-2px}
 /* holat yozuvi butilka tepasida — tepadagi o'yinchilar ismi ustiga tushmasin */
 #st{top:auto!important;bottom:45.5%!important;margin-bottom:13.5%!important}
+
+/* ===== bosh kiyim: avatarning chap tepa burchagiga qiya kiyiladi ===== */
+.dc.hat{left:-20%!important;right:auto!important;top:-27%!important;width:52%!important;rotate:-24deg;transform-origin:70% 85%}
+/* qurbaqa avatarga yopishadi — qimirlamaydi */
+.dc.oth[src*="_hop"]{animation:dcin .45s cubic-bezier(.2,.8,.2,1)!important}
+
+/* ===== o'pishlar soni: 💋 ichida, o'rtasida, kichik son ===== */
+.kb,#tw.wd .kb{width:30px!important;height:26px!important;top:-6px!important;right:-6px!important;padding:0!important;display:grid!important;place-items:center;
+  background:url(https://cdn.jsdelivr.net/npm/emoji-datasource-apple@16.0.0/img/apple/64/1f48b.png) center/contain no-repeat,url(https://unpkg.com/emoji-datasource-apple@16.0.0/img/apple/64/1f48b.png) center/contain no-repeat!important;
+  filter:drop-shadow(0 1px 2px #0008)!important}
+.kb:before{display:none!important;content:none!important}
+.kb b{font-size:9.5px;font-weight:900;color:#fff;line-height:1;letter-spacing:-.02em;text-shadow:0 0 2px #7a0017,0 0 2px #7a0017,0 1px 1px #5a0010;margin-top:1px}
+
+/* reyting ★ — tugma ostida osilib turmaydi (tepadagi profil 💋 hisoblagichini yopmasin): tugma burchagida kichik belgi */
+#hd .pill,#tw.wd #hd .pill{top:auto;bottom:-5px;left:auto;right:-9px;transform:none;margin:0;font-size:8.5px;line-height:13px;padding:0 4px;border-radius:7px}
+
+/* ===================== SHAXSIY CHAT — Telegram uslubida (qo'ng'iroq tugmasisiz) ===================== */
+#dmv{--tgW:#c8d6a8;--tgIn:#fff;--tgOut:#effedd;--tgTx:#000;--tgTmI:#a1aab3;--tgTmO:#5ea953;--tgTk:#4fae4e;--tgAc:#3390ec;--tgAcO:#4fae4e;--tgSv:#4c6b3e66;--tgBar:#fffffff2;--tgIc:#707579;--tgSub:#8a96a3;
+  background:url(../img/ui/dmwall.svg) 0 0/260px repeat,radial-gradient(circle at 12% 18%,#dbddbb 0,#dbddbb00 52%),radial-gradient(circle at 88% 30%,#d5d88d 0,#d5d88d00 50%),radial-gradient(circle at 20% 85%,#88b884 0,#88b88400 55%),radial-gradient(circle at 85% 88%,#6ba587 0,#6ba58700 55%),#b9cf9c!important;color:var(--tgTx)}
+:root[data-ui=dark] #dmv{--tgIn:#182533;--tgOut:#2b5278;--tgTx:#f5f5f5;--tgTmI:#6d7f8f;--tgTmO:#7da8d3;--tgTk:#64b5ef;--tgAc:#64b5ef;--tgAcO:#8ec7f5;--tgSv:#1e2c3a99;--tgBar:#17212bf2;--tgIc:#7d8b99;--tgSub:#7d8b99;
+  background:url(../img/ui/dmwall-d.svg) 0 0/260px repeat,radial-gradient(circle at 15% 20%,#1c3244 0,#1c324400 55%),radial-gradient(circle at 85% 80%,#1a2c25 0,#1a2c2500 55%),#0e1621!important}
+/* sarlavha: suzib turuvchi tugmalar + o'rtada ism/holat "pill" */
+#dmv .dmhd{position:absolute;left:0;right:0;top:env(safe-area-inset-top,0);z-index:3;display:flex;align-items:center;gap:8px;padding:8px 8px 6px;background:none!important;box-shadow:none!important;pointer-events:none}
+#dmv .dmhd>*{pointer-events:auto}
+#dmv .dmc{width:42px;height:42px;flex:none;border-radius:50%;background:var(--tgBar);box-shadow:0 1px 4px #0000002e;display:grid;place-items:center;color:var(--tgTx);padding:0;border:0;cursor:pointer;--ic:var(--tgTx)}
+#dmv .dmc svg{width:24px;height:24px}#dmv .dmc:active{transform:scale(.92)}
+#dmv #dmh{flex:1;min-width:0;height:46px;display:flex;align-items:center;gap:9px;padding:0 14px 0 4px;border-radius:23px;background:var(--tgBar);box-shadow:0 1px 4px #0000002e;cursor:pointer}
+#dmv #dmh .dav{width:38px;height:38px;flex:none}#dmv #dmh .dav .ph{font-size:15px;border-radius:50%}
+#dmv .dhn{min-width:0;display:flex;flex-direction:column;line-height:1.2}
+#dmv .dhn b{font-size:15.5px;font-weight:600;color:var(--tgTx);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+#dmv .dhn small{font-size:12.5px;font-weight:400;color:var(--tgSub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#dmv .dhn small.on{color:var(--tgAc)}
+/* xabarlar */
+#dmv #dmm{background:none!important;padding:calc(64px) 8px 6px;gap:0}
+#dmv .dmw{max-width:84%;margin-top:2px;animation:none}#dmv .dmw.gf{margin-top:7px}
+#dmv .dmbb{position:relative;background:var(--tgIn)!important;color:var(--tgTx)!important;border-radius:16px 16px 16px 16px!important;padding:6px 9px 6px 10px;font-size:15px;font-weight:400;line-height:1.32;box-shadow:0 1px 1px #00000021;min-width:56px}
+#dmv .dmw.mine .dmbb{background:var(--tgOut)!important}
+#dmv .dmw:not(.mine):not(.gf) .dmbb{border-top-left-radius:6px!important}#dmv .dmw:not(.mine):not(.tl) .dmbb{border-bottom-left-radius:6px!important}
+#dmv .dmw.mine:not(.gf) .dmbb{border-top-right-radius:6px!important}#dmv .dmw.mine:not(.tl) .dmbb{border-bottom-right-radius:6px!important}
+#dmv .dmw.tl:not(.mine) .dmbb{border-bottom-left-radius:0!important}#dmv .dmw.mine.tl .dmbb{border-bottom-right-radius:0!important}
+#dmv .dmw.tl .dmbb:after{content:"";position:absolute;bottom:0;width:9px;height:17px;background:inherit;
+  -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 9 17'%3E%3Cpath d='M9 0v17H1.4C.3 17-.3 15.8.5 15 3.7 11.8 9 8 9 0z'/%3E%3C/svg%3E") no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 9 17'%3E%3Cpath d='M9 0v17H1.4C.3 17-.3 15.8.5 15 3.7 11.8 9 8 9 0z'/%3E%3C/svg%3E") no-repeat}
+#dmv .dmw.tl:not(.mine) .dmbb:after{left:-8.6px}#dmv .dmw.mine.tl .dmbb:after{right:-8.6px;transform:scaleX(-1)}
+#dmv .dmw.tl:not(.mine){margin-left:8px}#dmv .dmw.mine.tl{margin-right:8px}#dmv .dmw:not(.tl):not(.mine){margin-left:8px}#dmv .dmw.mine:not(.tl){margin-right:8px}
+#dmv .tx{white-space:pre-wrap;word-break:break-word}
+/* vaqt va ✓✓ — pufak ichida, matn oxirida o'ngda */
+#dmv .mt2{float:right;position:relative;top:5px;margin:0 -3px 0 10px;display:inline-flex;align-items:center;gap:2px;font-size:11.5px;font-weight:400;line-height:1;color:var(--tgTmI)!important;white-space:nowrap;user-select:none}
+#dmv .dmw.mine .mt2{color:var(--tgTmO)!important}
+#dmv .mtr{display:flex;justify-content:flex-end;margin-top:1px}#dmv .mtr .mt2{float:none;top:0;margin:0 -3px 0 0}
+#dmv .tk{display:inline-flex;color:var(--tgTk)!important}#dmv .tk svg{width:17px;height:12px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+/* faqat rasm: vaqt rasm ustida, qora "pill" ichida */
+#dmv .dmbb.im{padding:3px!important;min-width:0}#dmv .dmbb.im .dimg{margin:0;border-radius:13px;max-width:240px}
+#dmv .dmbb.im .mtr{position:absolute;right:9px;bottom:9px;margin:0}#dmv .dmbb.im .mt2{background:#0000006b;color:#fff!important;padding:3px 6px;border-radius:10px;margin:0}#dmv .dmbb.im .tk{color:#fff!important}
+#dmv .dmw.tl .dmbb.im:after{display:none}
+#dmv .dimg{border-radius:11px;background:#0000000d}
+/* javob (iqtibos) */
+#dmv .rq{border-left:3px solid var(--tgAc)!important;background:color-mix(in srgb,var(--tgAc) 11%,transparent)!important;color:var(--tgTx)!important;border-radius:6px;font-size:13.5px;padding:3px 8px;margin:2px 0 5px;font-weight:400}
+#dmv .rq b{color:var(--tgAc)!important;display:block;font-weight:600;font-size:13.5px}
+#dmv .dmw.mine .rq{border-left-color:var(--tgAcO)!important;background:color-mix(in srgb,var(--tgAcO) 14%,transparent)!important}#dmv .dmw.mine .rq b{color:var(--tgAcO)!important}
+/* ovozli xabar */
+#dmv .vc .vpl{background:var(--tgAc)!important;--ic:#fff;color:#fff}#dmv .dmw.mine .vc .vpl{background:var(--tgAcO)!important;--ic:#fff;color:#fff}
+#dmv .vbar{background:color-mix(in srgb,var(--tgAc) 25%,transparent)}#dmv .vbar i{background:var(--tgAc)}
+#dmv .dmw.mine .vbar{background:color-mix(in srgb,var(--tgAcO) 28%,transparent)}#dmv .dmw.mine .vbar i{background:var(--tgAcO)}
+#dmv .vt{color:var(--tgTmI)}#dmv .dmw.mine .vt{color:var(--tgTmO)}#dmv .vrp{color:var(--tgIc)}#dmv .dmw.mine .vrp{color:var(--tgTmO)}
+/* reaksiyalar */
+#dmv .rcs{margin:3px 0 2px}#dmv .rcs button{background:var(--tgIn);box-shadow:0 1px 1px #00000021;color:var(--tgTx)}#dmv .rcs button.me{background:var(--tgAc);color:#fff;box-shadow:none}
+/* kun ajratgichi va xizmat yozuvlari — fon ustida shaffof "pill" */
+#dmv .dmd{display:flex;justify-content:center;margin:10px 0 4px;position:sticky;top:0;z-index:1;pointer-events:none}
+#dmv .dmd span{background:var(--tgSv);color:#fff;font-size:13px;font-weight:500;padding:3px 10px;border-radius:12px;line-height:1.3}
+#dmv .dml0{align-self:center;background:var(--tgSv);color:#fff;font-size:13px;font-weight:500;padding:3px 10px;border-radius:12px;margin-top:10px}
+#dmv .dme{align-self:center;margin:auto 0;background:var(--tgSv);color:#fff;border-radius:18px;padding:18px 26px;text-align:center;max-width:250px}
+#dmv .dme .dmeI img{width:64px;height:64px}#dmv .dme b{color:#fff;font-size:15px;font-weight:600;margin:6px 0 2px}#dmv .dme p{color:#ffffffd9;font-size:13px;font-weight:400}
+/* pastki panel: qisqich | xabar maydoni (pill) | mikrofon/yuborish — fon ustida suzib turadi */
+#dmv #dmbot{flex:none;display:flex;flex-direction:column;gap:6px;padding:4px 8px calc(8px + env(safe-area-inset-bottom));background:none}
+#dmv #dmx{display:flex;align-items:flex-end;gap:7px;padding:0!important;background:none!important;border:0!important;box-shadow:none!important}
+#dmv .dmpill{flex:1;min-width:0;min-height:44px;display:flex;align-items:center;background:var(--tgBar);border-radius:22px;box-shadow:0 1px 4px #0000002e;padding:0 16px}
+#dmv #dmi{flex:1;min-width:0;width:100%;border:0;outline:0;background:none!important;padding:11px 0;font-size:16px;font-weight:400;color:var(--tgTx);border-radius:0}
+#dmv #dmi::placeholder{color:var(--tgSub)}
+#dmv #dmx .dmc{width:44px;height:44px;--ic:var(--tgIc);color:var(--tgIc)}#dmv #dmx .dmc svg{width:25px;height:25px}
+#dmv #dmx .dmc.snd{background:var(--tgAc);--ic:#fff;color:#fff}#dmv #dmx .dmc.snd svg{width:22px;height:22px;margin-left:2px}
+#dmv #dmfl input{display:none}
+#dmv #dmx.off{opacity:.5;pointer-events:none}
+#dmv #dmrb{background:var(--tgBar)!important;border:0!important;border-radius:16px;box-shadow:0 1px 4px #0000002e;padding:6px 8px 6px 12px}
+#dmv #dmrb div{border-left:3px solid var(--tgAc)!important}#dmv #dmrb b{color:var(--tgAc)!important}#dmv #dmrb span{color:var(--tgTx)!important}
+#dmv #dmrec{background:var(--tgBar)!important;border:0!important;border-radius:22px;box-shadow:0 1px 4px #0000002e;padding:6px 8px 6px 14px}
+#dmv #dmlk{align-self:center;background:var(--tgSv);color:#fff!important;font-size:13px;font-weight:500;border-radius:12px;padding:4px 12px!important}
+#dmv #dmpg{border-radius:2px}
+/* xabarlar kam bo'lsa — Telegram kabi pastdan boshlanadi */
+#dmv #dmm>:first-child{margin-top:auto}
+#dmv #dmrb .rpi{color:var(--tgAc)!important}#dmv #dmrb .b3{--ic:var(--tgIc);color:var(--tgIc);background:none!important;box-shadow:none!important}
+
+/* ===== tezlik: butun ekranni xiralashtirish (blur) sekin telefonlarda og'ir — o'rniga shaffof to'q fon ===== */
+#md,:root[data-ui=dark] #md{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;background:#0b0b12b3!important}
+#hrt,#tbn,#act .pill3.rd,.wtop,#newm{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+#hrt,#tbn{background:#0000005e!important}
+/* til tanlash */
+.uisel.lng{margin-top:-4px}.uisel.lng img.em{width:17px;height:17px;flex:none}
+/* jins belgisi: hamma joyda matn o'lchamida (suhbatlar ro'yxatida ism o'ngga surilib ketmasin) */
+.gi2{display:inline-flex;align-items:center;flex:none;line-height:1}.gi2 svg{width:1em;height:1em}
+.dn .gi2{font-size:13px}.dn .gi2.m{color:#3a9be0}.dn .gi2.f{color:#e0569a}
+/* yonma-yon profillar ismlari bir-biriga tegmasin: ism avatar kengligidan biroz kengroq, uzun ism … bilan qisqaradi */
+#tw .seat .nm{max-width:calc(var(--ss,60px)*1.14)}#tw .seat .nm>span{min-width:0}

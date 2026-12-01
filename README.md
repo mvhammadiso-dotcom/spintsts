@@ -23,7 +23,8 @@ Telegram Stars to'lovlari uchun BotFather'da qo'shimcha sozlash shart emas (valy
 - **Tepish (kick)** va **saqlash**: 15 daqiqada bir marta bepul (`KICK_FREE_MIN`). Oraliqda — yurak evaziga, vaqt cheklovisiz; har pullik safar narx 2 baravar: 5, 10, 20, 40 … (hisob har kuni yangilanadi). Tepilgan o'yinchi stolga `KICK_MINUTES` (standart 10) daqiqa kira olmaydi.
 - **Shaxsiy xabar**: ikki o'yinchi bir-biriga «Maftun bo'lish» qilgandan keyingina; ungacha faqat umumiy chat. Xodimlarga (admin/CEO/creator) cheklov yo'q.
 - **Xodimlar**: CEO va creator — sovg'a va emoji bepul, yuraklari to'planib boradi (kunlik qo'shilmaydi). Admin — sovg'a yurak evaziga, emoji coin evaziga; o'yinchilarga kuniga jami 10 000 ❤ gacha qo'sha oladi (`ADMIN_GIVE`), o'ziga emas; adminning o'z balansi har kuni 11 000 ❤ ga tenglanadi (`ADMIN_DAILY`, eski balans 0).
-- **O'pish**: o'zaro o'pishda yurak qo'shilmaydi (faqat ochko); aylanuvchi nur va zarrachalar yo'q; o'pich to'g'ri chiziqda uchadi, yetib borganda bitta o'pish ovozi (`public/sfx/kiss.mp3`).
+- **O'pish**: o'zaro o'pishda yurak qo'shilmaydi (faqat ochko); o'yindagi o'pishish ovozsiz va tez — natija ~0.5 s da, navbat ~1.5 s da keyingi odamga o'tadi.
+- **O'pishlar soni (💋)** har stol uchun alohida: boshqa stolga o'tganda yoki chiqib qayta kirganda 0 dan boshlanadi (umumiy reyting o'zgarmaydi). Son 💋 ichida, o'rtada.
 - **Gubka 🧽 / sovun 🧼**: pomidor, tuxum, o'pich, pul va qurbaqani — hammasini yuvadi.
 - **Stolga kirish**: har kirishda (qayta kirish, boshqa stolga o'tish) avatar toza — sovg'alar va o'pich izlari qaytmaydi.
 
@@ -134,8 +135,9 @@ Admin/creator menyusi botda: /admin, /creator; o'yinda ☰ → 🛡 panel.
 
 ## Sovg'a effektlari va ovozlar
 - Ichimliklar uchayotganda stakan asta-sekin to'ladi (pufakchalar bilan), yetganda "jiring" ovozi.
-- O'pich (`_kis`) avatarning tasodifiy joyiga yopishadi; **100 dollar** (`_stk`, 10 ❤) ham o'pich kabi sekin uchib borib avatarga yopishib qoladi (qog'oz shitirlashi ovozi bilan); **qurbaga** (`_hop`) esa sakrab-sakrab boradi va har sakrashda vaqillaydi, avatarda ham vaqti-vaqti bilan sakrab qo'yadi; pomidor (`_spl`) va tuxum (`_egg`) avatarga urilib, dog' qoldiradi
+- O'pich (`_kis`) avatarning tasodifiy joyiga yopishadi; **100 dollar** (`_stk`, 10 ❤) ham o'pich kabi sekin uchib borib avatarga yopishib qoladi (qog'oz shitirlashi ovozi bilan); **qurbaqa** (`_hop`) sakramaydi — o'pich kabi aylanib uchib borib avatarga yopishadi (bir marta vaqillaydi); pomidor (`_spl`) va tuxum (`_egg`) avatarga urilib, dog' qoldiradi
   (avatarda 6 tagacha iz turadi, o'yinchi stoldan chiqqanda tozalanadi).
+- Har sovg'a o'zi turadigan joyga uchadi (bosh kiyim — chap tepa burchakka qiya kiyiladi, ichimlik — o'ng pastga). Yo'lda ovoz yo'q, yetib borganda bitta ovoz.
 - Ketma-ket yuborilganda tezlashadi: 1–2 ta sekin, 3–10 asta tezlashadi, 10 dan ko'pi tez uchadi. Chatda bir xil sovg'alar bitta qatorda ×N.
 - Barcha sovg'a, imo-ishora, butilka, o'pish, haydash/saqlash, g'ildirak uchun ovoz (Web Audio, fayl yuklanmaydi).
   O'chirish: ⚙ Sozlamalar → 🔊 Ovoz.
@@ -155,6 +157,21 @@ Admin/creator menyusi botda: /admin, /creator; o'yinda ☰ → 🛡 panel.
 - Oflayn odamga yangi xabar haqida bot xabar beradi (har suhbat uchun 2 daqiqada bir marta) va "Javob berish" tugmasi bilan.
 - O'yin chati: meniki o'ngda, boshqalarniki chapda; xabarga bosib **javob berish**, ismga bosib **@belgilash** (belgilangan odamga ovozli signal).
 - Eslatma: Render bepul rejasida rasm va ovozli xabar fayllari server qayta ishga tushganda o'chadi (matnlar db.json zaxirasida saqlanadi).
+
+## Tillar: o'zbek, rus, ingliz
+- ⚙ Sozlamalar → 🇺🇿 O'zbek / 🇷🇺 Русский / 🇬🇧 English. Birinchi ochilishda Telegram tiliga qarab tanlanadi (ru/uk/kk/… → rus, en → ingliz, qolgani — o'zbek).
+- Tarjimalar: `public/js/i18n-ru.js`, `public/js/i18n-en.js` (o'zbekcha matn → tarjima lug'ati). Faqat rus/ingliz tanlanganda yuklanadi, o'zbekchada qo'shimcha yuklama yo'q.
+  Yangi matn qo'shsangiz va tarjimasi bo'lmasa — o'zbekcha ko'rinaveradi. Chat xabarlari va ismlar tarjima qilinmaydi.
+- Bot ham /start xabari va tugmalarni foydalanuvchi tilida yozadi.
+
+## Shaxsiy chat — Telegram uslubida
+- Naqshli fon (o'zimiz chizgan: yurak, butilka, toj, nota…), oq (kiruvchi) va och yashil (chiquvchi) pufaklar dumcha bilan, vaqt va ✓✓ pufak ichida,
+  kun ajratgichlari (Bugun / Kecha / sana), suzib turuvchi sarlavha va xabar maydoni. Qo'ng'iroq tugmasi yo'q. Qorong'i mavzuda — Telegram tungi ranglari.
+
+## Tezlik
+- Server js/css/html/svg ni brotli/gzip bilan siqib beradi, ETag/304; css/js havolalariga mazmun xeshi qo'shiladi (`?v=…`) — 1 yil keshlanadi, o'zgarsa darhol yangilanadi.
+- Rasmlar 7 kun keshlanadi; sovg'a PNG lari sifat yo'qotmasdan ~55% kichraytirildi; skriptlar `defer`, shriftlar bloklamaydi; kirishdagi 2 soniyalik kutish olib tashlandi;
+  zarracha effektlari endi kod bilan chiziladi (1 MB atlas yuklanmaydi); butun ekranni xiralashtirish (blur) o'chirildi.
 
 ## Dizayn (v8 — "Spin the Bottle" uslubi)
 - Stol: och yog'och fon (standart) + o'yma yog'och gul naqsh, to'q sariq dumaloq tugmalar. Qo'shimcha fonlar: Qayin, Qizil yog'och, Yong'oq va avvalgi rangli/naqshli fonlar (`public/img/bg/`).

@@ -3,10 +3,11 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#c8742a">
 <title>Spin the Bottle</title>
-<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:ital,wght@1,600&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:ital,wght@1,600&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <link rel="preconnect" href="https://cdn.jsdelivr.net">
 <link rel="stylesheet" href="css/app.css">
-<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script>/* til: tanlangan (localStorage) yoki Telegram tili; o'zbekchadan boshqasida lug'at ulanadi */(function(){var L='';try{L=localStorage.getItem('lang')||''}catch(e){}if(!/^(uz|ru|en)$/.test(L)){L='uz';try{var d=new URLSearchParams(location.hash.slice(1)).get('tgWebAppData'),u=d&&new URLSearchParams(d).get('user'),c=u?String(JSON.parse(u).language_code||''):'';L=/^(ru|uk|be|kk|ky|tg)/.test(c)?'ru':(!c||/^uz/.test(c))?'uz':'en'}catch(e){}}document.documentElement.lang=L;var F={ru:'js/i18n-ru.js',en:'js/i18n-en.js'}[L];if(F)document.write('<script src="'+F+'"><\/script>')})()</script>
+<script src="https://telegram.org/js/telegram-web-app.js" defer></script>
 </head><body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="g3d" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset=".55" stop-color="#fdfbf8"/><stop offset="1" stop-color="#ddd4cb"/></linearGradient></defs></svg>
 
@@ -72,16 +73,18 @@
   <div id="dml"></div>
   <div class="msft"><button class="pill3 gr shine" id="msp">🍾 O'yinni boshlash</button></div></div>
 <div class="scr" id="dmv">
-  <div class="dmhd"><button class="b3 wh" id="dmb" aria-label="back">‹</button><div id="dmh"></div><button class="b3 wh" id="dmk" aria-label="menu">⋮</button></div>
+  <div class="dmhd"><button class="dmc" id="dmb" aria-label="back"></button><div id="dmh"></div><button class="dmc" id="dmk" aria-label="menu"></button></div>
   <div id="dmm"></div>
-  <div id="dmrb"></div><div class="prg" id="dmpg"><i></i></div>
-  <div id="dmrec"><i class="rdot"></i><b id="dmrt">0:00</b><span>Ovoz yozilmoqda...</span><button class="pill3 ol sbtn" id="dmrc">Bekor</button><button class="pill3 gr sbtn" id="dmrs">Yuborish</button></div>
-  <div id="dmlk"></div>
-  <div id="dmx"><label class="b3 yl" id="dmfl"><input type="file" id="dmf" accept="image/*"></label><input id="dmi" maxlength="1000" placeholder="Xabar..." enterkeyhint="send" autocomplete="off"><button class="b3 bl" id="dmmic" aria-label="voice"></button><button class="b3 gr" id="dms2" aria-label="send"></button></div></div>
+  <div id="dmbot">
+    <div id="dmlk"></div>
+    <div id="dmrb"></div><div class="prg" id="dmpg"><i></i></div>
+    <div id="dmrec"><i class="rdot"></i><b id="dmrt">0:00</b><span>Ovoz yozilmoqda...</span><button class="pill3 ol sbtn" id="dmrc">Bekor</button><button class="pill3 gr sbtn" id="dmrs">Yuborish</button></div>
+    <div id="dmx"><label class="dmc" id="dmfl" aria-label="attach"><input type="file" id="dmf" accept="image/*"></label><div class="dmpill"><input id="dmi" maxlength="1000" placeholder="Xabar" enterkeyhint="send" autocomplete="off"></div><button class="dmc" id="dmmic" aria-label="voice"></button><button class="dmc snd" id="dms2" aria-label="send"></button></div>
+  </div></div>
 <div id="dmn"></div><div id="imv"></div>
 <canvas id="fx"></canvas><div id="md"><div id="mw"><button class="b3 wh" id="mx" aria-label="close">×</button><div id="mb"></div></div></div><div id="toast"></div>
-<script src="js/emoji.js"></script>
-<script src="js/frames.js"></script>
-<script src="js/app.js"></script>
-<script src="js/dm.js"></script>
+<script src="js/emoji.js" defer></script>
+<script src="js/frames.js" defer></script>
+<script src="js/app.js" defer></script>
+<script src="js/dm.js" defer></script>
 </body></html>

@@ -135,6 +135,7 @@ const server = http.createServer(async (req, res) => {
       case '/api/dms': return json(res, dm.search(id, b.q));
       case '/api/dmb': { const r = dm.block(id, b.peer, !!b.on); return json(res, r); }
       case '/api/sub': return json(res, await require('./sub').check(id, true));
+      case '/api/setlang': { const l = String(b.lang || ''); if (!['uz', 'ru', 'en'].includes(l)) return json(res, { ok: false }); u.lang = l; require('./db').touch(); return json(res, { ok: true }); }
       case '/api/wheel': return json(res, b.spin ? core.wheel(id) : b.buyH !== undefined ? core.wheelBuy(id, b.buyH) : Object.assign({ ok: true, hearts: u.hearts || 0 }, core.wheelInfo(id)));
       case '/api/daily': return json(res, core.daily(id, !!b.claim));
       case '/api/bottles': return json(res, core.bottles(id, b));
@@ -166,12 +167,7 @@ const server = http.createServer(async (req, res) => {
     return json(res, { ok: false }, 404);
   }
   let p = url.pathname === '/' ? '/index.html' : url.pathname; p = path.normalize(p).replace(/^(\.\.[/\\])+/, '');
-  const f = path.join(PUB, p);
-  if (!f.startsWith(PUB)) { res.writeHead(403); return res.end(); }
-  fs.readFile(f, (e, d) => {
-    if (e) { res.writeHead(404); return res.end('404'); }
-    res.writeHead(200, { 'Content-Type': MIME[path.extname(f)] || 'application/octet-stream', 'Cache-Control': /\/img\//.test(p) ? 'public, max-age=86400' : 'no-cache' }); res.end(d);
-  });
+  return require('./static').serve(req, res, PUB, p, MIME, url.search);   // siqish + ETag/304 + versiyali css/js
 });
 
 const wss = new WebSocketServer({ server, path: '/ws', maxPayload: 2048 });

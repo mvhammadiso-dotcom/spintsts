@@ -185,6 +185,7 @@ const avBg = p => `linear-gradient(145deg,hsl(${hue(p)},68%,64%),hsl(${(hue(p) +
 const av = p => `<div class="ph" style="background:${avBg(p)}">${p.photo ? `<img src="${esc(p.photo)}" referrerpolicy="no-referrer" onerror="this.remove()">` : esc((p.name || '?')[0].toUpperCase())}</div>`;
 const label = p => `${gIc(p.gender)}<span style="overflow:hidden;text-overflow:ellipsis">${esc(p.name)}${p.age ? ', ' + p.age : ''}</span>`;
 const fmtK = n => { n = +n || 0; if (n < 1000) return String(n); const [d, u] = n < 1e6 ? [1e3, 'k'] : [1e6, 'M']; const v = n / d; return (v < 10 ? Math.floor(v * 10) / 10 : Math.floor(v)) + u; };
+const rkSet = () => { const e = $('rk'); if (e) e.textContent = me && me.stars ? '★' + fmtK(me.stars) : ''; };   // ★0 ko'rsatilmaydi
 const RANK = { creator: 3, ceo: 2, admin: 1, player: 0 };
 function toast(t) { const e = $('toast'); e.innerHTML = emoHtml(esc(t)); e.style.display = 'block'; e.style.animation = 'none'; void e.offsetWidth; e.style.animation = ''; clearTimeout(toast.t); toast.t = setTimeout(() => e.style.display = 'none', 2800); }
 async function api(p, b = {}) { try { const r = await fetch('/api/' + p, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...b, initData }) }); return await r.json(); } catch { return { ok: false, msg: 'Tarmoq xatosi' }; } }
@@ -235,9 +236,10 @@ const MODE = QS.get('p') === 'msgs' || START === 'msgs' ? 'msgs' : 'game', PEER0
 let inGame = false;
 (() => {
   const L = (id, txt, d0, st) => { $(id).innerHTML = [...txt].map((c, i) => `<b style="animation-delay:${(d0 + i * st).toFixed(2)}s">${c === ' ' ? '&nbsp;' : c}</b>`).join(''); };
-  L('tw1', 'Spin the', .9, .05); L('tw2', 'Bottle', 1.25, .07);
+  L('tw1', 'Spin the', .2, .03); L('tw2', 'Bottle', .42, .045);
 })();
 setTimeout(() => $('bar0').firstChild.style.width = '70%', 50);
+const T0 = Date.now();   // kirish: ortiqcha kutish yo'q — server javob berishi bilan (kamida 0.7 s animatsiya)
 (async () => {
   const r = await api('me');
   if (!r.ok) { $('bar0').style.display = 'none'; $('lmsg').textContent = !initData ? "Iltimos, o'yinni Telegram bot orqali oching" : (r.msg || 'Xato'); return; }
@@ -246,7 +248,7 @@ setTimeout(() => $('bar0').firstChild.style.width = '70%', 50);
     $('bar0').style.display = 'none';
     if (MODE === 'msgs') { if (!me.gender || !(me.age >= 18)) return onboard(); connect(); openMsgs('msgs'); if (PEER0) setTimeout(() => openDM(PEER0, 'msgs'), 300); return; }
     $('go').style.display = 'inline-flex';
-  }, 1900);
+  }, Math.max(150, 700 - (Date.now() - T0)));
 })();
 $('go').onclick = () => { if (!me.gender || !(me.age >= 18)) return onboard(); inGame = true; show('game'); connect(); };
 let obG = '', obA = 18;
@@ -300,7 +302,7 @@ function drawSeats() {
     e.className = 'seat' + (p ? '' : ' empty') + (p && !prev[p.id] ? ' nw' : '') + (p && p.vip ? ' vip' : '') + (p && frameOk(p.frame) ? ' hasfr' + (frameRound(p.frame) ? ' fround' : '') + (frameNamed(p.frame) ? ' fnamed' : '') : '');
     if (p && vipHide.has(p.id)) e.style.visibility = 'hidden';
     const q = SP[i] || [50, 50]; e.style.left = q[0] + '%'; e.style.top = q[1] > 70 ? `min(${q[1]}%, calc(100% - var(--ss, 60px) * .62 - 24px))` : q[1] + '%';   // pastki qator: ism kesilmasin
-    e.innerHTML = p ? `${av(p).replace(/<\/div>$/, marksHtml(p.id) + '</div>')}${p.frame ? frameSvg(p.frame, '', p.name) : ''}${p.kisses ? `<div class="kb">${fmtK(p.kisses)}</div>` : ''}${lipHtml(p.id)}${decoHtml(p.id)}${p.nn && npMeta(p.nn) ? `<div class="nm nmp">${nnHtml(p.nn, p)}</div>` : `<div class="nm">${label(p)}</div>`}` : '<div class="ph"></div>';
+    e.innerHTML = p ? `${av(p).replace(/<\/div>$/, marksHtml(p.id) + '</div>')}${p.frame ? frameSvg(p.frame, '', p.name) : ''}${(room.kc || {})[p.id] ? `<div class="kb"><b>${fmtK(room.kc[p.id])}</b></div>` : ''}${lipHtml(p.id)}${decoHtml(p.id)}${p.nn && npMeta(p.nn) ? `<div class="nm nmp">${nnHtml(p.nn, p)}</div>` : `<div class="nm">${label(p)}</div>`}` : '<div class="ph"></div>';
     if (p) { e.dataset.uid = p.id; e.onclick = () => seatTap(p); }
     t.appendChild(e); seatEls[i] = e;
   });
@@ -337,7 +339,7 @@ function hint(uid) {
   const [sx, sy] = SP[i], hx = sx + (50 - sx) * .62, hy = sy + (54.5 - sy) * .62,   /* katta o'rindiqlar: ko'rsatkich markazga yaqinroq */ W = $('tbl').clientWidth, H = $('tbl').clientHeight;
   const a = Math.atan2((sy - hy) * H, (sx - hx) * W) * 180 / Math.PI;
   h.style.left = hx + '%'; h.style.top = hy + '%'; h.style.setProperty('--a', a + 'deg');
-  h.innerHTML = 'Butilkani<br>aylantiradi<i>➜</i>'; h.style.display = 'block';
+  h.innerHTML = (window.I18N_TR ? I18N_TR('Butilkani<br>aylantiradi') : 'Butilkani<br>aylantiradi') + '<i>➜</i>'; h.style.display = 'block';
 }
 function countdown(ms) { clearInterval(ptimer); const end = Date.now() + ms; const f = () => { const s = Math.max(0, Math.ceil((end - Date.now()) / 1000)); $('pn').textContent = s; if (!s) clearInterval(ptimer); }; f(); ptimer = setInterval(f, 250); }
 function pairShow(a, b) {
@@ -389,7 +391,7 @@ const waitStatus = need => { const s = $('st'); status(WAITTXT[need || ''] || WA
 
 function on(m) {
   switch (m.t) {
-    case 'hello': me = m.me; me.blk = m.blk || []; imgMapsSet(m); if (typeof dmBadge === 'function') { dmUnread = m.dmu || 0; dmBadge(); } gifts = m.gifts; gestures = m.gestures || []; levels = m.levels; $('sc').textContent = fmtK(me.hearts); $('rk').textContent = '★' + fmtK(me.stars); buildTray(); applyIcons(m.icons); if (!dailyCheck.done) { dailyCheck.done = 1; setTimeout(dailyCheck, 1800); }
+    case 'hello': me = m.me; me.blk = m.blk || []; imgMapsSet(m); if (typeof dmBadge === 'function') { dmUnread = m.dmu || 0; dmBadge(); } gifts = m.gifts; gestures = m.gestures || []; levels = m.levels; $('sc').textContent = fmtK(me.hearts); rkSet(); buildTray(); applyIcons(m.icons); if (!dailyCheck.done) { dailyCheck.done = 1; setTimeout(dailyCheck, 1800); }
       api('mlist', { tab: 'fav' }).then(r => { if (r.ok) mfav = r.fav; }); api('wheel').then(r => { if (r.ok) $('wdot').classList.toggle('on', !!r.free); }); break;
     case 'costs': { const n = Date.now(); cost = { k: m.k, s: m.s, min: m.min, kAt: n + (m.kf || 0), sAt: n + (m.sf || 0) }; kickTick(); break; }
     case 'profile': ws.final = 1; onboard(); break;
@@ -401,14 +403,14 @@ function on(m) {
     case 'gift': onGift(m); break;
     case 'gesture': onGesture(m); break;
     case 'media': playMedia(m); break;
-    case 'room': room = m; room.deco = room.deco || {}; room.lips = room.lips || {}; kicks = {}; for (const k of m.kicks || []) kicks[k.uid] = { by: k.by, end: Date.now() + k.ms };
+    case 'room': room = m; room.deco = room.deco || {}; room.lips = room.lips || {}; room.kc = room.kc || {}; kicks = {}; for (const k of m.kicks || []) kicks[k.uid] = { by: k.by, end: Date.now() + k.ms };
       $('chat').innerHTML = ''; sys(`🍾 ${m.id}-stolga xush kelibsiz! Navbatingiz kelganda butilkaga bosing.`); pairHide(); clearInterval(ptimer); drawSeats(); botRot = 0; setBottle(0, 0);
       $('btl').style.opacity = 1; $('btl').classList.remove('my'); $('hint').style.display = 'none';
       playMedia(m.media || { stop: 1 }); m.chat.forEach(addMsg); $('newm').classList.remove('on');
       if (m.state === 'wait') waitStatus(m.need); else if (m.state === 'turn') { status(''); hint(m.turn); } else status('');
       setBtl(); giftTo = null; buildTray(); { const mp = room.seats.find(x => x && x.id === me.id); if (isBig(mp)) { vipHide.add(mp.id); drawSeats(); setTimeout(() => grandEntry(mp), 350); } } break;
-    case 'join': { room.seats[m.seat] = m.p; room.deco = room.deco || {}; room.lips = room.lips || {}; if (m.deco) room.deco[m.p.id] = m.deco; else delete room.deco[m.p.id]; if (m.lips) room.lips[m.p.id] = 1; const big = isBig(m.p) && m.p.id !== me.id; if (big) vipHide.add(m.p.id); drawSeats(); if (big) grandEntry(m.p); } { const [x, y] = seatXY(m.p.id); emit('magic', x, y, 5, { v0: .5, v1: 2.5, g: 0, life: 50 }); } break;
-    case 'leave': { const p = room.seats[m.seat]; room.seats[m.seat] = null; if (p) { delete room.deco[p.id]; delete room.lips[p.id]; delete kicks[p.id]; } if (giftTo && p && giftTo.id === p.id) { giftTo = null; buildTray(); } drawSeats(); break; }
+    case 'join': { room.seats[m.seat] = m.p; room.deco = room.deco || {}; room.lips = room.lips || {}; (room.kc = room.kc || {})[m.p.id] = 0; if (m.deco) room.deco[m.p.id] = m.deco; else delete room.deco[m.p.id]; if (m.lips) room.lips[m.p.id] = 1; const big = isBig(m.p) && m.p.id !== me.id; if (big) vipHide.add(m.p.id); drawSeats(); if (big) grandEntry(m.p); } { const [x, y] = seatXY(m.p.id); emit('magic', x, y, 5, { v0: .5, v1: 2.5, g: 0, life: 50 }); } break;
+    case 'leave': { const p = room.seats[m.seat]; room.seats[m.seat] = null; if (p) { delete room.deco[p.id]; delete room.lips[p.id]; delete (room.kc || {})[p.id]; delete kicks[p.id]; } if (giftTo && p && giftTo.id === p.id) { giftTo = null; buildTray(); } drawSeats(); break; }
     case 'lock': room.locked = m.locked; hdr(); sys(m.locked ? '🔒 Stol qulflandi' : '🔓 Stol ochildi'); break;
     case 'theme': room.theme = m.theme; room.img = m.img || ''; hdr(); if (m.by) sys(`🎨 ${m.by} stol fonini o'zgartirdi`); break;
     case 'wait': room.state = 'wait'; room.turn = room.target = null; mark(); clearInterval(ptimer); pairHide(); $('btl').style.opacity = 1; $('btl').classList.remove('my'); $('hint').style.display = 'none'; waitStatus(m.need); break;
@@ -434,7 +436,7 @@ function on(m) {
       break; }
     case 'result': {
       hap(m.kiss ? 'success' : 'warning', 1); clearInterval(ptimer); $('act').style.display = 'none'; $('pn').textContent = '';
-      if (m.ka) room.lips[m.to] = 1; if (m.kb) room.lips[m.from] = 1;
+      if (m.ka) room.lips[m.to] = 1; if (m.kb) room.lips[m.from] = 1; if (m.kc) Object.assign(room.kc = room.kc || {}, m.kc);
       if (m.kiss) {
         $('a1').classList.add('on'); $('a2').classList.add('on');   // aylanuvchi nurlar va zarrachalar yo'q
       }
@@ -443,9 +445,9 @@ function on(m) {
       if (!m.ka && !m.kb) sfx('thud');   // o'pish ovozi — o'pich yetib borganda (bir marta)
       for (const k in m.scores) {
         const p = pl(k), kc = m.kisses ? m.kisses[k] : undefined; if (p) { p.score = m.scores[k]; if (kc !== undefined) { p.kisses = kc; p.stars = Math.floor(kc / 2); } }
-        if (k === me.id) { me.score = m.scores[k]; const got = kc !== undefined && kc > (me.kisses || 0); if (kc !== undefined) { me.kisses = kc; me.stars = Math.floor(kc / 2); $('rk').textContent = '★' + fmtK(me.stars); } if (got) buildTray(); setHearts(m.hearts[k], m.kiss ? '+1' : ''); }
+        if (k === me.id) { me.score = m.scores[k]; const got = kc !== undefined && kc > (me.kisses || 0); if (kc !== undefined) { me.kisses = kc; me.stars = Math.floor(kc / 2); rkSet(); } if (got) buildTray(); setHearts(m.hearts[k]); }
       }
-      setTimeout(() => { pairHide(); drawSeats(); }, 2100); break; }
+      setTimeout(() => { pairHide(); drawSeats(); }, 1200); break; }
     case 'kick': sfx('thud'); kicks[m.uid] = { by: m.by, end: Date.now() + m.ms }; sys(`👢 ${m.byName} ${m.name} ni haydamoqchi! ${m.by === me.id ? '' : 'Saqlash uchun 🛡 bosing'}`, 'kick'); drawSeats(); if (m.uid === me.id) { hap('error', 1); toast(`👢 Sizni haydashmoqchi! ${Math.round(m.ms / 1000)} soniya`); } break;
     case 'kickend': delete kicks[m.uid]; drawSeats(); break;
     case 'kickdone': delete kicks[m.uid]; sys(`⛔ ${m.name} stoldan ${m.min} daqiqaga haydaldi`, 'kick'); break;
@@ -698,10 +700,11 @@ const combo = {};
 function speedOf(from) { const now = Date.now(), c = combo[from] && now - combo[from].t < 2500 ? combo[from] : { n: 0 }; c.n++; c.t = now; combo[from] = c; return c.n <= 2 ? 1 : c.n <= 10 ? 1 - (c.n - 2) * .055 : .4; }
 function onGift(m) {
   const A = pl(m.from), B = pl(m.to); if (m.from === me.id) setHearts(m.h);
-  if (m.kc !== undefined) { if (B) { B.kisses = m.kc; B.stars = Math.floor(m.kc / 2); } if (m.to === me.id) { me.kisses = m.kc; me.stars = Math.floor(m.kc / 2); $('rk').textContent = '★' + fmtK(me.stars); } setTimeout(() => { const se2 = seatEl(m.to); if (se2) { let kb = se2.querySelector('.kb'); if (!kb) { kb = document.createElement('div'); kb.className = 'kb'; se2.appendChild(kb); } kb.textContent = fmtK(m.kc); kb.style.animation = 'bump .5s'; } }, 1500); }
+  if (m.tk !== undefined) (room.kc = room.kc || {})[m.to] = m.tk;
+  if (m.kc !== undefined) { if (B) { B.kisses = m.kc; B.stars = Math.floor(m.kc / 2); } if (m.to === me.id) { me.kisses = m.kc; me.stars = Math.floor(m.kc / 2); rkSet(); } setTimeout(() => { const se2 = seatEl(m.to); if (se2) { let kb = se2.querySelector('.kb'); if (!kb) { kb = document.createElement('div'); kb.className = 'kb'; se2.appendChild(kb); } kb.innerHTML = '<b>' + fmtK(m.tk !== undefined ? m.tk : m.kc) + '</b>'; kb.style.animation = 'bump .5s'; } }, 1500); }
   const batch = m.grp && lastGrp.from === m.from && lastGrp.e === m.e && Date.now() - lastGrp.t < 800;
   if (m.grp) lastGrp = { from: m.from, e: m.e, t: Date.now() };
-  const GS = giftSnd(m.e); if (GS && !batch) playF(GS);   // yo'lda — sovg'aning o'z ovozi
+  const GS = giftSnd(m.e);   // sovg'aning o'z ovozi — faqat yetib borganda
   const key = m.from + '|' + (m.grp || m.to) + '|' + m.e, lastL = $('chat').lastElementChild;
   if (!batch && lastL && lastL.dataset.k === key && Date.now() - (+lastL.dataset.t) < 5000 && !m.magic) {   // bir xil sovg'alar bitta qatorda: ×N
     const n = (+lastL.dataset.n || 1) + 1; lastL.dataset.n = n; lastL.dataset.t = Date.now(); let ce = lastL.querySelector('.cnt');
@@ -713,41 +716,45 @@ function onGift(m) {
     push(d, m.from);
   }
   { const CG = gifts.find(x => x.e === m.e); if (CG && CG.car && !m.mk) return carDrive(m, CG.car, batch); }
-  if (isHop(m.e) && !m.mk) return frogHop(m, batch);   // qurbaga sakrab boradi   // mashina: yurib boradi, tutun, motor ovozi
-  const se = seatEl(m.to), [x1, y1] = seatXY(m.from); let [x2, y2] = seatXY(m.to);
+  const frog = isHop(m.e) && !m.mk;   // qurbaqa sakramaydi: aylanib uchib borib avatarga yopishadi
+  const se = seatEl(m.to), [x1, y1] = seatXY(m.from); let [x2, y2] = seatXY(m.to), tw = 0;
   if (se) {
     const r = se.getBoundingClientRect();
     if (m.mk) { x2 = r.left + r.width * m.mk.x / 100; y2 = r.top + r.height * m.mk.y / 100; }
-    else if (m.slot === 'hat') { x2 = r.left + r.width * .06; y2 = r.top + r.height * .02; }   // toj/shapka — chap tepa (o'pish soni o'ng tepada) else if (m.slot === 'drk') { x2 = r.right - r.width * .06; y2 = r.bottom - r.height * .12; } else { x2 = r.left + r.width * .06; y2 = r.bottom - r.height * .12; }
+    else {   // sovg'a turadigan joyni o'lchaymiz — aynan o'sha joyga, o'sha o'lchamda uchadi
+      const pr = document.createElement('img'); pr.className = 'dc ' + (m.slot || 'oth'); pr.style.cssText = 'visibility:hidden;animation:none;transition:none'; pr.src = m.e; pr.alt = '';
+      const nm = se.querySelector('.nm'); if (nm) nm.parentNode.insertBefore(pr, nm); else se.appendChild(pr);
+      const q = pr.getBoundingClientRect(); pr.remove();
+      if (q.width) { tw = q.width; x2 = q.left + q.width / 2; y2 = q.top + (q.height || q.width) / 2; }
+    }
   }
-  const sp = batch ? .4 : speedOf(m.from), drink = m.slot === 'drk' && !m.magic, throwN = m.fx === 'splat' || m.fx === 'egg';
-  const stick = m.fx === 'stick', kiss = m.fx === 'kiss' || stick, FLY = Math.round(2600 * Math.max(.6, sp)), quiet = sp < .7;
+  const sp = batch ? .4 : speedOf(m.from), drink = m.slot === 'drk' && !m.magic;
+  const stick = m.fx === 'stick', kiss = m.fx === 'kiss' || stick, spin = m.fx === 'kiss' || frog, FLY = Math.round(2600 * Math.max(.6, sp));
   const f = document.createElement('div'); f.className = 'gfl' + (drink ? ' drink' : '');
   f.innerHTML = drink ? `<img class="gi base" src="${esc(m.e)}" alt=""><img class="gi fill${m.mono ? ' mono' : ''}" src="${esc(m.e)}" alt="" style="animation-duration:${FLY}ms"><i class="bub"></i><i class="bub"></i><i class="bub"></i>` : GI(m.e, m.mono);
   f.style.left = x1 - 23 + 'px'; f.style.top = y1 - 23 + 'px'; document.body.appendChild(f);
-  // yuboruvchidan qabul qiluvchiga: to'g'ri chiziq bo'ylab, o'lchami va burchagi o'zgarmasdan, sekin (sakramaydi, aylanmaydi)
-  // uchayotgan sovg'a o'lchami = avatar yonida turadigan o'lchami (bir xil)
+  // to'g'ri chiziq bo'ylab; o'lchami — turadigan joyidagi o'lcham; o'pich va qurbaqa aylanib boradi; uchishda ovoz yo'q
   const sw = se ? se.getBoundingClientRect().width : 60, PCT = m.mk ? (stick ? .64 : m.fx === 'kiss' ? .42 : .5) * (m.mk.s || 1) : m.slot === 'hat' ? .48 : .4;
-  const dx = x2 - x1, dy = y2 - y1, fs = Math.max(.35, Math.min(1.6, sw * PCT / 46)), rot = m.mk && kiss ? m.mk.a : 0, T = (x, y) => `translate(${x}px,${y}px) scale(${fs}) rotate(${rot}deg)`;
-  const kf = [{ transform: T(0, 0), opacity: 0 }, { transform: T(dx * .04, dy * .04), opacity: 1, offset: .05 }, { transform: T(dx, dy), opacity: 1 }];
-  try { f.animate(kf, { duration: FLY, easing: 'linear', fill: 'forwards' }); } catch { f.style.transform = T(0, 0); f.style.transition = `transform ${FLY}ms linear`; requestAnimationFrame(() => f.style.transform = T(dx, dy)); }
-  if (!quiet && !GS) { sfx('whoosh'); if (drink) setTimeout(() => sfx('pour', FLY / 1000 - .3), 200); } if (m.magic && !GS) sfx('magic');
-  setTimeout(() => {
+  const dx = x2 - x1, dy = y2 - y1, fs = Math.max(.3, Math.min(2.2, (tw || sw * PCT) / 46)), a1 = m.mk && kiss ? m.mk.a : 0, a0 = spin ? a1 - 720 : a1;
+  const T = (x, y, a) => `translate(${x}px,${y}px) scale(${fs}) rotate(${a}deg)`;
+  const kf = [{ transform: T(0, 0, a0), opacity: 0 }, { transform: T(dx * .04, dy * .04, a0 + (a1 - a0) * .04), opacity: 1, offset: .05 }, { transform: T(dx, dy, a1), opacity: 1 }];
+  try { f.animate(kf, { duration: FLY, easing: 'linear', fill: 'forwards' }); } catch { f.style.transform = T(0, 0, a1); f.style.transition = `transform ${FLY}ms linear`; requestAnimationFrame(() => f.style.transform = T(dx, dy, a1)); }
+  setTimeout(() => {   // yetib borganda — bitta ovoz
     room.deco = room.deco || {}; const d = (room.deco[m.to] = room.deco[m.to] || {}); const s2 = seatEl(m.to);
     if (m.mk) {
       (d.mk = d.mk || []).push(m.mk); if (d.mk.length > 6) d.mk.shift(); f.remove();
-      if (s2) { const ph = s2.querySelector('.ph'); const all = ph.querySelectorAll('.mk'); if (all.length >= 6) all[0].remove(); ph.insertAdjacentHTML('beforeend', markHtml(m.mk, 1));  }
-      if (stick) { sfx('stick'); if (m.to === me.id) hap('medium'); }
-      else if (m.fx === 'kiss') { sfx('kiss');   // yetib borganda — bitta o'pish ovozi
+      if (s2) { const ph = s2.querySelector('.ph'); const all = ph.querySelectorAll('.mk'); if (all.length >= 6) all[0].remove(); ph.insertAdjacentHTML('beforeend', markHtml(m.mk, 1)); }
+      if (stick) { if (!batch) sfx('stick'); if (m.to === me.id) hap('medium'); }
+      else if (m.fx === 'kiss') { if (!batch) sfx('kiss');
         if (s2) { s2.querySelectorAll('.gst.kissfx').forEach(x => x.remove()); const g = document.createElement('div'); g.className = 'gst kissfx'; g.innerHTML = iosEmo('💋', 1); s2.appendChild(g); tgMount(g);   // 💋 Telegram animatsiyasi
           setTimeout(() => g.classList.add('out'), 2600); setTimeout(() => g.remove(), 3100); } }
-      else { sfx('splat'); if (m.to === me.id) hap('heavy'); }
+      else { if (!batch) sfx('splat'); if (m.to === me.id) hap('heavy'); }
       return;
     }
-    f.style.opacity = 0; d[m.slot || 'oth'] = { e: m.e, m: m.mono };
+    f.style.opacity = 0; d[m.slot || 'oth'] = Object.assign({ e: m.e, m: m.mono }, frog ? { w: 1 } : {});
     if (s2) { s2.querySelectorAll('.dc.' + (m.slot || 'oth')).forEach(x => x.remove()); s2.querySelector('.nm').insertAdjacentHTML('beforebegin', `<img class="dc ${m.slot || 'oth'}${m.mono ? ' mono' : ''}" src="${esc(m.e)}" alt="">`); }
-    { const gc = gcat(m.e); if (GS) {} else if (gc && SFX['g_' + gc]) sfx('g_' + gc); else { sfx(drink ? 'clink' : m.slot === 'hat' ? 'sparkle' : 'pop'); if (!drink && m.slot !== 'hat' && !quiet) setTimeout(() => sfx('chime'), 90); } }   // har sovg'aning o'z ovozi
-    // sovg'a yetib borganda yulduzcha/yurakcha chiqmaydi
+    if (!batch) { const gc = gcat(m.e); if (GS) playF(GS); else if (frog) croak(0, 1); else if (m.magic) sfx('magic'); else if (gc && SFX['g_' + gc]) sfx('g_' + gc); else sfx(drink ? 'clink' : m.slot === 'hat' ? 'sparkle' : 'pop'); }
+    if (frog && m.to === me.id) hap('light');
   }, FLY - 40);
   setTimeout(() => f.remove(), FLY + 300);
 }
@@ -788,11 +795,10 @@ function carDrive(m, v, quiet) {
   const ang = Math.max(-20, Math.min(20, Math.atan2(dy, Math.abs(dx) || 1) * 180 / Math.PI)) * (right ? 1 : -1);
   const f = document.createElement('div'); f.className = 'carfl'; f.style.width = f.style.height = W + 'px'; f.innerHTML = `<img src="${esc(m.e)}" alt="">`; document.body.appendChild(f);
   const T = quiet ? 1500 : 2700, t0 = performance.now(); let lp = 0;
-  if (!quiet) carSound(v, T / 1000);
   const arrive = () => {
     f.remove(); room.deco = room.deco || {}; const d = (room.deco[m.to] = room.deco[m.to] || {}); d.oth = { e: m.e, m: m.mono };
     const s2 = seatEl(m.to); if (s2) { s2.querySelectorAll('.dc.oth').forEach(x => x.remove()); s2.querySelector('.nm').insertAdjacentHTML('beforebegin', `<img class="dc oth car" src="${esc(m.e)}" alt="">`); }
-    if (!quiet) carHorn(v); if (m.to === me.id) hap('success', 1);
+    if (!quiet) { const g = giftSnd(m.e); if (g) playF(g); else carHorn(v); } if (m.to === me.id) hap('success', 1);   // yetib borganda — bitta ovoz
   };
   const step = now => {
     const t = Math.min(1, (now - t0) / T), e = t < .5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2;
@@ -846,11 +852,11 @@ function flyFx(src, dst, img, kind) {
   const dx = x2 - x1, dy = y2 - y1, slap = kind === 'slap';
   const kf = slap ? [{ transform: 'translate(0,0) scale(.6) rotate(-60deg)', opacity: 0 }, { transform: `translate(${dx * .3}px,${dy * .3 - 40}px) scale(1.5) rotate(-90deg)`, opacity: 1, offset: .35 }, { transform: `translate(${dx}px,${dy}px) scale(1.25) rotate(25deg)`, opacity: 1 }]
     : [{ transform: 'translate(0,0) scale(.6)', opacity: 0 }, { transform: `translate(${dx * .08}px,${dy * .08}px) scale(1)`, opacity: 1, offset: .08 }, { transform: `translate(${dx}px,${dy}px) scale(1)`, opacity: 1 }];   // to'g'ri chiziqda, aylanmasdan
-  const T = slap ? 520 : 900; try { f.animate(kf, { duration: T, easing: slap ? 'cubic-bezier(.5,0,.9,.6)' : 'ease-in-out', fill: 'forwards' }); } catch {}
+  const T = slap ? 520 : 480; try { f.animate(kf, { duration: T, easing: slap ? 'cubic-bezier(.5,0,.9,.6)' : 'ease-in-out', fill: 'forwards' }); } catch {}
   setTimeout(() => {
     f.remove();
     if (slap) { sfx('slap'); dst.classList.remove('slapped'); void dst.offsetWidth; dst.classList.add('slapped'); emit('star', x2, y2, 8, { v0: 1.5, v1: 4, g: 0, life: 40, z0: .2, z1: .35 }); }
-    else { sfx('kiss'); dst.insertAdjacentHTML('beforeend', kissImg('lip')); }   // yetib borganda bitta o'pish ovozi
+    else dst.insertAdjacentHTML('beforeend', kissImg('lip'));   // o'yindagi o'pish — ovozsiz, tez
   }, T - 20);
 }
 // ---------- iOS emoji — avatar ustida jonli harakat (aylanmaydi): har emojiga o'z harakati va zarrachalari ----------
@@ -949,19 +955,48 @@ $('b4').onclick = e => {
 document.addEventListener('click', e => { if (!e.target.closest('#pop')) $('pop').classList.remove('on'); });
 $('hrt').onclick = () => shop(); $('b1').onclick = () => passUI(); $('b2').onclick = () => wheelUI(); $('b3').onclick = () => ratings(); $('b5').onclick = () => settings(); $('tbn').onclick = () => tables(); $('rf').onclick = () => { S({ t: 'switch' }); hap('light'); };
 function rules() {
-  modal(`<p class="mt">Qoidalar</p><div style="font-size:13px;font-weight:700;line-height:1.45">
-  <p>🍾 Navbatingizda <b>butilkaga bosing</b>. Butilka qarama-qarshi jinsdagi o'yinchini tanlaydi. Ikkalangiz ham <b>O'pish</b> ni tanlasangiz +10 ball, +1 ❤ va +1 💋.</p>
-  <p>👆 Boshqa o'yinchi avatariga <b>1 marta</b> bosing — sovg'a, <b>2-marta</b> — profil. O'z avataringizga 1 marta — <b>animatsiyali emoji</b>, 2-marta — shaxsiy profil.</p><p>✨ Sehrli ichimlik bitta bosishda yuboriladi; pastidagi <b>+ / −</b> bilan sonini tanlang (×2, ×3 ...): har biri qabul qiluvchiga +1 ❤.</p>
-  <p>🎁 Sovg'a tokchasidagi <b>+</b> orqali barcha qizlarga, barcha yigitlarga yoki hammaga birdan sovg'a yuborasiz.</p>
-  <p>👢 Profil kartasidan <b>haydash</b>: 30 soniyada hech kim 🛡 saqlamasa, o'yinchi shu stoldan ${cost.min} daqiqaga chiqadi. Kuniga birinchisi bepul, keyin 5, 10, 20 ...</p>
-  <p>⭐ Yulduz = o'pishlar / 2. Eng yuqori daraja — <b>${esc(levels.length ? levels[levels.length - 1][0] : 'Brilliand')}</b>: sehrli ichimlik ochiladi.</p>
-  <p>👑 7-stol — faqat VIP uchun. Stolga <b>raqami orqali</b> kirish mumkin: ☰ → Stollar. Chatda emoji — VIP / Premium pass uchun.</p><p>📅 Har kuni kiring — <b>kunlik bonus</b> (5 kunlik aylana). 🖼 <b>Ramkalar</b> yurak evaziga sotiladi. 🍾 <b>Butilka</b> (☰ menyuda) yurak evaziga tanlanadi va stoldagi hamma uchun aylanadi; boshqa odam uni 2 daqiqadan keyin almashtira oladi.</p></div>`);
+  const top = esc(levels.length ? levels[levels.length - 1][0] : 'Brilliand'), mn = cost.min, L = document.documentElement.lang;
+  const R = {
+    uz: [`Qoidalar`, `🍾 Navbatingizda <b>butilkaga bosing</b>. Butilka qarama-qarshi jinsdagi o'yinchini tanlaydi. Ikkalangiz ham <b>O'pish</b> ni tanlasangiz +10 ball va +1 💋.`,
+      `👆 Boshqa o'yinchi avatariga <b>1 marta</b> bosing — sovg'a, <b>2 marta</b> — profil. O'z avataringizga 1 marta — <b>animatsiyali emoji</b>, 2 marta — shaxsiy profil.`,
+      `✨ Sehrli ichimlik bitta bosishda yuboriladi; pastidagi <b>+ / −</b> bilan sonini tanlang (×2, ×3 ...): har biri qabul qiluvchiga +1 ❤.`,
+      `🎁 Sovg'a tokchasidagi <b>+</b> orqali barcha qizlarga, barcha yigitlarga yoki hammaga birdan sovg'a yuborasiz.`,
+      `👢 Profil kartasidan <b>haydash</b>: 30 soniyada hech kim 🛡 saqlamasa, o'yinchi shu stoldan ${mn} daqiqaga chiqadi. 15 daqiqada bir marta bepul, oraliqda — yurak evaziga: 5, 10, 20 ... 🛡 Saqlash ham shunday.`,
+      `⭐ Yulduz = o'pishlar / 2. Eng yuqori daraja — <b>${top}</b>: sehrli ichimlik ochiladi.`,
+      `💘 Shaxsiy xabar — ikkalangiz bir-biringizga <b>maftun</b> bo'lgandan keyin ochiladi.`,
+      `👑 7-stol — faqat VIP uchun. Stolga <b>raqami orqali</b> kirish mumkin: ☰ → Stollar. Chatda emoji — VIP / Premium pass uchun.`,
+      `📅 Har kuni kiring — <b>kunlik bonus</b> (5 kunlik aylana). 🖼 <b>Ramkalar</b> yurak evaziga sotiladi. 🍾 <b>Butilka</b> (☰ menyuda) yurak evaziga tanlanadi va stoldagi hamma uchun aylanadi; boshqa odam uni 2 daqiqadan keyin almashtira oladi.`],
+    ru: [`Правила`, `🍾 В свой ход <b>нажмите на бутылочку</b>. Она выберет игрока противоположного пола. Если вы оба выберете <b>Поцеловать</b> — +10 очков и +1 💋.`,
+      `👆 Нажмите на аватар другого игрока <b>1 раз</b> — подарок, <b>2 раза</b> — профиль. На свой аватар 1 раз — <b>анимированные эмодзи</b>, 2 раза — ваш профиль.`,
+      `✨ Волшебный напиток отправляется одним нажатием; кнопками <b>+ / −</b> под ним выберите количество (×2, ×3 ...): каждый даёт получателю +1 ❤.`,
+      `🎁 Кнопкой <b>+</b> на полке подарков можно отправить подарок сразу всем девушкам, всем парням или всем.`,
+      `👢 <b>Выгнать</b> — в карточке профиля: если за 30 секунд никто не нажмёт 🛡, игрок покинет этот стол на ${mn} мин. Раз в 15 минут бесплатно, в промежутке — за сердца: 5, 10, 20 ... 🛡 Спасение — так же.`,
+      `⭐ Звёзды = поцелуи / 2. Высший уровень — <b>${top}</b>: открывается волшебный напиток.`,
+      `💘 Личные сообщения открываются, когда вы оба стали <b>поклонниками</b> друг друга.`,
+      `👑 Стол 7 — только для VIP. За стол можно войти <b>по номеру</b>: ☰ → Столы. Эмодзи в чате — для VIP / Premium pass.`,
+      `📅 Заходите каждый день — <b>ежедневный бонус</b> (цикл 5 дней). 🖼 <b>Рамки</b> продаются за сердца. 🍾 <b>Бутылочка</b> (в меню ☰) выбирается за сердца и крутится для всех за столом; другой игрок сможет сменить её через 2 минуты.`],
+    en: [`Rules`, `🍾 On your turn <b>tap the bottle</b>. It picks a player of the opposite gender. If you both choose <b>Kiss</b> — +10 points and +1 💋.`,
+      `👆 Tap another player's avatar <b>once</b> — gift, <b>twice</b> — profile. Your own avatar once — <b>animated emoji</b>, twice — your profile.`,
+      `✨ The magic drink is sent with one tap; choose the amount with <b>+ / −</b> below it (×2, ×3 ...): each gives the recipient +1 ❤.`,
+      `🎁 With <b>+</b> on the gift shelf you can send a gift to all girls, all guys or everyone at once.`,
+      `👢 <b>Kick</b> from the profile card: if nobody taps 🛡 within 30 seconds, the player leaves this table for ${mn} min. Free once every 15 minutes, in between — for hearts: 5, 10, 20 ... 🛡 Save works the same way.`,
+      `⭐ Stars = kisses / 2. The top level — <b>${top}</b>: unlocks the magic drink.`,
+      `💘 Private messages open once you have both become each other's <b>admirers</b>.`,
+      `👑 Table 7 is VIP only. Join a table <b>by its number</b>: ☰ → Tables. Emoji in chat — for VIP / Premium pass.`,
+      `📅 Come back every day — <b>daily bonus</b> (5-day cycle). 🖼 <b>Frames</b> are sold for hearts. 🍾 The <b>bottle</b> (in the ☰ menu) is chosen for hearts and spins for everyone at the table; another player can change it after 2 minutes.`]
+  };
+  const X = R[L] || R.uz;
+  modal(`<p class="mt">${X[0]}</p><div class="noi18n" style="font-size:13px;font-weight:700;line-height:1.45">${X.slice(1).map(t => `<p>${t}</p>`).join('')}</div>`);
 }
+// til: o'zbek (asosiy), rus, ingliz — tanlov saqlanadi; almashtirilganda sahifa qayta yuklanadi (lug'at shunda ulanadi)
+const curLang = () => document.documentElement.lang || 'uz';
+function setLang(v) { if (v === curLang()) return; try { localStorage.setItem('lang', v); } catch {} hap('light'); api('setlang', { lang: v }).catch(() => {}); setTimeout(() => location.reload(), 120); }
 function settings() {
   const U = [['dark', 'moon', "Qorong'i"], ['light', 'sun2', "Yorug'"], ['auto', 'auto', 'Avto']];
   const tile = (k, col) => `<span class="sic ${col}${icPicK(k) ? ' pic' : ''}">${ic(k)}</span>`;
   const row = (k, col, t, f, sub = '') => `<button class="sr" onclick="${f}">${tile(k, col)}<b>${t}${sub ? `<small>${sub}</small>` : ''}</b><i class="chv">›</i></button>`;
   modal(`<p class="mt">Sozlamalar</p><div class="uisel">${U.map(([k, i, t]) => `<button class="${uiPref === k ? 'on' : ''}" onclick="setUI('${k}')">${I(i)}${t}</button>`).join('')}</div>
+  <div class="uisel lng noi18n">${[['uz', "🇺🇿 O'zbek"], ['ru', '🇷🇺 Русский'], ['en', '🇬🇧 English']].map(([k, t]) => `<button class="${curLang() === k ? 'on' : ''}" onclick="setLang('${k}')">${emoHtml(t.split(' ')[0])}${t.split(' ').slice(1).join(' ')}</button>`).join('')}</div>
   <div class="sme">${av(me)}<div class="n"><b>${label(me)}</b><div>${bdg(me.badges, me.role)}</div></div></div>
   <div class="stt"><div><b>${fmtK(me.kisses || 0)}</b><small>💋 o'pish</small></div><div><b>${fmtK(me.hearts || 0)}</b><small>❤ yurak</small></div><div><b>${fmtK(me.coins || 0)}</b><small>🪙 coin</small></div></div>
   <div class="sl">
@@ -1683,11 +1718,25 @@ function startM(i) { const x = ml[i], kind = showML.kind || 'music'; if (!staff(
 async function favM(i, el) { const x = ml[i], on = !mfav.includes(x.id); await api('mfav', { id: x.id, title: x.title, on }); mfav = on ? [...mfav, x.id] : mfav.filter(y => y !== x.id); el.textContent = on ? '★' : '☆'; }
 $('mch').onclick = () => { const l = mLeft(); if (l) return toast(`🎵 Musiqani ${l} soniyadan keyin almashtirish mumkin`); pickDlg(mcur && mcur.kind === 'video' ? 'video' : 'music', mcur && mcur.kind === 'audio' ? 'tg' : 'yt'); }; $('fv').onclick = () => { const l = mLeft(); if (l) return toast(`🎵 ${l} soniyadan keyin almashtirish mumkin`); pickDlg('video'); }; $('fm').onclick = () => { const l = mLeft(); if (l) return toast(`🎵 ${l} soniyadan keyin almashtirish mumkin`); pickDlg('music'); };
 
-// ---------- zarracha effektlari (APK dagi particles atlasi) ----------
+// ---------- zarracha effektlari: yulduz, konfetti, sehrli uchqun — kod bilan chiziladi (rasm yuklanmaydi) ----------
 const fxc = $('fx'), fx = fxc.getContext('2d'); let atl = null, spr = {}, parts = [], raf = 0;
 function fxSize() { const d = devicePixelRatio || 1; fxc.width = innerWidth * d; fxc.height = innerHeight * d; fx.setTransform(d, 0, 0, d, 0, 0); } addEventListener('resize', fxSize); fxSize();
-(async () => { try { const t = await (await fetch('img/fx/particles.atlas')).text(); let n; for (const l of t.split('\n')) { if (/^v_/.test(l)) n = l.trim(); else if (n && l.startsWith('bounds:')) { spr[n] = l.slice(7).split(',').map(Number); n = null; } }
-  const im = new Image(); im.src = 'img/fx/particles.png'; await im.decode(); atl = im; } catch {} })();
+(() => { try {
+  const c = document.createElement('canvas'); c.width = 260; c.height = 112; const g = c.getContext('2d');
+  const star = (cx, cy, R, r, n = 5) => { g.beginPath(); for (let i = 0; i < n * 2; i++) { const a = -Math.PI / 2 + i * Math.PI / n, q = i % 2 ? r : R; g.lineTo(cx + Math.cos(a) * q, cy + Math.sin(a) * q); } g.closePath(); };
+  // oltin yulduz (67x67)
+  let gr = g.createRadialGradient(33.5, 33.5, 2, 33.5, 33.5, 33); gr.addColorStop(0, '#fff7c2cc'); gr.addColorStop(1, '#ffd24a00'); g.fillStyle = gr; g.fillRect(0, 0, 67, 67);
+  star(33.5, 35, 24, 10.5); gr = g.createLinearGradient(0, 10, 0, 60); gr.addColorStop(0, '#fff3a8'); gr.addColorStop(.55, '#ffc83d'); gr.addColorStop(1, '#f08f12'); g.fillStyle = gr; g.fill(); g.lineWidth = 1.6; g.strokeStyle = '#fffbe6'; g.stroke();
+  spr.v_star = [0, 0, 67, 67];
+  // konfetti (44x39) — 4 rang, egilgan lenta
+  ['#ff4f8b', '#3ec1ff', '#ffd23f', '#5fe07a'].forEach((col, i) => { const x = 68 + i * 45, y = 0; g.save(); g.translate(x + 22, y + 19.5); g.rotate(-.35 + i * .25);
+    g.fillStyle = col; g.beginPath(); g.moveTo(-17, -6); g.bezierCurveTo(-6, -14, 4, 2, 17, -6); g.lineTo(17, 5); g.bezierCurveTo(4, 13, -6, -3, -17, 5); g.closePath(); g.fill();
+    g.fillStyle = '#ffffff55'; g.fillRect(-17, -6, 34, 3); g.restore(); spr['v_confetti' + (i + 1)] = [x, y, 44, 39]; });
+  // sehrli uchqun (32x30) — 4 qirrali yulduzcha
+  ['#ff7ad9', '#b78bff', '#ffe27a', '#ffffff'].forEach((col, i) => { const x = i * 33, y = 70, cx = x + 16, cy = y + 15; let rg = g.createRadialGradient(cx, cy, 0, cx, cy, 15); rg.addColorStop(0, col + 'cc'); rg.addColorStop(1, col + '00'); g.fillStyle = rg; g.fillRect(x, y, 32, 30);
+    star(cx, cy, 14, 3.2, 4); g.fillStyle = col; g.fill(); g.beginPath(); g.arc(cx, cy, 2.6, 0, 7); g.fillStyle = '#fff'; g.fill(); spr['v_magic' + (i + 1)] = [x, y, 32, 30]; });
+  atl = c;
+} catch {} })();
 const rnd = (a, b) => a + Math.random() * (b - a);
 function emit(pref, x, y, n, o = {}) {
   if (!atl || parts.length > 220 || document.hidden) return; const k = Object.keys(spr).filter(q => q.startsWith('v_' + pref)); if (!k.length) return;

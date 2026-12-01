@@ -18,7 +18,7 @@ const notice = (ws, msg, extra) => send(ws, Object.assign({ t: 'notice', msg }, 
 const nextId = () => { while (core.SPECIAL.includes(rid) || rooms.has(rid)) rid++; return rid++; };
 function newRoom(id) {
   id = id || nextId(); const t = db.tables[id] || {};
-  const r = { id, seats: Array(SEATS).fill(null), state: 'wait', turn: null, target: null, ch: {}, timer: null, chat: [], deco: {}, lips: {}, kicks: new Map(),
+  const r = { id, seats: Array(SEATS).fill(null), state: 'wait', turn: null, target: null, ch: {}, timer: null, chat: [], deco: {}, lips: {}, kc: {}, kicks: new Map(),
     locked: !!t.locked, theme: THEMES.includes(t.theme) || (t.theme === 'img' && t.img) ? t.theme : 'wood', img: t.img || '', bottle: core.BOTTLES.some(b => b[0] === t.bottle) ? t.bottle : 'green', btBy: null };
   rooms.set(r.id, r); return r;
 }
@@ -37,7 +37,7 @@ function needG(r) {
 }
 function roomState(r) {
   return { t: 'room', media: mview(r), id: r.id, state: r.state, turn: r.turn, target: r.target, need: r.state === 'wait' ? needG(r) : '',
-    seats: r.seats.map(u => u ? card(u) : null), chat: r.chat.slice(-30), locked: r.locked, theme: r.theme, img: r.img || '', bottle: r.bottle || 'green', btBy: r.btBy ? { name: r.btBy.name, left: Math.max(0, r.btBy.until - Date.now()) } : null, deco: r.deco, lips: r.lips, kicks: kview(r), owner: ownerOf(r.id) };
+    seats: r.seats.map(u => u ? card(u) : null), chat: r.chat.slice(-30), locked: r.locked, theme: r.theme, img: r.img || '', bottle: r.bottle || 'green', btBy: r.btBy ? { name: r.btBy.name, left: Math.max(0, r.btBy.until - Date.now()) } : null, deco: r.deco, lips: r.lips, kc: r.kc, kicks: kview(r), owner: ownerOf(r.id) };
 }
 function ownerOf(id) { const t = db.tables[id]; if (!t || !t.owner) return null; const u = db.users[t.owner]; return u ? { id: u.id, name: u.name } : null; }
 const banLeft = (uid, id) => { const b = bans.get(id + ':' + uid); if (!b) return 0; if (b <= Date.now()) { bans.delete(id + ':' + uid); return 0; } return b - Date.now(); };
@@ -68,14 +68,14 @@ function join(ws, want, skip) {   // want: stol raqami (raqam orqali kirish — 
   }
   const uid = ws.uid, seat = bestSeat(r); r.seats[seat] = uid; ws.room = r.id;
   { const u = user(uid); u.rt = [r.id, ...(u.rt || []).filter(x => x !== r.id)].slice(0, 10); }   // so'nggi 10 ta stol
-  { const u = user(uid); delete u.deco; delete u.lipsT; delete r.deco[uid]; delete r.lips[uid]; }   // stolga har kirishda toza: sovg'alar va o'pich izlari yo'q
+  { const u = user(uid); delete u.deco; delete u.lipsT; delete r.deco[uid]; delete r.lips[uid]; r.kc[uid] = 0; }   // stolga har kirishda toza: sovg'alar va o'pich izlari yo'q
   send(ws, roomState(r)); bcast(r, { t: 'join', seat, p: card(uid), deco: r.deco[uid] || null, lips: r.lips[uid] ? 1 : 0 });
   if (r.state === 'wait') nextTurn(r);
 }
 function stopKick(r, uid) { const k = r.kicks.get(uid); if (k) { clearTimeout(k.timer); r.kicks.delete(uid); bcast(r, { t: 'kickend', uid }); } }
 function leave(ws) {
   const r = rooms.get(ws.room); if (!r) return; const uid = ws.uid, seat = seatOf(r, uid);
-  if (seat < 0) return; r.seats[seat] = null; delete r.deco[uid]; delete r.lips[uid]; ws.room = null; bcast(r, { t: 'leave', seat, uid });
+  if (seat < 0) return; r.seats[seat] = null; delete r.deco[uid]; delete r.lips[uid]; delete r.kc[uid]; ws.room = null; bcast(r, { t: 'leave', seat, uid });
   stopKick(r, uid); for (const [t, k] of r.kicks) if (k.by === uid) { /* haydovchi ketsa ham haydash davom etadi */ }
   if (!members(r).length) { clearTimeout(r.timer); for (const k of r.kicks.values()) clearTimeout(k.timer); rooms.delete(r.id); return; }
   if (r.state !== 'wait' && (members(r).length < 2 || needG(r))) return toWait(r);
@@ -111,19 +111,19 @@ function choice(ws, v) {
   if (ws.uid !== r.turn && ws.uid !== r.target) return; if (r.ch[ws.uid]) return;
   r.ch[ws.uid] = v === 'kiss' ? 'kiss' : 'slap';
   bcast(r, { t: 'chose', uid: ws.uid, v: r.ch[ws.uid] });
-  if (r.ch[r.turn] && r.ch[r.target]) { clearTimeout(r.timer); setTimeout(() => resolve(r), 1100); }
+  if (r.ch[r.turn] && r.ch[r.target]) { clearTimeout(r.timer); setTimeout(() => resolve(r), 450); }   // tezroq
 }
 function resolve(r) {
   if (r.state !== 'choose') return; r.state = 'result';
   const a = r.turn, b = r.target, ka = r.ch[a] === 'kiss', kb = r.ch[b] === 'kiss', both = ka && kb;
-  const give = u => { const x = user(u); x.kisses = (x.kisses || 0) + 1; x.score = (x.score || 0) + 5; r.lips[u] = 1; };
+  const give = u => { const x = user(u); x.kisses = (x.kisses || 0) + 1; x.score = (x.score || 0) + 5; r.lips[u] = 1; r.kc[u] = (r.kc[u] || 0) + 1; };
   if (ka) give(b); if (kb) give(a);
   if (both) for (const u of [a, b]) { const x = user(u); x.score += 5; }   // o'zaro o'pish bonusi (faqat ochko, yurak qo'shilmaydi)
   for (const u of [a, b]) user(u).games = (user(u).games || 0) + 1;
   touch();
-  bcast(r, { t: 'result', from: a, to: b, ka, kb, kiss: both, ch: { [a]: r.ch[a] || '', [b]: r.ch[b] || '' }, kisses: { [a]: user(a).kisses || 0, [b]: user(b).kisses || 0 },
+  bcast(r, { t: 'result', from: a, to: b, ka, kb, kiss: both, ch: { [a]: r.ch[a] || '', [b]: r.ch[b] || '' }, kisses: { [a]: user(a).kisses || 0, [b]: user(b).kisses || 0 }, kc: { [a]: r.kc[a] || 0, [b]: r.kc[b] || 0 },
     scores: { [a]: user(a).score, [b]: user(b).score }, hearts: { [a]: user(a).hearts || 0, [b]: user(b).hearts || 0 } });
-  r.timer = setTimeout(() => nextTurn(r), 2800);
+  r.timer = setTimeout(() => nextTurn(r), 1500);   // tezda keyingi o'yinchiga
 }
 // ---- sovg'alar: public/img/gifts/ dagi rasmlar (fayl nomi qoidalari README.txt da)
 const D = (e, c, s = 0, k = 0) => ({ e, c, s, k });
@@ -243,10 +243,10 @@ function gift(ws, m) {
     const d = (r.deco[to] = r.deco[to] || {}); let mk = null;
     if (g.fx) {   // o'pich / pomidor / tuxum — avatarning tasodifiy joyiga yopishadi
       mk = g.fx === 'stick' ? { e: g.e, k: 'stick', x: rnd(30, 70), y: rnd(30, 72), a: rnd(-28, 28), s: rnd(90, 112) / 100 } : { e: g.e, k: g.fx, x: rnd(18, 82), y: rnd(18, 82), a: rnd(-40, 40), s: rnd(85, 120) / 100 };
-      if (g.fx === 'kiss') { const t = user(to); t.kisses = (t.kisses || 0) + qty; }   // o'pich sovg'asi — profil o'pishlari +1
+      if (g.fx === 'kiss') { const t = user(to); t.kisses = (t.kisses || 0) + qty; r.kc[to] = (r.kc[to] || 0) + qty; }   // o'pich sovg'asi — profil o'pishlari +1, stol hisoblagichi +1
       (d.mk = d.mk || []).push(mk); if (d.mk.length > 6) d.mk.shift();
     } else d[slot] = Object.assign({ e: g.e, m: g.m ? 1 : 0 }, /(^|_)hop(_|\.|$)/.test(g.gk || '') ? { w: 1 } : {});   // w: gubka bilan yuviladi (qurbaqa)
-    bcast(r, { t: 'gift', from: ws.uid, to, e: g.e, h: u.hearts || 0, qty, magic: !!g.magic, mono: g.m ? 1 : 0, slot: g.fx ? '' : slot, fx: g.fx || '', mk, kc: g.fx === 'kiss' ? user(to).kisses || 0 : undefined, grp: tos.length > 1 ? grp : '' });
+    bcast(r, { t: 'gift', from: ws.uid, to, e: g.e, h: u.hearts || 0, qty, magic: !!g.magic, mono: g.m ? 1 : 0, slot: g.fx ? '' : slot, fx: g.fx || '', mk, kc: g.fx === 'kiss' ? user(to).kisses || 0 : undefined, tk: g.fx === 'kiss' ? r.kc[to] || 0 : undefined, grp: tos.length > 1 ? grp : '' });
   }
   u.gs = (u.gs || 0) + tos.length; touch();
 }

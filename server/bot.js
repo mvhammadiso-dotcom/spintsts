@@ -10,9 +10,12 @@ async function tg(method, p = {}) {
   catch (e) { return { ok: false, description: e.message }; }
 }
 const say = (chat, text, kb) => tg('sendMessage', { chat_id: chat, text, reply_markup: kb });
-const playKb = () => { const u = webUrl(); return u.startsWith('https://') ? { inline_keyboard: [[{ text: "🍾 O'yinni boshlash", web_app: { url: u } }], [{ text: '💬 Xabarlar', web_app: { url: u + '/?p=msgs' } }]] } : undefined; };
-const dmKb = from => { const u = webUrl(); return u.startsWith('https://') ? { inline_keyboard: [[{ text: '💬 Javob berish', web_app: { url: u + '/?p=msgs&peer=' + from } }]] } : undefined; };
-function dmNotify(to, from, text) { const f = require('./db').find(from); return say(to, `💬 ${f ? f.name : 'Kimdir'}: ${String(text || '').slice(0, 200)}`, dmKb(from)); }
+// til: o'yinda tanlangan (u.lang) yoki Telegram tili (ru/en), aks holda o'zbek
+const langOf = (u, code) => { if (u && u.lang) return u.lang; const c = String(code || (u && u.tgLang) || ''); return /^(ru|uk|be|kk|ky|tg)/.test(c) ? 'ru' : !c || /^uz/.test(c) ? 'uz' : 'en'; };
+const BT = { play: { uz: "🍾 O'yinni boshlash", ru: '🍾 Начать игру', en: '🍾 Start the game' }, msgs: { uz: '💬 Xabarlar', ru: '💬 Сообщения', en: '💬 Messages' }, reply: { uz: '💬 Javob berish', ru: '💬 Ответить', en: '💬 Reply' }, who: { uz: 'Kimdir', ru: 'Кто-то', en: 'Someone' } };
+const playKb = (l = 'uz') => { const u = webUrl(); return u.startsWith('https://') ? { inline_keyboard: [[{ text: BT.play[l] || BT.play.uz, web_app: { url: u } }], [{ text: BT.msgs[l] || BT.msgs.uz, web_app: { url: u + '/?p=msgs' } }]] } : undefined; };
+const dmKb = (from, l = 'uz') => { const u = webUrl(); return u.startsWith('https://') ? { inline_keyboard: [[{ text: BT.reply[l] || BT.reply.uz, web_app: { url: u + '/?p=msgs&peer=' + from } }]] } : undefined; };
+function dmNotify(to, from, text) { const D = require('./db'), f = D.find(from), l = langOf(D.find(to)); return say(to, `💬 ${f ? f.name : BT.who[l]}: ${String(text || '').slice(0, 200)}`, dmKb(from, l)); }
 const B = (t, d) => ({ text: t, callback_data: d });
 
 const adminKb = { inline_keyboard: [
@@ -85,10 +88,14 @@ async function onMessage(m) {
   }
   if (text === '/creator') return core.isCreator(id) ? say(chat, '👑 Creator menyu', creatorKb) : core.isSuper(id) ? say(chat, '👑 Bosh CEO menyu', superKb) : say(chat, "Ruxsat yo'q.");
   if (text === '/admin') return core.isAdmin(id) ? say(chat, '👮 Admin menyu (' + core.role(id).toUpperCase() + ')', kbFor(id)) : say(chat, "Ruxsat yo'q.");
-  const kb = playKb();
+  if (m.from.language_code && u.tgLang !== m.from.language_code) { u.tgLang = String(m.from.language_code).slice(0, 8); require('./db').touch(); }
+  const l = langOf(u, m.from.language_code), kb = playKb(l);
   const b = core.badges(id).map(x => x.t).join(' · ');
   const un = require('./dm').unreadTotal(id);
-  return say(chat, `🍾 Spin the Bottle'ga xush kelibsiz, ${m.from.first_name}!\n${b ? '🏷 ' + b + '\n' : ''}❤ Yurak: ${u.hearts || 0}  ·  ⭐ Ball: ${u.score}${un ? `\n💬 O'qilmagan xabarlar: ${un}` : ''}\n\n` + (kb ? "Tanlang 👇" : 'Webapp manzili hali tayyor emas, biroz kuting...'), kb);
+  const W = { uz: ["Spin the Bottle'ga xush kelibsiz", 'Yurak', 'Ball', "O'qilmagan xabarlar", 'Tanlang 👇', 'Webapp manzili hali tayyor emas, biroz kuting...'],
+    ru: ['Добро пожаловать в Spin the Bottle', 'Сердца', 'Очки', 'Непрочитанные сообщения', 'Выберите 👇', 'Адрес webapp ещё не готов, подождите немного...'],
+    en: ['Welcome to Spin the Bottle', 'Hearts', 'Points', 'Unread messages', 'Choose 👇', "The webapp address isn't ready yet, please wait..."] }[l] || [];
+  return say(chat, `🍾 ${W[0]}, ${m.from.first_name}!\n${b ? '🏷 ' + b + '\n' : ''}❤ ${W[1]}: ${u.hearts || 0}  ·  ⭐ ${W[2]}: ${u.score}${un ? `\n💬 ${W[3]}: ${un}` : ''}\n\n` + (kb ? W[4] : W[5]), kb);
 }
 async function onCallback(q) {
   const id = String(q.from.id), [k, v] = String(q.data || '').split(':');

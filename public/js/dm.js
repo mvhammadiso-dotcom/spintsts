@@ -3,8 +3,27 @@
 let dmPeer = null, dmP = null, dmMsgs = [], dmSeen = 0, dmReply = null, dmEditId = null, dmUnread = 0, dmBack = 'game', dmBlk = false, dmBlkMe = false, dmReacts = ['❤️', '😂', '😮', '😢', '👍', '🔥', '😍', '👎'];
 LN.pen = 'M4 20h4L19 9l-4-4L4 16zM14 6l4 4';
 P.search = 'M15.5 14h-.8l-.3-.3A6.5 6.5 0 1 0 14 15.5l.3.3v.8l5 5 1.5-1.5-5-5zm-6 0a4.5 4.5 0 1 1 0-9 4.5 4.5 0 0 1 0 9z';
-$('msf').innerHTML = I('search', ''); $('dmmic').innerHTML = I('mic', ''); $('dms2').innerHTML = I('send', ''); $('dmfl').insertAdjacentHTML('afterbegin', I('img', ''));
+$('msf').innerHTML = I('search', ''); $('dmmic').innerHTML = I('mic', ''); $('dms2').innerHTML = I('send', ''); LN.clip = 'M20 11.6l-8 8a5.1 5.1 0 0 1-7.2-7.2l8.3-8.3a3.4 3.4 0 0 1 4.8 4.8l-8.2 8.2a1.7 1.7 0 0 1-2.4-2.4l7.6-7.6'; $('dmfl').insertAdjacentHTML('afterbegin', I('clip', ''));
 const hhmm = t => { const d = new Date(t), n = new Date(); const s = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); return d.toDateString() === n.toDateString() ? s : d.getDate() + '.' + String(d.getMonth() + 1).padStart(2, '0') + ' ' + s; };
+const TRs = s => (window.I18N_TR ? I18N_TR(s) : s);   // tanlangan tilga (rus/ingliz) tarjima
+const hmT = t => { const d = new Date(t); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
+const TK1 = '<svg viewBox="0 0 18 12"><path d="M3.6 6.6l3 2.9 7-7.6"/></svg>', TK2 = '<svg viewBox="0 0 18 12"><path d="M1.4 6.6l3 2.9 7-7.6M7.5 9.4l7-7.6"/></svg>';
+const dayKey = t => new Date(t).toDateString();
+function dayLbl(t) {
+  const d = new Date(t), n = new Date(), y = new Date(); y.setDate(n.getDate() - 1);
+  if (d.toDateString() === n.toDateString()) return 'Bugun'; if (d.toDateString() === y.toDateString()) return 'Kecha';
+  try { return d.toLocaleDateString(document.documentElement.lang || 'uz', d.getFullYear() === n.getFullYear() ? { day: 'numeric', month: 'long' } : { day: 'numeric', month: 'long', year: 'numeric' }); } catch { return d.getDate() + '.' + String(d.getMonth() + 1).padStart(2, '0') + '.' + d.getFullYear(); }
+}
+const dayHtml = t => `<div class="dmd" data-d="${dayKey(t)}"><span>${dayLbl(t)}</span></div>`;
+// bir xil yuboruvchining ketma-ket xabarlari — bir guruh; guruhning oxirgi pufagida dumcha
+function dmTails() {
+  const els = $('dmm').children; let prev = null;
+  for (let i = 0; i < els.length; i++) {
+    const e = els[i]; if (!e.classList.contains('dmw')) { if (prev) prev.classList.add('tl'); prev = null; continue; }
+    const same = !!prev && prev.dataset.f === e.dataset.f; e.classList.toggle('gf', !same); if (prev) prev.classList.toggle('tl', !same); prev = e;
+  }
+  if (prev) prev.classList.add('tl');
+}
 const fmtDur = s => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
 function dmBadge() { const d = $('mdot'); if (d) { d.textContent = dmUnread > 99 ? '99+' : dmUnread; d.classList.toggle('on', dmUnread > 0); } }
 
@@ -47,7 +66,8 @@ async function openDM(peer, from) {
 function dmClose() { dmPeer = null; stopRec(true); if (dmBack === 'msgs') openMsgs(); else show(inGame ? 'game' : 'msgs'); }
 $('dmb').onclick = dmClose;
 function dmHead() {
-  const p = dmP; $('dmh').innerHTML = `<div class="dav">${av(p)}${p.online ? '<i class="onl"></i>' : ''}</div><div><b>${gIc(p.gender)}${esc(p.name)}${p.age ? ', ' + p.age : ''}</b><small>${p.online ? (p.room ? `🍾 ${p.room}-stolda o'ynayapti` : '🟢 onlayn') : 'oflayn'}</small></div>`;
+  const p = dmP, st = p.online ? (p.room ? `${p.room}-stolda o'ynayapti` : 'onlayn') : 'yaqinda tarmoqda edi';
+  $('dmh').innerHTML = `<div class="dav">${av(p)}</div><div class="dhn"><b>${esc(p.name)}${p.age ? ', ' + p.age : ''}</b><small class="${p.online ? 'on' : ''}">${st}</small></div>`;
 }
 $('dmh').onclick = () => peerMenu(); $('dmk').onclick = () => peerMenu();
 function peerMenu() {
@@ -63,21 +83,26 @@ function dmLock() { const l = dmBlk || dmBlkMe; $('dmx').classList.toggle('off',
 const reactsHtml = m => { if (!m.rc) return ''; const c = {}; for (const [u, e] of Object.entries(m.rc)) { c[e] = c[e] || { n: 0, me: false }; c[e].n++; if (u === me.id) c[e].me = true; }
   return `<div class="rcs">${Object.entries(c).map(([e, x]) => `<button class="${x.me ? 'me' : ''}" onclick="event.stopPropagation();dmReact('${m.id}','${e}')">${emoImg(e)}${x.n > 1 ? x.n : ''}</button>`).join('')}</div>`; };
 function bub(m) {
-  const mine = m.f === me.id, pn = mine ? 'Siz' : (dmP ? dmP.name : '');
-  return `<div class="dmw ${mine ? 'mine' : ''}" data-id="${m.id}"><div class="dmbb" onclick="msgAct('${m.id}')">
-    ${m.rp ? `<div class="rq" onclick="event.stopPropagation();jumpTo('${m.rp.id}')"><b>${m.rp.f === me.id ? 'Siz' : esc(dmP ? dmP.name : '')}</b>${emoHtml(esc(m.rp.t))}</div>` : ''}
+  const mine = m.f === me.id, onlyImg = m.img && !m.t && !m.rp && !m.inv;
+  const meta = `<span class="mt2">${m.e ? 'tahrirlangan ' : ''}${hmT(m.at)}${mine ? `<span class="tk${m.at <= dmSeen ? ' rd' : ''}">${m.at <= dmSeen ? TK2 : TK1}</span>` : ''}</span>`;
+  return `<div class="dmw ${mine ? 'mine' : ''}" data-id="${m.id}" data-f="${mine ? 1 : 0}"><div class="dmbb${onlyImg ? ' im' : ''}${m.v ? ' vo' : ''}" onclick="msgAct('${m.id}')">
+    ${m.rp ? `<div class="rq" onclick="event.stopPropagation();jumpTo('${m.rp.id}')"><b>${m.rp.f === me.id ? TRs('Siz') : esc(dmP ? dmP.name : '')}</b>${emoHtml(esc(m.rp.t))}</div>` : ''}
     ${m.img ? `<img class="dimg" src="${esc(m.img)}" loading="lazy" alt="" onclick="event.stopPropagation();viewImg('${esc(m.img)}')">` : ''}
     ${m.v ? `<div class="vc" data-src="${esc(m.v)}" data-d="${m.d || 0}" onclick="event.stopPropagation();playVoice(this)"><span class="b3 vpl">${I('play', '')}</span><div class="vbar"><i></i></div><span class="vt">${fmtDur(m.d || 0)}</span><button class="vrp" title="Javob berish" onclick="event.stopPropagation();setReply('${m.id}')">${I('reply', '')}</button></div>` : ''}
     ${m.inv ? `<div class="dinv">🍾 <b>${m.inv}-stolga</b> taklif ${mine ? '' : `<button class="pill3 gr sbtn" onclick="event.stopPropagation();goTable(${m.inv})">Qo'shilish</button>`}</div>` : ''}
-    ${m.t ? `<div class="tx">${emoHtml(esc(m.t))}</div>` : ''}
-    <div class="mt2">${m.e ? 'tahrirlangan · ' : ''}${hhmm(m.at)}${mine ? ` <span class="tk ${m.at <= dmSeen ? 'rd' : ''}">${m.at <= dmSeen ? '✓✓' : '✓'}</span>` : ''}</div></div>${reactsHtml(m)}</div>`;
+    ${m.t ? `<div class="tx">${emoHtml(esc(m.t))}${meta}</div>` : `<div class="mtr">${meta}</div>`}</div>${reactsHtml(m)}</div>`;
 }
 function dmWire() { $('dmm').querySelectorAll('.dmbb:not([data-w])').forEach(el => { el.dataset.w = 1; const id = el.parentNode.dataset.id; swipeReply(el, () => setReply(id), () => msgAct(id)); }); }
-function dmRender(bottom) { const el = $('dmm'); el.innerHTML = dmMsgs.length ? dmMsgs.map(bub).join('') : `<div class="dme"><div style="font-size:46px">${emoImg('👋', 'em')}</div><b>Birinchi bo'lib yozing!</b></div>`; dmWire(); if (bottom) el.scrollTop = el.scrollHeight; }
+function dmRender(bottom) {
+  const el = $('dmm'); let h = '', pd = '';
+  for (const m of dmMsgs) { const k = dayKey(m.at); if (k !== pd) { h += dayHtml(m.at); pd = k; } h += bub(m); }
+  el.innerHTML = dmMsgs.length ? h : `<div class="dme"><div class="dmeI">${emoImg('👋', 'em')}</div><b>Hali xabar yo'q</b><p>Birinchi bo'lib yozing!</p></div>`; dmTails(); dmWire(); if (bottom) el.scrollTop = el.scrollHeight;
+}
 function dmUpsert(m) {
   const i = dmMsgs.findIndex(x => x.id === m.id), el = $('dmm'), atB = el.scrollHeight - el.scrollTop - el.clientHeight < 80;
-  if (i >= 0) { dmMsgs[i] = m; const old = el.querySelector(`[data-id="${m.id}"]`); if (old) old.outerHTML = bub(m); dmWire(); return; }
-  dmMsgs.push(m); if (dmMsgs.length === 1) return dmRender(true); el.insertAdjacentHTML('beforeend', bub(m)); dmWire(); if (atB || m.f === me.id) el.scrollTop = el.scrollHeight;
+  if (i >= 0) { dmMsgs[i] = m; const old = el.querySelector(`[data-id="${m.id}"]`); if (old) old.outerHTML = bub(m); dmTails(); dmWire(); return; }
+  const last = dmMsgs[dmMsgs.length - 1]; dmMsgs.push(m); if (dmMsgs.length === 1) return dmRender(true);
+  el.insertAdjacentHTML('beforeend', (!last || dayKey(last.at) !== dayKey(m.at) ? dayHtml(m.at) : '') + bub(m)); dmTails(); dmWire(); if (atB || m.f === me.id) el.scrollTop = el.scrollHeight;
 }
 function jumpTo(id) { const e = $('dmm').querySelector(`[data-id="${id}"]`); if (!e) return; e.scrollIntoView({ block: 'center', behavior: 'smooth' }); e.classList.remove('fl'); void e.offsetWidth; e.classList.add('fl'); }
 function viewImg(src) { const v = $('imv'); v.innerHTML = `<img src="${esc(src)}" alt="">`; v.classList.add('on'); }
@@ -165,5 +190,5 @@ function dmOn(m) {
     n.onclick = () => { n.classList.remove('on'); openDM(m.peer); }; n.classList.remove('on'); void n.offsetWidth; n.classList.add('on'); clearTimeout(dmOn.t); dmOn.t = setTimeout(() => n.classList.remove('on'), 4500);
   } else if (m.t === 'dmEdit') { if (dmPeer === m.peer) dmUpsert(m.m); }
   else if (m.t === 'dmReact') { if (dmPeer === m.peer) { const x = dmMsgs.find(y => y.id === m.id); if (x) { x.rc = Object.keys(m.rc).length ? m.rc : undefined; dmUpsert(x); } } }
-  else if (m.t === 'dmRead') { if (dmPeer === m.peer) { dmSeen = m.at; $('dmm').querySelectorAll('.dmw.mine .tk').forEach(t => { t.textContent = '✓✓'; t.classList.add('rd'); }); } }
+  else if (m.t === 'dmRead') { if (dmPeer === m.peer) { dmSeen = m.at; $('dmm').querySelectorAll('.dmw.mine .tk:not(.rd)').forEach(t => { t.innerHTML = TK2; t.classList.add('rd'); }); } }
 }

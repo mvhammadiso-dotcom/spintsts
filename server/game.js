@@ -200,10 +200,13 @@ function gift(ws, m) {
 const lastG = new Map();
 // imo-ishoralar: 42 ta asosiy (qulflari bilan) + Telegram'dagi barcha animatsiyali emojilar; Telegram ro'yxati bo'lmasa — 181 talik zaxira ro'yxat
 const temoji = require('./temoji'); let gCache = { n: -1, list: core.GESTURES };
+const WASH = ['🧽', '🧼'], WASHK = new Set(WASH.map(e => temoji.key(e)));   // gubka / sovun — yuzdagi izlarni tozalaydi
 function gestList() {
   const tl = temoji.emojis(); if (!tl.length) return core.GESTURES; if (gCache.n === tl.length) return gCache.list;
   const base = core.GESTURES.slice(0, 42), have = new Set(base.map(g => temoji.key(g.e)));
-  const list = base.concat(tl.filter(e => !have.has(temoji.key(e))).map(e => ({ e, c: 1, s: 0, vip: 0 }))); gCache = { n: tl.length, list }; return list;
+  const list = base.concat(tl.filter(e => !have.has(temoji.key(e))).map(e => ({ e, c: 1, s: 0, vip: 0 })));
+  for (const e of WASH) if (!list.some(x => temoji.key(x.e) === temoji.key(e))) list.push({ e, c: 1, s: 0, vip: 0 });   // Telegram ro'yxatida bo'lmasa ham turadi
+  gCache = { n: tl.length, list }; return list;
 }
 function gesture(ws, m) {
   const list = gestList(), i = parseInt(m.i), k = m.e ? temoji.key(String(m.e)) : '';
@@ -213,7 +216,17 @@ function gesture(ws, m) {
   const free = core.allOpen(ws.uid);
   if (!free && core.coinsOf(u) < g.c) return notice(ws, '🪙 Stiker coin yetarli emas', { coins: 1 });
   if (!free) u.coins = core.coinsOf(u) - g.c; u.gx = (u.gx || 0) + 1; touch();
-  bcast(r, { t: 'gesture', uid: ws.uid, i, e: g.e, c: core.coinsOf(u) });
+  const clean = WASHK.has(temoji.key(g.e)) ? wash(r, ws.uid) : 0;
+  bcast(r, { t: 'gesture', uid: ws.uid, i, e: g.e, c: core.coinsOf(u), clean });
+}
+// 🧽 / 🧼: o'z yuzidagi pomidor, tuxum va o'pish izlarini yuvadi (pul kabi yopishgan sovg'alar qoladi)
+function wash(r, uid) {
+  const u = user(uid), d = r.deco[uid]; let n = 0;
+  const keep = a => (a || []).filter(x => x.k === 'stick');
+  if (d && d.mk) { const k = keep(d.mk); n += d.mk.length - k.length; if (k.length) d.mk = k; else delete d.mk; }
+  if (u.deco && u.deco.mk) { const k = keep(u.deco.mk); if (k.length) u.deco.mk = k; else delete u.deco.mk; }
+  if (r.lips[uid]) { delete r.lips[uid]; n++; } if (u.lipsT) u.lipsT = 0;
+  touch(); return n ? 1 : 0;
 }
 // ---- haydash (kick): 30 soniya ichida hech kim saqlamasa, o'yinchi shu stoldan KICK_MIN daqiqaga chiqariladi
 function costs(uid) { return { t: 'costs', k: core.costOf(uid, 'k'), s: core.costOf(uid, 's'), min: core.KICK_MIN }; }

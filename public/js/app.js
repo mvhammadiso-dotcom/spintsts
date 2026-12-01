@@ -624,11 +624,12 @@ const SFX = {
   e_clap: () => { for (let i = 0; i < 6; i++) noise(.035, .5, 'bandpass', 1500 + Math.random() * 500, 1200, 1.1, i * .13); },
   e_snore: () => { noise(.9, .12, 'lowpass', 420, 260, .7); tone(95, 70, .9, 'sawtooth', .03); tone(900, 1300, .4, 'sine', .04, 1.05); },
   e_angry: () => { tone(115, 85, .55, 'sawtooth', .06); noise(.5, .1, 'lowpass', 500, 200, .8); },
+  wash: () => { for (let i = 0; i < 5; i++) noise(.16, .16, 'bandpass', 2600, 1500, 1.4, i * .17); [1500, 1900, 2300].forEach((f, i) => tone(f, f * 1.25, .07, 'sine', .05, .95 + i * .09)); },
   e_fire: () => { noise(.7, .05, 'bandpass', 900, 700, .6); for (let i = 0; i < 8; i++) noise(.02, .35, 'highpass', 3000, 2500, 1, Math.random() * .7); },
   e_scream: () => { tone(900, 1400, .5, 'sine', .08); tone(1800, 2700, .5, 'sine', .03); },
   e_wow: () => { tone(600, 1250, .32, 'sine', .1); [1568, 2093].forEach((f, i) => tone(f, f, .3, 'sine', .06, .3 + i * .08)); },
 };
-const ESND = { e_laugh: '😂🤣🤭😆😹', e_sob: '😭😢🥺', g_broken: '💔', g_love: '❤️❤🥰😍💕💖🤗', kiss: '😘💋', e_clap: '👏', e_snore: '😴', e_angry: '😡🤬😤', e_fire: '🔥', g_party: '🥳🎉🤡',
+const ESND = { wash: '🧽🧼', e_laugh: '😂🤣🤭😆😹', e_sob: '😭😢🥺', g_broken: '💔', g_love: '❤️❤🥰😍💕💖🤗', kiss: '😘💋', e_clap: '👏', e_snore: '😴', e_angry: '😡🤬😤', e_fire: '🔥', g_party: '🥳🎉🤡',
   g_jewel: '💎', g_crown: '👑', g_flower: '🌹💐🌸', g_money: '🤑💵', e_scream: '😱🤯', e_wow: '🤩😮', clink: '🥂', g_misc: '👍🙏😎😇😉😊🫡' };
 const gestSnd = e => { const b = String(e).replace(/\ufe0f/g, ''); for (const [k, l] of Object.entries(ESND)) if ([...l.replace(/\ufe0f/g, '')].some(c => c && b.includes(c))) return k; return 'pop'; };
 // sovg'a -> ovoz turi (fayl nomining birinchi qismi bo'yicha). Kerak bo'lsa shu yerda o'zgartiring.
@@ -846,6 +847,7 @@ function flyFx(src, dst, img, kind) {
 // ---------- iOS emoji — avatar ustida jonli harakat (aylanmaydi): har emojiga o'z harakati va zarrachalari ----------
 // [harakat, zarracha emoji, soni, zarracha turi: fall — ko'zdan yosh, side — kulgidan otilgan yosh, rise — ko'tariladi, pop — atrofda chaqnaydi]
 const EA = {
+  '🧽': ['scrub', '🫧', 6, 'rise'], '🧼': ['scrub', '🫧', 6, 'rise'],
   '😂': ['laugh', '💧', 6, 'side'], '🤣': ['laugh', '💧', 6, 'side'], '😭': ['sob', '💧', 8, 'fall'], '😢': ['sad', '💧', 3, 'fall1'], '🥺': ['tremble', '💧', 2, 'fall1'],
   '❤️': ['beat', '❤️', 5, 'rise'], '❤': ['beat', '❤️', 5, 'rise'], '🥰': ['beat', '💕', 5, 'rise'], '😍': ['beat', '❤️', 5, 'rise'], '😘': ['kiss', '❤️', 3, 'kiss'], '💋': ['kiss', '❤️', 4, 'rise'],
   '😡': ['angry', '💢', 3, 'pop'], '😱': ['scream', '❗', 2, 'pop'], '🤔': ['think', '❔', 2, 'rise'], '🙄': ['roll'], '😴': ['sleep', '💤', 3, 'zz'],
@@ -884,6 +886,17 @@ function onGesture(m) {
     setTimeout(() => d.classList.add('out'), 3800); setTimeout(() => d.remove(), 4300);
   }
   const [x, y] = seatXY(m.uid); emit(/❤|💋|🥰|😍|😘|🌹|💐/.test(m.e) ? 'heart' : 'star', x, y, 6, { up: 1.5, v0: .8, v1: 2.5, life: 60, z0: .2, z1: .32 });
+  if (m.clean) setTimeout(() => washFace(m.uid, targets), 700);
+}
+// 🧽 yuvish: pomidor, tuxum, o'pish izlari pufakchalar bilan o'chadi (pul qoladi)
+function washFace(uid, els) {
+  const d = room && room.deco && room.deco[uid]; if (d && d.mk) { d.mk = d.mk.filter(x => x.k === 'stick'); if (!d.mk.length) delete d.mk; }
+  if (room && room.lips) delete room.lips[uid];
+  for (const el of els) { if (!el) continue;
+    el.querySelectorAll('.mk.kis,.mk.spl,.lip').forEach((x, i) => { x.style.animationDelay = i * .08 + 's'; x.classList.add('wash'); setTimeout(() => x.remove(), 1100 + i * 80); });
+    const ph = el.querySelector('.ph') || el, b = document.createElement('div'); b.className = 'bubs';
+    b.innerHTML = Array.from({ length: 7 }, (_, i) => `<i style="left:${10 + Math.random() * 80}%;--d:${(i * .12).toFixed(2)}s;--z:${(.6 + Math.random() * .7).toFixed(2)}">${emoImg('🫧', '')}</i>`).join('');
+    ph.appendChild(b); setTimeout(() => b.remove(), 2200); }
 }
 
 // ---------- emoji paneli (VIP) / chat ----------

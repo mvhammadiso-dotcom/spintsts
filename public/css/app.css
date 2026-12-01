@@ -1223,3 +1223,11 @@ img.hsv{width:36px;height:36px;margin:0;vertical-align:middle;filter:drop-shadow
 .bpg{grid-template-columns:repeat(3,minmax(0,1fr))}
 .bpg .gpi{height:64px;width:100%}.bpg .gpi img{width:auto!important;height:62px!important;max-width:100%;object-fit:contain;filter:drop-shadow(0 3px 4px #0003)!important}
 .bpn{font-size:11px;font-weight:600;color:var(--t1);text-align:center;line-height:1.15;min-height:26px;display:flex;align-items:center}
+/* 🧽 yuvish: izlar ko'pik bilan o'chadi */
+.a-scrub{animation:e-scrub .28s ease-in-out 12}@keyframes e-scrub{0%,100%{transform:translateX(-14%) rotate(-14deg)}50%{transform:translateX(14%) rotate(12deg) translateY(-4%)}}
+.mk.wash,.lip.wash{animation:wash-off 1s ease-in forwards!important}
+@keyframes wash-off{0%{opacity:1;filter:none}35%{opacity:.85;filter:blur(.5px) saturate(.7)}100%{opacity:0;filter:blur(4px) saturate(.2);scale:.55}}
+.bubs{position:absolute;inset:0;pointer-events:none;z-index:4;overflow:visible}
+.bubs i{position:absolute;bottom:8%;width:22%;aspect-ratio:1;opacity:0;animation:bub-up 1.5s var(--d,0s) ease-out forwards;scale:var(--z,1)}
+.bubs i img{width:100%;height:100%;display:block}
+@keyframes bub-up{0%{opacity:0;transform:translateY(0)}15%{opacity:1}100%{opacity:0;transform:translateY(-140%) translateX(8%)}}

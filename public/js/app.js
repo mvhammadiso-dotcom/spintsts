@@ -634,7 +634,7 @@ const gestSnd = e => { const b = String(e).replace(/\ufe0f/g, ''); for (const [k
 // sovg'a -> ovoz turi (fayl nomining birinchi qismi bo'yicha). Kerak bo'lsa shu yerda o'zgartiring.
 const GCATS = { flower: 'g014 g031 g033 g034 g037 g038 g047 g071 g082 g112 g125 b001', jewel: 'g011 g013 g015 g017 g018 g019 g021 g028 g081 b052 b052a b052b b052c b052d b053 b057 b064',
   crown: 'g073 g074 g077 g078 g079 g080 g122 b036 b036a b036b b036c b037 b037a b037b b037c b037d b037e', watch: 'g001 g004 g007 g050 g051 g085 g087 b054 b055 b056',
-  drink: 'g002 g003 g006 g020 g023 g025 g026 g041 g042 g043 g044 g045 g046 g076 g083 g086 g098 g126 g128 g130 g133 g134 g145 g150 g151 g153 g155 g158 g160 g161 b014 b019 b020 b025b b025c', champ: 'g012',
+  drink: 'g002 g003 g006 g020 g023 g025 g026 g041 g042 g043 g044 g045 g046 g076 g083 g086 g098 g126 g128 g130 g133 g134 g145 g150 g151 g153 g155 g158 g160 g161 b014 b019 b020 b025b b025c b025d b025e', champ: 'g012',
   sweet: 'g027 g039 g040 g054 g099 g105 g127 g138 g146 b004 b005 b008', food: 'g111 g116 g143', toy: 'g024 g032 g035 g036 g064 g091 g097 g147 g148 b002', love: 'g009 g010 g113 g115 g157', broken: 'g156',
   music: 'g119 g120 g121 g123 g142 mus vid', tech: 'g005 g048 g102 b060 b065', party: 'g052 g058 g092 g107 g109', flag: 'g022 g065 g069 g089 b026 b027 b028 b029 b030 b031 b032',
   hat: 'g049 g055 g056 g057 g059 g060 g061 g062 g063 g066 g067 g068 g072 g075 g088 g117 g118 g131 g132 g139 g141 g144 g149 g152 g154 g159 g162 b033 b034 b035 b035a b035b b035c b035d b035e',

@@ -1554,3 +1554,14 @@ img.imi{width:1.25em;height:1.25em;object-fit:contain;display:inline-block;verti
 .wwin[role=button]{cursor:pointer;transition:transform .15s}.wwin[role=button]:active{transform:scale(.98)}
 .wwin .wgo2{font-size:26px;color:#ffffffb3;font-weight:300;flex:none}
 .wwin.wnone{justify-content:center}.wwin .wcup{font-size:30px;flex:none}.wwin.wnone span{color:#ffffffcc;font-size:13px}
+/* belgilash rejimi: guruh tugmalari (yigitlar / qizlar / hammasi) — stolda belgilaydi, keyin bosib o'zgartirish mumkin */
+#sth:has(.selbar){flex-wrap:wrap;row-gap:6px}
+#sth .selbar{flex:0 0 100%;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-right:-38px;animation:pop .25s}
+#sth .sgc{display:flex;align-items:center;justify-content:center;gap:5px;min-width:0;padding:6px 6px;border-radius:12px;border:1px solid var(--line2,#ffffff22);background:var(--bg2,#0000000d);color:var(--t1);font-size:12.5px;font-weight:600;cursor:pointer}
+#sth .sgc svg{width:16px;height:16px;flex:none}#sth .sgc span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#sth .sgc i{font-style:normal;font-size:11px;font-weight:700;min-width:18px;height:18px;line-height:18px;border-radius:9px;background:#00000026;padding:0 5px;flex:none}
+#sth .sgc.m{color:#3ea6f0}#sth .sgc.f{color:#f0508c}#sth .sgc.all{color:#9b5be0}
+#sth .sgc.on{color:#fff;border-color:transparent}#sth .sgc.m.on{background:#3ea6f0}#sth .sgc.f.on{background:#f0508c}#sth .sgc.all.on{background:#9b5be0}
+#sth .sgc.on i{background:#ffffff40}
+#sth .sgc.off{opacity:.45}
+#sth .sgc{gap:4px;padding:6px 4px;font-size:12px}#sth .sgc svg{width:14px;height:14px}#sth .sgc i{min-width:16px;padding:0 4px}

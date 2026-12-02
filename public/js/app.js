@@ -338,6 +338,14 @@ function selStart() {   // «+»: birinchi tanlangan odam avtomatik belgilanadi,
   selMode = true; giftSel = giftTo && !giftTo.grp && pl(giftTo.id) && giftTo.id !== me.id ? [giftTo.id] : []; hap('medium'); markSel(); buildTray();
   toast(`Stoldagi odamlarni bosib belgilang (yana ${SELMAX - giftSel.length} tagacha)`);
 }
+const grpIds = k => room ? room.seats.filter(p => p && p.id !== me.id && (k === '@all' || p.gender === k[1])).map(p => p.id) : [];
+function selGrp(k) {
+  const ids = grpIds(k), q = GRP[k]; if (!ids.length) return toast(k === '@f' ? "Stolda qizlar yo'q" : k === '@m' ? "Stolda yigitlar yo'q" : "Stolda boshqa o'yinchi yo'q");
+  const all = ids.every(id => giftSel.includes(id));
+  if (all) giftSel = giftSel.filter(id => !ids.includes(id));
+  else for (const id of ids) if (!giftSel.includes(id) && giftSel.length < SELMAX) giftSel.push(id);
+  hap('medium'); markSel(); buildTray(); if (!all) toast(`${q[2]}: ${ids.length} kishi belgilandi`);
+}
 function selEnd() { selMode = false; const f = giftSel.map(pl).find(Boolean); giftSel = []; if (f) giftTo = f; markSel(); buildTray(); }
 const WOODS = ['wood', 'oak', 'mahog', 'planks', 'xmas1', 'xmas2', 'wood0', 'birch', 'wood2'];   // yog'och fonlar — The Spin uslubi (o'yma gul, to'q sariq tugmalar)
 function hdr() { if (!room) return; $('tn').textContent = room.id; $('tlk').innerHTML = room.locked ? I('lock') : ''; $('tw').dataset.th = room.theme || 'wood'; $('tw').classList.toggle('wd', WOODS.includes(room.theme || 'wood')); $('tw').style.setProperty('--bgimg', room.theme === 'img' && room.img ? `url("${room.img}")` : 'none'); }
@@ -538,7 +546,9 @@ function buildTray() {
   else if (giftTo) { who = av(giftTo); tt = `<small>Sovg'a yuborish</small><b>${esc(giftTo.name)} uchun</b>`; }
   else { who = `<span class="b3 bl" style="width:34px;height:34px">${I('user', '')}</span>`; tt = `<small>Sovg'a yuborish</small><b>Avatarga bosing</b>`; }
   $('sth').innerHTML = `<div class="who">${who}</div><div class="tt">${tt}</div>${B3(isG ? 'smile' : 'gift', 'yl', `onclick="openTray('${isG ? 'gest' : 'gift'}')" aria-label="mode"`)}
-    ${isG && selMode ? B3('close', 'rd', `id="gplus" onclick="selEnd()" aria-label="done"`) : B3('plus', 'gr', `id="gplus" onclick="${isG ? 'selStart()' : 'coinShop()'}" aria-label="plus"`)}`;
+    ${isG && selMode ? B3('close', 'rd', `id="gplus" onclick="selEnd()" aria-label="done"`) : B3('plus', 'gr', `id="gplus" onclick="${isG ? 'selStart()' : 'coinShop()'}" aria-label="plus"`)}
+    ${isG && selMode ? `<div class="selbar">${['@m', '@f', '@all'].map(k => { const ids = grpIds(k), on = ids.length && ids.every(id => giftSel.includes(id)), q = GRP[k];
+      return `<button class="sgc ${k.slice(1)}${on ? ' on' : ''}${ids.length ? '' : ' off'}" onclick="selGrp('${k}')">${I(q[0], '')}<span>${{ '@m': 'Yigitlar', '@f': 'Qizlar', '@all': 'Hamma' }[k]}</span><i>${ids.length}</i></button>`; }).join('')}</div>` : ''}`;
   g.innerHTML = '';
   if (isG) gifts.map((x, i) => ({ x, i })).sort((p, q) => (q.x.kind ? 1 : 0) - (p.x.kind ? 1 : 0)).forEach(({ x, i }, n) => {
     const lk = x.kind ? '' : lockMsg(x), b = document.createElement('button'); b.style.animationDelay = Math.min(n, 20) * .015 + 's';

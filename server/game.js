@@ -226,10 +226,12 @@ function giftPrice(uid, map) {
 // to: o'yinchi ID, yoki guruh: '@f' (barcha qizlar), '@m' (barcha yigitlar), '@all' (hamma)
 function gift(ws, m) {
   const G = loadGifts(), g = G[parseInt(m.gift)], r = rooms.get(ws.room); if (!r || !g || g.kind) return;
-  const grp = ['@f', '@m', '@all'].includes(m.to) ? m.to : '';
-  const tos = grp ? members(r).filter(u => u !== ws.uid && (grp === '@all' || user(u).gender === grp[1])) : [String(m.to)].filter(u => u !== ws.uid);
-  if (!tos.length) return notice(ws, grp === '@f' ? "Stolda qizlar yo'q" : grp === '@m' ? "Stolda yigitlar yo'q" : "O'yinchi topilmadi");
-  if (!grp && seatOf(r, tos[0]) < 0) return notice(ws, "O'yinchi stoldan chiqib ketgan");
+  // kimga: bitta ID, belgilangan ro'yxat (stolda bosib tanlangan, ko'pi bilan 11 kishi, o'zi emas) yoki guruh (eski mijozlar uchun)
+  const list = Array.isArray(m.to) ? [...new Set(m.to.map(String))].filter(u => u !== String(ws.uid) && seatOf(r, u) >= 0).slice(0, 11) : null;
+  const grp = list ? (list.length > 1 ? '@sel' : '') : ['@f', '@m', '@all'].includes(m.to) ? m.to : '';
+  const tos = list || (grp ? members(r).filter(u => u !== ws.uid && (grp === '@all' || user(u).gender === grp[1])) : [String(m.to)].filter(u => u !== ws.uid));
+  if (!tos.length) return notice(ws, list ? "Belgilangan odamlar stolda yo'q" : grp === '@f' ? "Stolda qizlar yo'q" : grp === '@m' ? "Stolda yigitlar yo'q" : "O'yinchi topilmadi");
+  if (!grp && !list && seatOf(r, tos[0]) < 0) return notice(ws, "O'yinchi stoldan chiqib ketgan");
   const u = user(ws.uid), free = core.freeGifts(ws.uid); core.adminDay(ws.uid);   // CEO/creator — bepul; admin — yurak evaziga
   if (!core.allOpen(ws.uid)) { const why = core.locked(u, g); if (why) return notice(ws, '🔒 ' + why); }
   const qty = g.magic ? Math.min(50, Math.max(1, parseInt(m.qty) || 1)) : 1, cost = g.c * qty * tos.length;
@@ -246,7 +248,7 @@ function gift(ws, m) {
       if (g.fx === 'kiss') { const t = user(to); t.kisses = (t.kisses || 0) + qty; r.kc[to] = (r.kc[to] || 0) + qty; }   // o'pich sovg'asi — profil o'pishlari +1, stol hisoblagichi +1
       (d.mk = d.mk || []).push(mk); if (d.mk.length > 6) d.mk.shift();
     } else d[slot] = Object.assign({ e: g.e, m: g.m ? 1 : 0 }, /(^|_)hop(_|\.|$)/.test(g.gk || '') ? { w: 1 } : {});   // w: gubka bilan yuviladi (qurbaqa)
-    bcast(r, { t: 'gift', from: ws.uid, to, e: g.e, h: u.hearts || 0, qty, magic: !!g.magic, mono: g.m ? 1 : 0, slot: g.fx ? '' : slot, fx: g.fx || '', mk, kc: g.fx === 'kiss' ? user(to).kisses || 0 : undefined, tk: g.fx === 'kiss' ? r.kc[to] || 0 : undefined, grp: tos.length > 1 ? grp : '' });
+    bcast(r, { t: 'gift', from: ws.uid, to, e: g.e, h: u.hearts || 0, qty, magic: !!g.magic, mono: g.m ? 1 : 0, slot: g.fx ? '' : slot, fx: g.fx || '', mk, kc: g.fx === 'kiss' ? user(to).kisses || 0 : undefined, tk: g.fx === 'kiss' ? r.kc[to] || 0 : undefined, grp: tos.length > 1 ? grp : '', n: tos.length });
   }
   u.gs = (u.gs || 0) + tos.length; touch();
 }

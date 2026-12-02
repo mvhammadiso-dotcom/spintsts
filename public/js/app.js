@@ -193,7 +193,8 @@ async function api(p, b = {}) { try { const r = await fetch('/api/' + p, { metho
 const hap = (t, k) => { try { const h = tg && tg.HapticFeedback; if (h) k ? h.notificationOccurred(t) : h.impactOccurred(t); } catch {} };
 const show = id => { document.querySelectorAll('.scr').forEach(s => s.classList.toggle('on', s.id === id)); applyUI(); };
 let me = null, ws = null, room = null, gifts = [], gestures = [], levels = [], seatEls = [], ptimer, kicks = {}, cost = { k: 0, s: 0, min: 10 };
-let tab = 'gift', giftTo = null;
+let tab = 'gift', giftTo = null, selMode = false, giftSel = [];   // selMode: «+» bosilgan — stoldagi odamlarni bosib bir nechtasini belgilash
+const SELMAX = 11;   // birinchi odam + yana 10 ta
 const staff = () => !!me && me.role !== 'player';
 const canEmo = () => !!me && (staff() || me.vip);
 $('snd').innerHTML = I('send', ''); $('eb').innerHTML = I('smile', ''); $('sx').innerHTML = I('close', ''); $('newm').innerHTML = I('check') + ' Yangi xabarlar';
@@ -319,14 +320,28 @@ addEventListener('resize', () => requestAnimationFrame(clampNames));
 // 1-bosish: o'zingiz — animatsiyali emoji, boshqa odam — sovg'a. 2-bosish: profil menyusi
 function seatTap(p) {
   const on = $('stk').classList.contains('on'); hap('light');
+  if (on && tab === 'gift' && selMode) return selToggle(p);   // ko'p kishiga sovg'a: bosib belgilash / belgini olish
   if (p.id === me.id) return on && tab === 'gest' ? profile(p) : openTray('gest');
   if (on && tab === 'gift' && giftTo && !giftTo.grp && giftTo.id === p.id) return profile(p);
   giftTo = p; openTray('gift');
 }
 const seatEl = uid => seatEls.find(e => e && e.dataset.uid === uid);
+function selToggle(p) {
+  if (p.id === me.id) return toast("O'zingizni belgilab bo'lmaydi");
+  const i = giftSel.indexOf(p.id);
+  if (i >= 0) giftSel.splice(i, 1);
+  else { if (giftSel.length >= SELMAX) return toast(`Ko'pi bilan ${SELMAX} kishi`); giftSel.push(p.id); }
+  hap(i >= 0 ? 'light' : 'medium'); markSel(); buildTray();
+}
+function markSel() { seatEls.forEach((e, i) => { if (!e) return; const p = room && room.seats[i]; e.classList.toggle('gsel', !!(selMode && p && giftSel.includes(p.id))); e.classList.toggle('gpick', !!(selMode && p && p.id !== me.id)); }); }
+function selStart() {   // «+»: birinchi tanlangan odam avtomatik belgilanadi, yana 10 tagacha qo'shish mumkin
+  selMode = true; giftSel = giftTo && !giftTo.grp && pl(giftTo.id) && giftTo.id !== me.id ? [giftTo.id] : []; hap('medium'); markSel(); buildTray();
+  toast(`Stoldagi odamlarni bosib belgilang (yana ${SELMAX - giftSel.length} tagacha)`);
+}
+function selEnd() { selMode = false; const f = giftSel.map(pl).find(Boolean); giftSel = []; if (f) giftTo = f; markSel(); buildTray(); }
 const WOODS = ['wood', 'oak', 'mahog', 'planks', 'xmas1', 'xmas2', 'wood0', 'birch', 'wood2'];   // yog'och fonlar — The Spin uslubi (o'yma gul, to'q sariq tugmalar)
 function hdr() { if (!room) return; $('tn').textContent = room.id; $('tlk').innerHTML = room.locked ? I('lock') : ''; $('tw').dataset.th = room.theme || 'wood'; $('tw').classList.toggle('wd', WOODS.includes(room.theme || 'wood')); $('tw').style.setProperty('--bgimg', room.theme === 'img' && room.img ? `url("${room.img}")` : 'none'); }
-function mark() { seatEls.forEach((e, i) => { const p = room.seats[i]; e.classList.toggle('turn', !!p && p.id === room.turn && room.state !== 'choose'); e.classList.toggle('tg', !!p && p.id === room.target && room.state === 'spin'); }); }
+function mark() { markSel(); seatEls.forEach((e, i) => { const p = room.seats[i]; e.classList.toggle('turn', !!p && p.id === room.turn && room.state !== 'choose'); e.classList.toggle('tg', !!p && p.id === room.target && room.state === 'spin'); }); }
 let botRot = 0;
 const ctr = el => { const r = el.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
 const seatXY = uid => { const e = seatEl(uid); return e ? ctr(e) : ctr($('tbl')); };
@@ -411,7 +426,7 @@ function on(m) {
       if (m.state === 'wait') waitStatus(m.need); else if (m.state === 'turn') { status(''); hint(m.turn); } else status('');
       setBtl(); giftTo = null; buildTray(); { const mp = room.seats.find(x => x && x.id === me.id); if (isBig(mp)) { vipHide.add(mp.id); drawSeats(); setTimeout(() => grandEntry(mp), 350); } } break;
     case 'join': { room.seats[m.seat] = m.p; room.deco = room.deco || {}; room.lips = room.lips || {}; (room.kc = room.kc || {})[m.p.id] = 0; if (m.deco) room.deco[m.p.id] = m.deco; else delete room.deco[m.p.id]; if (m.lips) room.lips[m.p.id] = 1; const big = isBig(m.p) && m.p.id !== me.id; if (big) vipHide.add(m.p.id); drawSeats(); if (big) grandEntry(m.p); } { const [x, y] = seatXY(m.p.id); emit('magic', x, y, 5, { v0: .5, v1: 2.5, g: 0, life: 50 }); } break;
-    case 'leave': { const p = room.seats[m.seat]; room.seats[m.seat] = null; if (p) { delete room.deco[p.id]; delete room.lips[p.id]; delete (room.kc || {})[p.id]; delete kicks[p.id]; } if (giftTo && p && giftTo.id === p.id) { giftTo = null; buildTray(); } drawSeats(); break; }
+    case 'leave': { const p = room.seats[m.seat]; room.seats[m.seat] = null; if (p) { delete room.deco[p.id]; delete room.lips[p.id]; delete (room.kc || {})[p.id]; delete kicks[p.id]; } if (giftTo && p && giftTo.id === p.id) { giftTo = null; buildTray(); } if (p && giftSel.includes(p.id)) { giftSel = giftSel.filter(x => x !== p.id); buildTray(); } drawSeats(); break; }
     case 'lock': room.locked = m.locked; hdr(); sys(m.locked ? '🔒 Stol qulflandi' : '🔓 Stol ochildi'); break;
     case 'theme': room.theme = m.theme; room.img = m.img || ''; hdr(); if (m.by) sys(`🎨 ${m.by} stol fonini o'zgartirdi`); break;
     case 'wait': room.state = 'wait'; room.turn = room.target = null; mark(); clearInterval(ptimer); pairHide(); $('btl').style.opacity = 1; $('btl').classList.remove('my'); $('hint').style.display = 'none'; waitStatus(m.need); break;
@@ -511,17 +526,19 @@ const lockMsg = x => {
 const gLock = g => { if (staff()) return ''; if (g.vip && !me.vip) return 'vip'; if (g.s && Math.floor((me.kisses || 0) / 2) < g.s) return 's'; return ''; };
 const GI = (e, m) => isKis(e) ? kissImg('gi kiss') : String(e).startsWith('img/') ? `<img class="gi${m ? ' mono' : ''}" loading="lazy" src="${esc(e)}" alt="">` : `<span class="ge">${emoImg(e, '')}</span>`;
 function openTray(mode) { tab = mode; emoOff(); buildTray(); $('stk').classList.add('on'); $('cp').classList.add('tray'); $('game').classList.add('tray'); $('newm').classList.remove('on'); }
-function trayOff() { $('stk').classList.remove('on'); $('cp').classList.remove('tray'); $('game').classList.remove('tray'); const g = $('grp'); if (g) g.classList.remove('on'); $('newm').classList.remove('on'); }
+function trayOff() { if (selMode) { selMode = false; giftSel = []; markSel(); } $('stk').classList.remove('on'); $('cp').classList.remove('tray'); $('game').classList.remove('tray'); const g = $('grp'); if (g) g.classList.remove('on'); $('newm').classList.remove('on'); }
 function buildTray() {
   if (!me) return; const g = $('sg'), isG = tab === 'gift';
   let who, tt;
   if (!isG) { who = av(me); tt = `<small>Animatsiyali stikerlar</small><b><i class="coin"></i> ${staff() ? '∞' : fmtK(me.coins ?? 0)} stiker coin</b>`; }
+  else if (selMode) { const ps = giftSel.map(pl).filter(Boolean);
+    who = ps.length ? `<span class="avst">${ps.slice(0, 3).map(p => av(p)).join('')}</span>` : `<span class="b3 gr" style="width:34px;height:34px">${I('plus', '')}</span>`;
+    tt = ps.length ? `<small>Yana ${SELMAX - ps.length} tagacha belgilash mumkin</small><b>${ps.length} kishiga sovg'a</b>` : `<small>Ko'pi bilan ${SELMAX} kishi</small><b>Stoldagi odamlarni bosing</b>`; }
   else if (giftTo && giftTo.grp) { const q = GRP[giftTo.grp]; who = `<span class="b3 ${q[1]}" style="width:34px;height:34px">${I(q[0], '')}</span>`; tt = `<small>Sovg'a yuborish</small><b>${q[2]} uchun</b>`; }
   else if (giftTo) { who = av(giftTo); tt = `<small>Sovg'a yuborish</small><b>${esc(giftTo.name)} uchun</b>`; }
   else { who = `<span class="b3 bl" style="width:34px;height:34px">${I('user', '')}</span>`; tt = `<small>Sovg'a yuborish</small><b>Avatarga bosing</b>`; }
   $('sth').innerHTML = `<div class="who">${who}</div><div class="tt">${tt}</div>${B3(isG ? 'smile' : 'gift', 'yl', `onclick="openTray('${isG ? 'gest' : 'gift'}')" aria-label="mode"`)}
-    <div id="grp">${Object.entries(GRP).map(([k, q]) => B3(q[0], q[1], `onclick="pickGrp('${k}')" title="${q[2]}"`)).join('')}</div>
-    ${B3('plus', 'gr', `id="gplus" onclick="${isG ? 'grpToggle()' : 'coinShop()'}" aria-label="plus"`)}`;
+    ${isG && selMode ? B3('close', 'rd', `id="gplus" onclick="selEnd()" aria-label="done"`) : B3('plus', 'gr', `id="gplus" onclick="${isG ? 'selStart()' : 'coinShop()'}" aria-label="plus"`)}`;
   g.innerHTML = '';
   if (isG) gifts.map((x, i) => ({ x, i })).sort((p, q) => (q.x.kind ? 1 : 0) - (p.x.kind ? 1 : 0)).forEach(({ x, i }, n) => {
     const lk = x.kind ? '' : lockMsg(x), b = document.createElement('button'); b.style.animationDelay = Math.min(n, 20) * .015 + 's';
@@ -534,7 +551,13 @@ function buildTray() {
     b.onclick = ev => {
       const dq = ev.target.closest('[data-d]');
       if (dq) { mq = Math.min(50, Math.max(1, mq + +dq.dataset.d)); $('mqn').textContent = '×' + mq; $('mqc').textContent = staff() ? 'BEPUL' : x.c * mq; hap('light'); return; }
-      if (x.kind) return pickDlg(x.kind); if (lk) return toast('🔒 ' + lk); if (!giftTo) return toast("Avval o'yinchi avatariga yoki + ga bosing");
+      if (x.kind) return pickDlg(x.kind); if (lk) return toast('🔒 ' + lk);
+      if (selMode) {   // belgilangan bir nechta odamga
+        const ids = giftSel.filter(id => pl(id)); if (!ids.length) return toast('Avval stoldagi odamlarni bosib belgilang');
+        const q = x.magic ? mq : 1; if (!staff() && (me.hearts || 0) < x.c * ids.length * q) return shop(`Yurak yetarli emas (❤ ${x.c * ids.length * q} kerak)`);
+        S({ t: 'gift', gift: i, to: ids, qty: q }); hap('light'); b.classList.remove('tap'); void b.offsetWidth; b.classList.add('tap'); return;
+      }
+      if (!giftTo) return toast("Avval o'yinchi avatariga bosing");
       if (!giftTo.grp && !pl(giftTo.id)) { giftTo = null; buildTray(); return toast("O'yinchi stoldan chiqib ketgan"); }
       const n2 = giftTo.grp ? grpCount(giftTo.grp) : 1; if (!n2) return toast(giftTo.grp === '@f' ? "Stolda qizlar yo'q" : giftTo.grp === '@m' ? "Stolda yigitlar yo'q" : "Stolda boshqa o'yinchi yo'q");
       const q = x.magic ? mq : 1;
@@ -712,7 +735,7 @@ function onGift(m) {
     if (!ce) { ce = document.createElement('b'); ce.className = 'cnt'; lastL.appendChild(ce); } ce.textContent = '×' + n; ce.style.animation = 'none'; void ce.offsetWidth; ce.style.animation = '';
   } else if (!batch) {
     const d = document.createElement('div'); d.className = 'gline'; d.dataset.k = key; d.dataset.t = Date.now();
-    const tgt = m.grp ? `<span class="gp" style="background:${{ '@f': '#f0508c', '@m': '#3ea6f0', '@all': '#9b5be0' }[m.grp]}">${GRP[m.grp][2]}</span>` : (B ? av(B) : '');
+    const tgt = m.grp === '@sel' ? `<span class="gp" style="background:#2fb35a">${m.n} kishiga</span>` : m.grp && GRP[m.grp] ? `<span class="gp" style="background:${{ '@f': '#f0508c', '@m': '#3ea6f0', '@all': '#9b5be0' }[m.grp]}">${GRP[m.grp][2]}</span>` : (B ? av(B) : '');
     d.innerHTML = `${A ? av(A) : ''}${GI(m.e, m.mono)}${m.magic ? `<b style="color:var(--pu2)">×${m.qty}</b>` : ''}<span class="ar">»</span>${tgt}${m.magic ? `<b style="color:#e4492d">+${m.qty} ❤</b>` : ''}`;
     push(d, m.from);
   }
@@ -1130,9 +1153,10 @@ function wheelSvg(segs) {
 }
 const wChances = r => (r.free ? 1 : 0) + (r.extra || 0);
 const wDice = (sz = 18) => `<svg class="wdc" viewBox="-11 -11 22 22" width="${sz}" height="${sz}">${WIC.d}</svg>`;
+// kunlik jekpot (1000 ❤) g'olibi — g'ildirak ostida hamma uchun ko'rinadi; bosilsa profili ochiladi
 function wWinner(j) {
-  if (!j) return '';
-  return `<div class="wwin">${av({ id: j.id, name: j.name, photo: j.photo })}<div><b class="wy">G'olib</b><b class="wn">${esc(j.name || '')}</b><span>${j.today ? 'bugun' : 'oxirgi marta'} jekpotni yutdi va oldi <i class="wh">${I('heart')}</i><b>${fmtK(j.v)}</b></span></div></div>`;
+  if (!j) return `<div class="wwin wnone"><span class="wcup">🏆</span><div><b class="wy">Bugungi g'olib</b><span>Hali hech kim yutmadi — birinchi bo'ling!</span></div></div>`;
+  return `<div class="wwin" role="button" onclick="profileId('${esc(String(j.id))}')">${av({ id: j.id, name: j.name, photo: j.photo })}<div style="flex:1;min-width:0"><b class="wy">${j.today ? "Bugungi g'olib" : "Oxirgi g'olib"}</b><b class="wn">${esc(j.name || '')}</b><span>${j.today ? 'bugun' : 'oxirgi marta'} jekpotni yutdi <i class="wh">${I('heart')}</i><b>${fmtK(j.v)}</b></span></div><span class="wgo2">›</span></div>`;
 }
 async function wheelUI() {
   const r = await api('wheel'); if (!r.ok) return toast(r.msg || 'Xato'); wInfo = r; $('wdot').classList.toggle('on', !!r.free);
@@ -1167,6 +1191,7 @@ async function spinW() {
     else if (r.ty === 'c') { me.coins = r.coins; sfx('coin'); emit('star', x, y, 10, { v0: 1, v1: 3, g: 0, life: 60 }); }
     else { sfx('sparkle'); emit('star', x, y, 10, { v0: 1, v1: 3, g: 0, life: 60 }); }
     emit('confetti', x, y, r.jack ? 24 : 8, { up: 3, v0: 2, v1: 5, z0: .12, z1: .22 });
+    { const w = document.querySelector('#mb .wwin'); if (w && r.info) w.outerHTML = wWinner(r.info.jack); }
     out({ ok: true, msg: r.jack ? `🎉 JEKPOT! +${r.win} ❤` : r.ty === 'h' ? `🎉 Yutuq: +${r.win} ❤` : r.ty === 'c' ? `🎉 Yutuq: +${r.win} stiker coin` : `🎉 Yutuq: +${r.win} urinish` });
     if ($('wcn')) $('wcn').textContent = wChances(r.info); $('wdot').classList.toggle('on', !!r.info.free);
     if (r.jack) setTimeout(() => wheelUI(), 2500);

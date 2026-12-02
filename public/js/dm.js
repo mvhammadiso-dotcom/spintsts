@@ -63,13 +63,35 @@ async function openDM(peer, from) {
   dmHead(); dmRender(true); dmLock();
   const before = dmUnread; api('dml').then(x => { if (x.ok) { dmUnread = x.unread; dmBadge(); } }); void before;
 }
-function dmClose() { dmPeer = null; stopRec(true); if (dmBack === 'msgs') openMsgs(); else show(inGame ? 'game' : 'msgs'); }
+function dmClose() { dmDropClose(); dmPeer = null; stopRec(true); if (dmBack === 'msgs') openMsgs(); else show(inGame ? 'game' : 'msgs'); }
 $('dmb').onclick = dmClose;
 function dmHead() {
   const p = dmP, st = p.online ? (p.room ? `${p.room}-stolda o'ynayapti` : 'onlayn') : 'yaqinda tarmoqda edi';
   $('dmh').innerHTML = `<div class="dav">${av(p)}</div><div class="dhn"><b>${esc(p.name)}${p.age ? ', ' + p.age : ''}</b><small class="${p.online ? 'on' : ''}">${st}</small></div>`;
 }
-$('dmh').onclick = () => peerMenu(); $('dmk').onclick = () => peerMenu();
+// sarlavha: rasm/ism bosilsa — profil kartasi; ⋮ — suvdek kengayib ochiladigan menyu
+$('dmh').onclick = () => { if (dmP) { hap('light'); profile(dmP); } };
+$('dmk').onclick = e => { e.stopPropagation(); hap('light'); dmDrop(); };
+function dmDrop() {
+  if ($('dmdrop')) return dmDropClose();
+  const p = dmP; if (!p) return;
+  const canInv = !!(inGame && room), inRoom = !!(p.online && p.room), here = inRoom && room && room.id === p.room;
+  const d = document.createElement('div'); d.id = 'dmdrop';
+  d.innerHTML = `<button class="${canInv ? '' : 'off'}" onclick="dmDo('inv')"><span class="di bl">📨</span><div><b>O'z stolimga chaqirish</b><small>${canInv ? `${room.id}-stolga taklif` : "Avval o'yinga kiring"}</small></div></button>
+    <button class="${inRoom && !here ? '' : 'off'}" onclick="dmDo('go')"><span class="di gr">🍾</span><div><b>Uning stoliga kirish</b><small>${here ? 'Siz shu stoldasiz' : inRoom ? `${p.room}-stol` : "Hozir o'yinda emas"}</small></div></button>
+    <button class="dng" onclick="dmDo('blk')"><span class="di rd">${dmBlk ? '✅' : '🚫'}</span><div><b>${dmBlk ? 'Blokdan chiqarish' : 'Bloklash'}</b><small>Faqat chat uchun</small></div></button>`;
+  $('dmv').appendChild(d); $('dmk').classList.add('on');
+  setTimeout(() => document.addEventListener('pointerdown', dmDropOut, true), 0);
+}
+function dmDropOut(e) { if (!e.target.closest('#dmdrop') && !e.target.closest('#dmk')) dmDropClose(); }
+function dmDropClose() { document.removeEventListener('pointerdown', dmDropOut, true); $('dmk').classList.remove('on'); const d = $('dmdrop'); if (!d) return; d.id = ''; d.classList.add('out'); setTimeout(() => d.remove(), 260); }
+async function dmDo(a) {
+  const p = dmP; if (!p) return dmDropClose();
+  if (a === 'inv') { if (!(inGame && room)) return toast("Avval o'yinga kiring"); S({ t: 'dm', to: p.id, inv: room.id }); toast('📨 Taklif yuborildi'); }
+  else if (a === 'go') { if (!(p.online && p.room)) return toast("Hozir o'yinda emas"); if (room && room.id === p.room) return toast('Siz shu stoldasiz'); dmDropClose(); return goTable(p.room); }
+  else { const r = await api('dmb', { peer: dmPeer, on: dmBlk ? 0 : 1 }); toast(r.msg || (r.ok ? 'OK' : 'Xato')); if (r.ok) { dmBlk = !dmBlk; me.blk = r.blk; dmLock(); } }
+  dmDropClose();
+}
 function peerMenu() {
   const p = dmP; if (!p) return;
   modal(`<div class="lr" style="margin-bottom:6px">${av(p)}<div class="n">${gIc(p.gender)}${esc(p.name)}${p.age ? ', ' + p.age : ''}<div style="font-size:11px;color:var(--t2);font-weight:600">${p.online ? (p.room ? `🍾 ${p.room}-stolda` : '🟢 onlayn') : 'oflayn'}</div></div></div>

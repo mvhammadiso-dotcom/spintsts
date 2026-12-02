@@ -141,6 +141,7 @@ Admin/creator menyusi botda: /admin, /creator; o'yinda ☰ → 🛡 panel.
 - Ichimliklar uchayotganda stakan asta-sekin to'ladi (pufakchalar bilan), yetganda "jiring" ovozi.
 - O'pich (`_kis`) avatarning tasodifiy joyiga yopishadi; **100 dollar** (`_stk`, 10 ❤) ham o'pich kabi sekin uchib borib avatarga yopishib qoladi (qog'oz shitirlashi ovozi bilan); **qurbaqa** (`_hop`) sakramaydi — o'pich kabi aylanib uchib borib avatarga yopishadi (bir marta vaqillaydi); pomidor (`_spl`) va tuxum (`_egg`) avatarga urilib, dog' qoldiradi
   (avatarda 6 tagacha iz turadi, o'yinchi stoldan chiqqanda tozalanadi).
+- **Bir nechta odamga sovg'a:** odamning avatariga bosing (u avtomatik belgilanadi) → tokchadagi **+** → stoldagi boshqa odamlarni bosib belgilang (yana 10 tagacha, jami 11). O'zingizni belgilab bo'lmaydi; qayta bossangiz belgi olinadi. Belgilanganlar yashil halqa va ✓ bilan ko'rinadi. Keyin sovg'ani bosing — har biriga bittadan boradi (narxi × odamlar soni). **×** — tanlashni tugatish.
 - Har sovg'a o'zi turadigan joyga uchadi (bosh kiyim — chap tepa burchakka qiya kiyiladi, ichimlik — o'ng pastga). Yo'lda ovoz yo'q, yetib borganda bitta ovoz.
 - Ketma-ket yuborilganda tezlashadi: 1–2 ta sekin, 3–10 asta tezlashadi, 10 dan ko'pi tez uchadi. Chatda bir xil sovg'alar bitta qatorda ×N.
 - Barcha sovg'a, imo-ishora, butilka, o'pish, haydash/saqlash, g'ildirak uchun ovoz (Web Audio, fayl yuklanmaydi).
@@ -171,6 +172,11 @@ Admin/creator menyusi botda: /admin, /creator; o'yinda ☰ → 🛡 panel.
 ## Shaxsiy chat — Telegram uslubida
 - Naqshli fon (o'zimiz chizgan: yurak, butilka, toj, nota…), oq (kiruvchi) va och yashil (chiquvchi) pufaklar dumcha bilan, vaqt va ✓✓ pufak ichida,
   kun ajratgichlari (Bugun / Kecha / sana), suzib turuvchi sarlavha va xabar maydoni. Qo'ng'iroq tugmasi yo'q. Qorong'i mavzuda — Telegram tungi ranglari.
+
+- Shaxsiy chatda sarlavhadagi rasm/ism bosilsa — profil kartasi ochiladi; **⋮** bosilsa — nuqtadan suvdek kengayib menyu ochiladi:
+  «O'z stolimga chaqirish», «Uning stoliga kirish», «Bloklash» (faqat chat uchun).
+- Menyular va oynalar shaffof «shisha» ko'rinishida: orqadagi narsa xiralashib ko'rinadi.
+- G'ildirak ostida kunlik jekpot (1000 ❤) g'olibi hamma uchun ko'rinib turadi; bosilsa uning profili ochiladi.
 
 ## Tezlik
 - Server js/css/html/svg ni brotli/gzip bilan siqib beradi, ETag/304; css/js havolalariga mazmun xeshi qo'shiladi (`?v=…`) — 1 yil keshlanadi, o'zgarsa darhol yangilanadi.

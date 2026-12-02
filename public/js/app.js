@@ -135,6 +135,7 @@ const FI = {
 const HEM = { heart: '❤️', heart3: '❤️', broken: '💔' };   // yurak ikonlari — iOS emoji
 const IMGI = { boot: '<img class="CLS imi" src="img/ui/i_kick.webp" alt="" draggable="false">', save: '<span class="CLS imk" style="-webkit-mask-image:url(img/ui/i_save.webp);mask-image:url(img/ui/i_save.webp)"></span>' };   // tepish / saqlash ikonlari
 const I = (n, c = 'i') => IMGI[n] ? IMGI[n].replace('CLS', c) : HEM[n] ? emoImg(HEM[n], 'hem ' + c) : FI[n] ? `<svg class="si fi ${c}" viewBox="0 0 24 24">${FI[n]}</svg>` : LN[n] ? `<svg class="si ${c}" viewBox="0 0 24 24"><path d="${LN[n]}"/></svg>` : `<svg class="${c}" viewBox="0 0 24 24"><path d="${P[n] || ''}"/></svg>`;
+const TRf = t => (window.I18N_TR ? I18N_TR(t) : t);   // tanlangan tilga tarjima (rus/ingliz), o'zbekchada o'zi
 const B3 = (icon, col = '', attrs = '') => `<button class="b3 ${col}" ${attrs}>${I(icon, '')}</button>`;
 const gIc = g => g === 'f' ? `<span class="gi2 f">${I('female')}</span>` : g === 'm' ? `<span class="gi2 m">${I('male')}</span>` : '';
 
@@ -1008,7 +1009,7 @@ function settings() {
     ${row('s_hrt', 'rd', 'Yurak sotib olish', 'shop()')}
     ${row('s_inv', 'tl', "Do'stlarni taklif qilish", 'invite()')}
   </div>
-  <div class="sft"><button class="idc" onclick="copyId('${esc(me.id)}')">ID ${esc(me.id)} ${I('copy')}</button><span>⭐ ${me.stars || 0} · ${esc(me.level || '')}</span></div>`);
+  <div class="sft"><button class="idc" onclick="copyId('${esc(me.id)}')">ID ${esc(me.id)} ${I('copy')}</button><span>⭐ ${me.stars || 0} · ${esc(TRf(me.level || ''))}</span></div>`);
 }
 function setMvol(v) { mvol = Math.max(0, Math.min(100, parseInt(v) || 0)); try { localStorage.setItem('mvol', mvol); } catch {} try { aud.volume = mvol / 100; } catch {} try { if (mp && mp.setVolume) mp.setVolume(mvol); } catch {} const r = document.querySelector('.rng'); if (r) r.style.setProperty('--v', mvol + '%'); }
 
@@ -1194,10 +1195,10 @@ async function ach(k) {
 // ---------- reyting ----------
 const RT = [['kisses', "💋", "Eng ko'p o'pilgan"], ['score', '🏅', 'Eng yuqori ball'], ['mpM', '🎵', "Eng ko'p musiqa qo'yganlar"], ['mpV', '🎬', "Eng ko'p video qo'yganlar"], ['gx', '😊', "Eng ko'p animatsiyali stiker"]];
 async function ratings(by = 'kisses') {
-  const r = await api('top', { by }); if (!r.ok) return; const t = RT.find(x => x[0] === by) || RT[0];
+  const r = await api('top', { by }); if (!r.ok) return toast(r.msg || 'Xato'); const t = RT.find(x => x[0] === by) || RT[0]; rtList = r.list || [];
   modal(`<div class="hdb" style="background:linear-gradient(#5fb0f5,#9fd0ff)"><div class="tabs rtb">${RT.map(([k, e]) => `<button class="${k === by ? 'on' : ''}" onclick="ratings('${k}')">${emoImg(e)}</button>`).join('')}</div><div style="margin-top:8px;font-size:15px;font-weight:700;text-align:center">${t[2]}</div></div>` +
-    (r.list.map((p, i) => `<div class="lr" onclick='profileId(${JSON.stringify(p.id)})' style="cursor:pointer">${av(p)}<div class="n">${i < 3 ? ['🥇', '🥈', '🥉'][i] : i + 1 + '.'} ${esc(p.name)}</div><div class="v" style="color:var(--acc)">${emoImg(t[1])}${fmtK(p.v)}</div></div>`).join('') || '<p style="text-align:center;color:var(--t2)">Hali hech kim yo\'q</p>') +
-    `<div class="lr me">${av(r.mine.p)}<div class="n">${r.mine.rank}. ${esc(r.mine.p.name)}</div><div class="v" style="color:var(--acc)">${emoImg(t[1])}${fmtK(r.mine.v)}</div></div>`);
+    (r.list.map((p, i) => `<div class="lr" onclick="rtOpen(${i})" style="cursor:pointer">${av(p)}<div class="n">${i < 3 ? ['🥇', '🥈', '🥉'][i] : i + 1 + '.'} ${esc(p.name)}</div><div class="v" style="color:var(--acc)">${emoImg(t[1])}${fmtK(p.v)}</div></div>`).join('') || '<p style="text-align:center;color:var(--t2)">Hali hech kim yo\'q</p>') +
+    `<div class="lr me" onclick="profile(me)" style="cursor:pointer">${av(r.mine.p)}<div class="n">${r.mine.rank}. ${esc(r.mine.p.name)}</div><div class="v" style="color:var(--acc)">${emoImg(t[1])}${fmtK(r.mine.v)}</div></div>`);
 }
 
 // ---------- stollar: 7 (VIP), 77, 777, 7777, 77777 ----------
@@ -1250,9 +1251,13 @@ function bgUpload(file) {
 
 // ---------- profil kartasi (badge faqat shu yerda) ----------
 const openUrl = u => { tg && tg.openTelegramLink ? tg.openTelegramLink(u) : window.open(u, '_blank'); };
-async function profileId(id) { const p = pl(id); if (p) return profile(p); const r = await api('top', { by: 'kisses' }); const q = (r.list || []).concat(r.mine ? [r.mine.p] : []).find(x => x.id === id); if (q) profile(q); }
-async function profile(p) {
-  const r = await api('profile', { id: p.id }); const d = r.ok ? r : { rank: {}, adm: null, min: 10 }; if (r.ok && r.p) p = Object.assign({}, p, r.p);
+// reytingdagi odam: ro'yxatdagi ma'lumot bilan darhol ochiladi (qo'shimcha so'rovsiz), stolda bo'lsa — stoldagi ma'lumot
+let rtList = [];
+function rtOpen(i) { const p = rtList[i]; if (!p) return; hap('light'); profile(pl(String(p.id)) || p); }
+function profileId(id) { id = String(id); return profile(pl(id) || (rtList.find(x => String(x.id) === id)) || { id, name: '' }); }
+async function profile(p) { try { await profile0(p); } catch (e) { console.error(e); toast('⚠️ Profilni ochib bo\'lmadi: ' + ((e && e.message) || e)); } }
+async function profile0(p) {
+  const r = await api('profile', { id: String(p.id) }); if (!r.ok && r.msg) toast(r.msg); const d = r.ok ? r : { rank: {}, adm: null, min: 10 }; if (r.ok && r.p) p = Object.assign({}, p, r.p);
   const own = p.id === me.id, A = d.adm, pe = me.perms || [], over = RANK[me.role] > RANK[p.role || 'player'] && p.role !== 'creator', here = !!pl(p.id);
   const myAdm = !!(A && A.p && A.p.id === me.id);
   const kickable = !own && p.role !== 'creator' && (RANK[p.role || 'player'] === 0 || over), canKick = kickable && here;
@@ -1270,7 +1275,7 @@ async function profile(p) {
   if (pe.includes('hearts')) acts.push(PA('heart', 'pk', '+10 ❤', `qh('${esc(p.id)}',10)`), PA('broken', 'gy', '−10 ❤', `qh('${esc(p.id)}',-10)`));
   const nCol = acts.length <= 7 ? acts.length : Math.ceil(acts.length / 2);
   modal(`<div class="big" style="background:${avBg(p)}">${p.photo ? `<img src="${esc(p.photo)}" referrerpolicy="no-referrer" onerror="this.remove()">` : esc((p.name || '?')[0].toUpperCase())}${ribs}<div class="nn">${label(p)}</div></div>
-  <div class="stt"><div><b>${p.kisses || 0}</b><small>💋 o'pish</small>${rp(d.rank.k)}</div><div><b>${p.score || 0}</b><small>🏅 ball</small>${rp(d.rank.s)}</div><div><b style="color:var(--gold)">★${p.stars || 0}</b><small>🏆 ${esc(p.level || '')}</small></div></div>
+  <div class="stt"><div><b>${p.kisses || 0}</b><small>💋 o'pish</small>${rp(d.rank.k)}</div><div><b>${p.score || 0}</b><small>🏅 ball</small>${rp(d.rank.s)}</div><div><b style="color:var(--gold)">★${p.stars || 0}</b><small>🏆 ${esc(TRf(p.level || ''))}</small></div></div>
   <div class="pinf"><span class="hv">${I('heart')} ${fmtK(p.hearts || 0)}</span><span>${emoImg('🪙')} ${fmtK(p.coins || 0)}</span><button class="idc" onclick="copyId('${esc(p.id)}')">ID ${esc(p.id)} ${I('copy')}</button></div>
   <div class="am">${A ? `${av(A.p)}<div style="flex:1;min-width:0"><div style="color:var(--q);font-size:11px;font-weight:700">💘 MAFTUN</div><div style="font-size:15px;font-weight:700;line-height:1.15;word-break:break-word">${esc(A.p.name)}</div><div style="font-weight:700;color:var(--acc)">❤ ${A.amt}${rk(A.rank)}</div></div>` : `<div style="flex:1;text-align:center;color:var(--t3);font-weight:600;font-size:12.5px;padding:6px 0">💘 Hali maftun yo'q</div>`}</div>
   ${own ? (A ? `<button class="ob pill3 gr" onclick="openDM('${esc(A.p.id)}')">💬 Uchrashishni boshlash</button>` : '') : myAdm ? `<div class="ob amok">💘 Siz uning maftunisiz — boshqa birov olmaguncha qayta olib bo'lmaydi</div>` : `<button class="ob pill3 pk" onclick="admireDlg('${esc(p.id)}',${d.min})">💘 Maftun bo'lish (❤ ${d.min}+)</button>`}

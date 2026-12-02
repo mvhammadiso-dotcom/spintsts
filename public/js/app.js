@@ -1255,21 +1255,26 @@ async function profile(p) {
   const r = await api('profile', { id: p.id }); const d = r.ok ? r : { rank: {}, adm: null, min: 10 }; if (r.ok && r.p) p = Object.assign({}, p, r.p);
   const own = p.id === me.id, A = d.adm, pe = me.perms || [], over = RANK[me.role] > RANK[p.role || 'player'] && p.role !== 'creator', here = !!pl(p.id);
   const myAdm = !!(A && A.p && A.p.id === me.id);
-  const canKick = here && !own && p.role !== 'creator' && (RANK[p.role || 'player'] === 0 || over);
+  const kickable = !own && p.role !== 'creator' && (RANK[p.role || 'player'] === 0 || over), canKick = kickable && here;
   const ribs = (p.badges || []).length ? `<div class="bnrs">${(p.badges || []).map(b => bannerSvg(b.t, b.t === 'TOP' ? '#ffb300' : b.c)).join('')}</div>` : ''; const ribsOld = (p.badges || []).map((b, i) => `<div class="rib" style="top:${12 + i * 28}px;background:${b.t === 'TOP' ? 'linear-gradient(#ffc400,#ff9800)' : esc(b.c)}">${b.t === 'CEO' || (i === 0 && p.role === 'creator') ? '<img src="img/ui/ui_chat_icon_crown.webp">' : ''}${esc(b.t)}</div>`).join('');
   const rk = n => n ? `<small style="color:var(--t2);font-weight:600;font-size:10px"> · ${n}-o'rin</small>` : '';
+  const rp = n => n ? `<i class="prk">${n}-o'rin</i>` : '';   // reytingdagi o'rin — alohida kichik yorliq (matn uzilib ketmasin)
+  // amallar: bitta qatorda (7-8 ta bo'lsa — 2 ta teng qator), har tugma ostida nomi
+  const PA = (icon, col, lbl, on, off) => `<div class="pa${off ? ' off' : ''}" role="button" onclick="${on}">${B3(icon, col)}<small>${lbl}</small></div>`;
+  const acts = [];
+  if (!own) acts.push(PA('mail', d.mu ? 'bl' : 'gy', 'Xabar', d.mu ? `openDM('${esc(p.id)}')` : `toast('💘 Shaxsiy xabar — ikkalangiz bir-biringizga maftun bo\\'lgandan keyin. Hozircha umumiy chatda gaplashing')`, !d.mu));
+  if (kickable) acts.push(PA('boot', 'pic', 'Tepish', canKick ? `kickDlg('${esc(p.id)}')` : `toast('O\\'yinchi stolda emas')`, !canKick));
+  if (!own && here) acts.push(PA('gift', 'or', "Sovg'a", `giftTo=pl('${esc(p.id)}');closeM();openTray('gift')`));
+  if (own) acts.push(PA('smile', 'yl', 'Imo-ishora', `closeM();openTray('gest')`)); else if (!myAdm) acts.push(PA('heart3', 'pk', 'Maftun', `admireDlg('${esc(p.id)}',${d.min})`));
+  if (!own && over && pe.includes('ban')) acts.push(PA('ban', 'rd', 'Ban', `qa('ban','${esc(p.id)}')`), PA('clock', 'yl', '1 soat', `qa('temp','${esc(p.id)}')`));
+  if (pe.includes('hearts')) acts.push(PA('heart', 'pk', '+10 ❤', `qh('${esc(p.id)}',10)`), PA('broken', 'gy', '−10 ❤', `qh('${esc(p.id)}',-10)`));
+  const nCol = acts.length <= 7 ? acts.length : Math.ceil(acts.length / 2);
   modal(`<div class="big" style="background:${avBg(p)}">${p.photo ? `<img src="${esc(p.photo)}" referrerpolicy="no-referrer" onerror="this.remove()">` : esc((p.name || '?')[0].toUpperCase())}${ribs}<div class="nn">${label(p)}</div></div>
-  <div class="stt"><div><b>${p.kisses || 0}</b><small>💋 o'pish${rk(d.rank.k)}</small></div><div><b>${p.score || 0}</b><small>🏅 ball${rk(d.rank.s)}</small></div><div><b style="color:var(--gold)">★${p.stars || 0}</b><small>🏆 ${esc(p.level || '')}</small></div></div>
+  <div class="stt"><div><b>${p.kisses || 0}</b><small>💋 o'pish</small>${rp(d.rank.k)}</div><div><b>${p.score || 0}</b><small>🏅 ball</small>${rp(d.rank.s)}</div><div><b style="color:var(--gold)">★${p.stars || 0}</b><small>🏆 ${esc(p.level || '')}</small></div></div>
   <div class="pinf"><span class="hv">${I('heart')} ${fmtK(p.hearts || 0)}</span><span>${emoImg('🪙')} ${fmtK(p.coins || 0)}</span><button class="idc" onclick="copyId('${esc(p.id)}')">ID ${esc(p.id)} ${I('copy')}</button></div>
   <div class="am">${A ? `${av(A.p)}<div style="flex:1;min-width:0"><div style="color:var(--q);font-size:11px;font-weight:700">💘 MAFTUN</div><div style="font-size:15px;font-weight:700;line-height:1.15;word-break:break-word">${esc(A.p.name)}</div><div style="font-weight:700;color:var(--acc)">❤ ${A.amt}${rk(A.rank)}</div></div>` : `<div style="flex:1;text-align:center;color:var(--t3);font-weight:600;font-size:12.5px;padding:6px 0">💘 Hali maftun yo'q</div>`}</div>
   ${own ? (A ? `<button class="ob pill3 gr" onclick="openDM('${esc(A.p.id)}')">💬 Uchrashishni boshlash</button>` : '') : myAdm ? `<div class="ob amok">💘 Siz uning maftunisiz — boshqa birov olmaguncha qayta olib bo'lmaydi</div>` : `<button class="ob pill3 pk" onclick="admireDlg('${esc(p.id)}',${d.min})">💘 Maftun bo'lish (❤ ${d.min}+)</button>`}
-  <div class="rb">
-  ${canKick ? B3('boot', 'pic', `title="Tepish" onclick="kickDlg('${esc(p.id)}')"`) : ''}
-  ${!own ? B3('mail', d.mu ? 'bl' : 'gy', d.mu ? `title="Xabar" onclick="openDM('${esc(p.id)}')"` : `title="Xabar" onclick="toast('💘 Shaxsiy xabar — ikkalangiz bir-biringizga maftun bo\\'lgandan keyin. Hozircha umumiy chatda gaplashing')"`) : ''}
-  ${!own && here ? B3('gift', 'or', `title="Sovg'a" onclick="giftTo=pl('${esc(p.id)}');closeM();openTray('gift')"`) : ''}
-  ${own ? B3('smile', 'yl', `title="Imo-ishora" onclick="closeM();openTray('gest')"`) : myAdm ? '' : B3('heart3', 'pk', `title="Maftun" onclick="admireDlg('${esc(p.id)}',${d.min})"`)}
-  ${!own && over && pe.includes('ban') ? B3('ban', 'rd', `title="Ban" onclick="qa('ban','${esc(p.id)}')"`) + B3('clock', 'yl', `title="1 soat blok" onclick="qa('temp','${esc(p.id)}')"`) : ''}
-  ${pe.includes('hearts') ? B3('heart', 'pk', `title="+10 ❤" onclick="qh('${esc(p.id)}',10)"`) + B3('broken', 'gy', `title="-10 ❤" onclick="qh('${esc(p.id)}',-10)"`) : ''}</div><div id="out"></div>`);
+  ${acts.length ? `<div class="rb pab" style="--n:${nCol}">${acts.join('')}</div>` : ''}<div id="out"></div>`);
 }
 let aq = 10;
 function admireDlg(id, min) {

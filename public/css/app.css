@@ -1463,3 +1463,22 @@ img.imi{width:1.25em;height:1.25em;object-fit:contain;display:inline-block;verti
 .dn .gi2{font-size:13px}.dn .gi2.m{color:#3a9be0}.dn .gi2.f{color:#e0569a}
 /* yonma-yon profillar ismlari bir-biriga tegmasin: ism avatar kengligidan biroz kengroq, uzun ism … bilan qisqaradi */
 #tw .seat .nm{max-width:calc(var(--ss,60px)*1.14)}#tw .seat .nm>span{min-width:0}
+
+/* ===== profil kartasi: amallar bitta qatorda (nomi bilan), reyting o'rni alohida yorliqda ===== */
+#md .rb.pab{display:grid!important;grid-template-columns:repeat(var(--n,4),minmax(0,1fr));gap:12px 2px!important;justify-items:center;align-items:start;margin:12px 0 2px;padding:12px 4px 10px;flex-wrap:nowrap}
+#md .rb.pab .pa{display:flex;flex-direction:column;align-items:center;gap:6px;min-width:0;width:100%;cursor:pointer;-webkit-tap-highlight-color:transparent}
+#md .rb.pab .pa .b3{width:46px;height:46px;pointer-events:none;flex:none}
+#md .rb.pab .pa .b3 svg{width:23px;height:23px}#md .rb.pab .pa .b3 img{width:27px}
+#md .rb.pab .pa small{font-size:10.5px;font-weight:600;line-height:1.1;color:var(--t2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;text-align:center}
+#md .rb.pab .pa:active .b3{transform:scale(.9)}
+#md .rb.pab .pa.off .b3{opacity:.45;filter:grayscale(.85)}#md .rb.pab .pa.off small{color:var(--t3)}
+.stt div{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:0}
+.stt small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.stt .prk{display:inline-block;margin-top:4px;font-style:normal;font-size:10px;font-weight:700;line-height:1.5;color:#f5b301;background:#f5b3011c;border:1px solid #f5b30140;border-radius:8px;padding:0 7px;white-space:nowrap}
+/* profil amallari: hamma tugma bir xil dumaloq "plitka" ichida, 7 tagacha bitta qatorga sig'adi */
+#md .rb.pab{gap:12px 3px!important}
+#md .rb.pab .pa .b3,#md .rb.pab .pa .b3.pic{width:100%;max-width:46px;height:auto;aspect-ratio:1/1;border-radius:50%!important;background:var(--bg2)!important;border:1px solid var(--line)!important;box-shadow:none!important;display:grid;place-items:center;padding:0}
+#md .rb.pab .pa .b3 svg{width:48%;height:48%}#md .rb.pab .pa .b3 img,#md .rb.pab .pa .b3 .imi{width:60%;height:auto}
+#md .rb.pab .pa small{font-size:10px}
+#md .rb.pab .pa .b3 svg,#md .rb.pab .pa .b3 .si{width:21px!important;height:21px!important;min-width:0}
+#md .rb.pab .pa .b3 img,#md .rb.pab .pa .b3 .imi,#md .rb.pab .pa .b3 img.hem{width:24px!important;height:24px!important;object-fit:contain;margin:0}

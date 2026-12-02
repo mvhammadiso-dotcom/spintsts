@@ -150,7 +150,7 @@ const server = http.createServer(async (req, res) => {
         if (f === 'ban') r = a.ban(id, b.id); else if (f === 'temp') r = a.temp(id, b.id, b.min);
         else if (f === 'unban') r = a.unban(id, b.id); else if (f === 'banned') r = a.banned(id);
         else if (f === 'hearts') r = a.hearts(id, b.id, b.amount); else if (f === 'stats') r = a.stats(id); else if (f === 'addAdmin') r = a.addAdmin(id, b.id, b.badge, b.color);
-        else if (f === 'removeAdmin') r = a.removeAdmin(id, b.id); else if (f === 'cbadge') r = a.cbadge(id, b.text, b.color); else if (f === 'refcfg') r = a.refcfg(id, b.n, b.p, b.b); else if (f === 'setPerms') r = a.setPerms(id, b.id, b.perms); else if (f === 'adminList') r = a.adminList(id); else if (f === 'ceo') r = a.ceo(id, b.id, b.on, b.text, b.color); else if (f === 'icons') r = a.icons(id, b.icons); else if (f === 'daily') r = a.daily(id, b.d);
+        else if (f === 'removeAdmin') r = a.removeAdmin(id, b.id); else if (f === 'cbadge') r = a.cbadge(id, b.text, b.color); else if (f === 'refcfg') r = a.refcfg(id, b.n, b.p, b.b); else if (f === 'passcfg') r = a.passcfg(id, b.n); else if (f === 'setPerms') r = a.setPerms(id, b.id, b.perms); else if (f === 'adminList') r = a.adminList(id); else if (f === 'ceo') r = a.ceo(id, b.id, b.on, b.text, b.color); else if (f === 'icons') r = a.icons(id, b.icons); else if (f === 'daily') r = a.daily(id, b.d);
         else if (f === 'gprice') r = game.giftPrice(id, b.prices);
         else if (f === 'bprice') r = game.bottlePrice(id, b.prices);
         else if (f === 'itemsGet') r = game.itemsGet(id, String(b.ty || ''));

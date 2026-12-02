@@ -178,23 +178,42 @@ function wheel(id) {
   touch();
   return { ok: true, idx: i, win: v, ty, jack: i === 0, hearts: u.hearts || 0, coins: coinsOf(u), info: wheelInfo(id) };
 }
-const PASS_K = 3, PASS_MAX = 30;
+// ---------- mavsumiy pass: 30 kunlik mavsum ----------
+// Har kun — bitta qator (sanasi bilan). O'sha kuni kamida `goal` ball yig'ilsa, shu kunning sovg'asi ochiladi.
+// Bir kunda faqat bugungi (va oldin ishlab qo'yilgan) kunlar olinadi — hammasini birdan olib bo'lmaydi.
+// O'tkazib yuborilgan kun yopiq qoladi. 30 kun tugagach yangi mavsum boshlanadi (hammasi qaytadan).
+const PASS_DAYS = 30, PASS_MAX = PASS_DAYS;
+const passGoal = () => Math.max(1, +(db.passGoal || process.env.PASS_GOAL || 50));
 const rewF = l => l % 10 === 0 ? 25 : l % 5 === 0 ? 10 : l % 2 === 0 ? 3 : 2;
 const rewP = l => rewF(l) * 3 + (l % 10 === 0 ? 50 : 0);
+const dayMs = d => d * 86400000 - 5 * 3600000;   // Toshkent kuni boshi (UTC ms)
+function season() {
+  const d = jackDay(); if (db.pS == null) { db.pS = d; touch(); }
+  const n = Math.floor((d - db.pS) / PASS_DAYS), start = db.pS + n * PASS_DAYS; return { n, start, day: d - start + 1 };
+}
+function passPrep(u) {
+  const S = season();
+  if (!u.ps || u.ps.n !== S.n) u.ps = { n: S.n, done: [], f: [], p: [], d: S.day, s: 0 };
+  if (u.ps.d !== S.day) { u.ps.d = S.day; u.ps.s = 0; }
+  return S;
+}
+// o'yinda ball qo'shilganda chaqiriladi: bugungi ball va maqsadga yetganini yozib boradi
+function passScore(uid, v) { const u = user(uid), S = passPrep(u); u.ps.s += v; if (u.ps.s >= passGoal() && !u.ps.done.includes(S.day)) u.ps.done.push(S.day); }
 function passApi(id, claim) {
-  const u = user(id); u.pc = u.pc || { f: [], p: [] };
-  const lvl = Math.min(PASS_MAX, Math.floor((u.kisses || 0) / PASS_K));
-  let msg = '';
+  const u = user(id), S = passPrep(u), G = passGoal(); let msg = '';
   if (claim) {
     const l = parseInt(claim.lvl), tr = claim.track === 'p' ? 'p' : 'f';
-    if (!(l >= 1 && l <= lvl)) msg = "Bu daraja hali ochilmagan";
+    if (!(l >= 1 && l <= PASS_DAYS)) msg = "Noto'g'ri kun";
+    else if (l > S.day) msg = 'Bu kun hali kelmagan';
+    else if (!u.ps.done.includes(l)) msg = l === S.day ? `Bugun ${G} ball yig'ing — keyin olasiz (hozir ${u.ps.s})` : "Bu kuni ball yig'ilmagan — o'tib ketdi";
     else if (tr === 'p' && !hasPass(u)) msg = 'Premium pass kerak';
-    else if (u.pc[tr].includes(l)) msg = 'Allaqachon olingan';
-    else { const v = tr === 'p' ? rewP(l) : rewF(l); u.pc[tr].push(l); u.hearts = (u.hearts || 0) + v; touch(); msg = `+${v} ❤`; }
+    else if (u.ps[tr].includes(l)) msg = 'Allaqachon olingan';
+    else { const v = tr === 'p' ? rewP(l) : rewF(l); u.ps[tr].push(l); u.hearts = (u.hearts || 0) + v; touch(); msg = `+${v} ❤`; }
     if (msg && !/^\+/.test(msg)) return { ok: false, msg };
   }
-  const levels = []; for (let l = 1; l <= PASS_MAX; l++) levels.push({ l, f: rewF(l), p: rewP(l), cf: u.pc.f.includes(l), cp: u.pc.p.includes(l) });
-  return { ok: true, msg, lvl, k: PASS_K, kisses: u.kisses || 0, has: hasPass(u), left: u.pass > 0 ? Math.max(0, Math.ceil((u.pass - Date.now()) / 86400000)) : 0, perm: u.pass === -1, price: PASS.s, hearts: u.hearts || 0, levels };
+  const levels = []; for (let l = 1; l <= PASS_DAYS; l++) levels.push({ l, f: rewF(l), p: rewP(l), cf: u.ps.f.includes(l), cp: u.ps.p.includes(l), ok: u.ps.done.includes(l), at: dayMs(S.start + l - 1) });
+  return { ok: true, msg, day: S.day, days: PASS_DAYS, goal: G, today: u.ps.s, start: dayMs(S.start), end: dayMs(S.start + PASS_DAYS), lvl: S.day,
+    has: hasPass(u), left: u.pass > 0 ? Math.max(0, Math.ceil((u.pass - Date.now()) / 86400000)) : 0, perm: u.pass === -1, price: PASS.s, hearts: u.hearts || 0, levels };
 }
 const ACH = [['kisses', '💋', "O'pishlar", u => u.kisses || 0], ['gs', '🎁', 'Sovg‘alar yuborildi', u => u.gs || 0], ['mp', '🎵', 'Musiqa/video', u => u.mp || 0], ['games', '🎮', "O'yinlar", u => u.games || 0], ['am', '💘', 'Maftunlik', u => u.am || 0], ['stars', '⭐', 'Yulduzlar', u => starsOf(u)]];
 const TIERS = [1, 10, 50, 200, 1000], TREW = [2, 5, 15, 40, 100];
@@ -410,6 +429,10 @@ const A = {
     const okN = v => v >= 0 && v <= 1000000; if (!okN(n) || !okN(p) || !okN(b)) return R(false, "Miqdor noto'g'ri (0 — 1 000 000)");
     db.refCfg = { n, p, b }; touch(); return R(true, `🤝 Oddiy do'st ❤ ${n}, Premium do'st ❤ ${p}\n🎁 Yangi kirish bonusi ❤ ${b}`);
   },
+  passcfg(actor, n) {   // mavsumiy pass: kuniga necha ball yig'ilsa shu kun ochiladi (faqat creator)
+    if (!isCreator(actor)) return R(false, 'Faqat creator'); n = parseInt(n);
+    if (!(n >= 1 && n <= 100000)) return R(false, "Ball: 1 — 100 000"); db.passGoal = n; touch(); return R(true, `💎 Mavsumiy pass: kuniga ${n} ball`);
+  },
   daily(actor, arr) {   // kunlik bonus miqdorlari (faqat creator)
     if (!isCreator(actor)) return R(false, 'Faqat creator');
     const v = (Array.isArray(arr) ? arr : String(arr || '').split(/[\s,;]+/)).filter(x => x !== '').map(x => parseInt(x));
@@ -429,6 +452,6 @@ const A = {
     return R(true, `ADMINLAR:\n${l.join('\n') || '—'}\n\nCEO:\n${c.join('\n') || '—'}`);
   },
 };
-module.exports = { freeIn, freeGifts, adminDay, mutual, ADMIN_DAILY, ADMIN_GIVE, btImg, frPrice, npC, npN, npPrice, btPrice, nameplates, NAMEPLATES, npOf, nnOf, bottles, BOTTLES, onSale, daily, dailyCfg, isSuper, isBoss, frames, FRAMES, coinsOf, wheelBuy, coinBuy, COIN_PACKS, refCfg, refMark, refCredit, refInfo, GESTURES, gestureLock, canEmoji, costOf, useCost, KICK_MIN, KICK_WAIT, SPECIAL, TPRICE, tableFree, PERMS, permsOf, can, rank, isCeo, PACKS, PASS, CHANCE_PACKS, hasPass, wheel, wheelInfo, passApi, achList, credit, product, admireMin, LEVELS, MAGIC_COST, locked, CREATOR, isCreator, isAdmin, role, hasVip, isBanned, banLeft, badges, allOpen, pub, A, starsOf,
+module.exports = { passScore, passGoal, freeIn, freeGifts, adminDay, mutual, ADMIN_DAILY, ADMIN_GIVE, btImg, frPrice, npC, npN, npPrice, btPrice, nameplates, NAMEPLATES, npOf, nnOf, bottles, BOTTLES, onSale, daily, dailyCfg, isSuper, isBoss, frames, FRAMES, coinsOf, wheelBuy, coinBuy, COIN_PACKS, refCfg, refMark, refCredit, refInfo, GESTURES, gestureLock, canEmoji, costOf, useCost, KICK_MIN, KICK_WAIT, SPECIAL, TPRICE, tableFree, PERMS, permsOf, can, rank, isCeo, PACKS, PASS, CHANCE_PACKS, hasPass, wheel, wheelInfo, passApi, achList, credit, product, admireMin, LEVELS, MAGIC_COST, locked, CREATOR, isCreator, isAdmin, role, hasVip, isBanned, banLeft, badges, allOpen, pub, A, starsOf,
   notify: (uid, o) => notifyHook(uid, o),
   setHooks: (k, s, n, ic, fr) => { kickHook = k; statsHook = s; notifyHook = n; if (ic) iconsHook = ic; if (fr) frameHook = fr; } };

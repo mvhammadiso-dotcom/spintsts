@@ -74,7 +74,11 @@ Admin/creator menyusi botda: /admin, /creator; o'yinda ☰ → 🛡 panel.
 - Oddiy stollar avtomatik ochiladi. Ruxsati borlar istalgan stolni qulflaydi / fonini o'zgartiradi.
 
 ## Iqtisod
-- ❤ yurak: o'pishda +1, do'kon (Stars), g'ildirak (har kuni 1 bepul), mavsumiy pass (30 daraja: bepul + premium), yutuqlar.
+- ❤ yurak: do'kon (Stars), g'ildirak (har kuni 1 bepul), mavsumiy pass, yutuqlar.
+- **Mavsumiy pass — 30 kunlik mavsum.** Har kun — bitta qator, sanasi o'rtada (chapda bepul, o'ngda premium sovg'a).
+  O'sha kuni kamida **50 ball** yig'ilsa (sizni o'pishsa +5, o'zaro o'pishda yana +5) — shu kunning sovg'asi ochiladi.
+  Kelajakdagi kunlarni oldindan olib bo'lmaydi; o'tkazib yuborilgan kun yopiq qoladi. 30 kundan keyin yangi mavsum boshlanadi.
+  Kunlik ball miqdorini creator o'zgartiradi: Panel → 📆 Mavsumiy pass.
 - ⭐ yulduz = o'pishlar/2. Darajalar: Yog'och, Tosh, Temir, Po'lat, Bronza, Brilliand (`BRILLIANT_STARS`).
 - Sovg'alar `public/img/gifts` dagi rasmlar (fayl nomi qoidalari shu papkadagi README.txt da):
   `_hat` — bosh kiyim (avatarning o'ng tepasi), `_drk` — ichimlik (o'ng past), boshqalari chap past.

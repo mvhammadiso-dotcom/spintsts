@@ -1119,8 +1119,10 @@ function wheelSvg(segs) {
   segs.forEach(([ty, v], i) => {
     const a0 = (-90 + i * a) * Math.PI / 180, a1 = (-90 + (i + 1) * a) * Math.PI / 180, mid = -90 + (i + .5) * a;
     g += `<path d="M0 0L${(R * Math.cos(a0)).toFixed(2)} ${(R * Math.sin(a0)).toFixed(2)}A${R} ${R} 0 0 1 ${(R * Math.cos(a1)).toFixed(2)} ${(R * Math.sin(a1)).toFixed(2)}Z" fill="${i === 0 ? 'url(#wjk)' : i % 2 ? '#14a884' : '#1dbf97'}"/>`;
-    g += `<g transform="rotate(${mid + 90})"><g transform="translate(0 -80) scale(.78)">${WIC[ty] || ''}</g>`
-      + `<text y="-52" text-anchor="middle" font-size="${v >= 1000 ? 12 : 14}" font-weight="800" fill="#fff" stroke="#0b6b52" stroke-width="2.4" paint-order="stroke" font-family="Inter,system-ui">${v}</text></g>`;
+    // son — radius bo'ylab (yon bosh): tor bo'lakda ham sig'adi va qo'shni bo'lakka chiqmaydi; ikonka chetda
+    const fs = String(v).length >= 4 ? 11 : String(v).length === 3 ? 12 : 14;
+    g += `<g transform="rotate(${mid + 90})"><g transform="translate(0 -85) scale(.6)">${WIC[ty] || ''}</g>`
+      + `<text transform="translate(0 -${String(v).length >= 4 ? 52 : 55}) rotate(-90)" text-anchor="middle" dominant-baseline="central" font-size="${fs}" font-weight="800" fill="#fff" stroke="#0b6b52" stroke-width="2.6" paint-order="stroke" font-family="Inter,system-ui" letter-spacing=".2">${v}</text></g>`;
   });
   return `<svg id="wsv" viewBox="-118 -118 236 236" style="transform:rotate(${wrot}deg)"><defs><linearGradient id="wrim" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe066"/><stop offset=".5" stop-color="#f5b81c"/><stop offset="1" stop-color="#e0960c"/></linearGradient>
     <radialGradient id="wjk"><stop offset=".3" stop-color="#7fe0a0"/><stop offset="1" stop-color="#46c47a"/></radialGradient></defs>
@@ -1174,16 +1176,24 @@ async function spinW() {
 // ---------- mavsumiy pass ----------
 async function passUI(msg) { const r = await api('pass'); if (!r.ok) return toast(r.msg || 'Xato'); renderPass(r, msg); }
 function renderPass(r, msg) {
-  const nx = Math.min(30, r.lvl + 1), pr = r.lvl >= 30 ? 100 : Math.round(((r.kisses % r.k) / r.k) * 100);
-  const cell = (l, v, tr, done) => { const ok = l <= r.lvl && !done && (tr === 'f' || r.has); return `<button class="rw ${tr === 'p' ? 'pr' : ''} ${done ? 'dn' : ok ? 'av' : ''}" onclick="claim(${l},'${tr}')">${done ? '✓' : tr === 'p' && !r.has ? '🔒 ' : ''}❤ ${v}</button>`; };
-  modal(`<div class="hdb" style="background:linear-gradient(135deg,#7b4bd6,#c35be0)"><h4>💎 Mavsumiy pass · ${r.lvl}/30</h4><small>Har ${r.k} o'pish = 1 daraja · keyingisi: ${nx}</small><div class="pbar"><i style="width:${pr}%"></i></div></div>
+  const L = document.documentElement.lang || 'uz', pr = Math.min(100, Math.round((r.today || 0) / r.goal * 100)), todayOk = (r.levels[r.day - 1] || {}).ok;
+  const MN = { uz: ['yan', 'fev', 'mar', 'apr', 'may', 'iyn', 'iyl', 'avg', 'sen', 'okt', 'noy', 'dek'], ru: ['янв', 'фев', 'мар', 'апр', 'мая', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'], en: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'] };
+  const dt = t => { const d = new Date(t + 5 * 3600000), day = d.getUTCDate(), m = (MN[L] || MN.uz)[d.getUTCMonth()]; return L === 'en' ? `${m} ${day}` : L === 'ru' ? `${day} ${m}` : `${day}-${m}`; };   // Toshkent sanasi
+  const cell = (x, tr) => { const done = tr === 'p' ? x.cp : x.cf, v = tr === 'p' ? x.p : x.f, lockP = tr === 'p' && !r.has, ok = x.ok && !done && !lockP;
+    return `<button class="rw ${tr === 'p' ? 'pr' : ''} ${done ? 'dn' : ok ? 'av' : ''}" onclick="claim(${x.l},'${tr}')">${done ? '✓ ' : lockP ? '🔒 ' : ''}❤ ${v}</button>`; };
+  const mid = x => { const st = x.l === r.day ? 'td' : x.l > r.day ? 'fu' : x.ok ? 'ok' : 'ms';
+    return `<div class="pd ${st}"><b>${dt(x.at)}</b><small>${st === 'td' ? (x.ok ? '✓ Bugun' : 'Bugun') : st === 'ok' ? '✓' : st === 'ms' ? "o'tdi" : x.l + '-kun'}</small></div>`; };
+  modal(`<div class="hdb" style="background:linear-gradient(135deg,#7b4bd6,#c35be0)"><h4>💎 Mavsumiy pass · ${r.day}/${r.days}</h4><small>Har kuni ${r.goal} ball yig'ing — shu kunning sovg'asi ochiladi</small>
+    <div class="pbar"><i style="width:${pr}%"></i></div><div class="ptd"><span>${todayOk ? '✅ Bugungi sovg\'a ochildi' : `Bugun: ${r.today || 0} / ${r.goal} ball`}</span><span>Mavsum tugashiga: ${r.days - r.day + 1} kun</span></div></div>
   ${r.has ? `<p style="text-align:center;font-size:12px;font-weight:700;color:var(--pu2);margin:0 0 8px">✅ Premium pass faol${r.perm ? ' (doimiy)' : ` · ${r.left} kun`}</p>` : `<button class="ob pill3 pu shine" onclick="buy('pass',passUI)">Premium pass olish · ⭐ ${r.price}</button>`}
-  <div class="prow" style="font-size:10.5px;font-weight:700;color:var(--t2);text-align:center"><span></span><span>BEPUL</span><span>PREMIUM</span></div>
-  ${r.levels.map(x => `<div class="prow"><div class="lv ${x.l <= r.lvl ? 'on' : ''}">${x.l}</div>${cell(x.l, x.f, 'f', x.cf)}${cell(x.l, x.p, 'p', x.cp)}</div>`).join('')}<div id="out"></div>`);
+  <div class="prow ph3"><span>BEPUL</span><span>Sana</span><span>PREMIUM</span></div>
+  ${r.levels.map(x => `<div class="prow${x.l === r.day ? ' today' : ''}" ${x.l === r.day ? 'id="ptoday"' : ''}>${cell(x, 'f')}${mid(x)}${cell(x, 'p')}</div>`).join('')}
+  <p class="phint">Ball: sizni o'pishsa +5, o'zaro o'pishsangiz yana +5. O'tkazib yuborilgan kun yopiq qoladi; ${r.days} kundan keyin yangi mavsum boshlanadi.</p><div id="out"></div>`);
   if (msg && typeof msg === 'string') out({ ok: true, msg });
+  else if (!msg) { const t = $('ptoday'); if (t) requestAnimationFrame(() => { const mb = $('mb'); mb.scrollTop = Math.max(0, t.offsetTop - mb.clientHeight / 2 + 20); }); }
   api('me').then(m => { if (m.ok) me = m.me; });
 }
-async function claim(l, tr) { const r = await api('pass', { claim: { lvl: l, track: tr } }); if (!r.ok) return toast(r.msg); setHearts(r.hearts, r.msg.replace(' ❤', '')); hap('success', 1); const sc = $('mb').scrollTop; renderPass(r); $('mb').scrollTop = sc; }
+async function claim(l, tr) { const r = await api('pass', { claim: { lvl: l, track: tr } }); if (!r.ok) return toast(r.msg); setHearts(r.hearts, r.msg.replace(' ❤', '')); hap('success', 1); const sc = $('mb').scrollTop; renderPass(r, true); $('mb').scrollTop = sc; }
 
 // ---------- yutuqlar ----------
 async function ach(k) {
@@ -1601,6 +1611,7 @@ const PT = [
   { k: 'gw', cr: 1, co: 1, i: '💝', t: 'Kanalda yurak', f: [] },
   { k: 'refcfg', cr: 1, co: 1, i: '🎁', t: 'Taklif va bonus', f: [['n', "Oddiy do'st taklifi uchun ❤"], ['p', "Telegram Premium do'st taklifi uchun ❤"], ['b', "Yangi kirganlarga bonus ❤"]] },
   { k: 'pass', cr: 1, i: '💎', t: 'Premium pass', f: [['id', 'Foydalanuvchi ID'], ['days', 'Kun (-1 doimiy, 0 olish)']] },
+  { k: 'passcfg', cr: 1, i: '📆', t: 'Mavsumiy pass', f: [['n', "Kuniga necha ball yig'ilsa — shu kun sovg'asi ochiladi (asli 50)"]] },
   { k: 'admins', cr: 1, i: '🗂', t: 'Adminlar/CEO', f: [] },
   { k: 'broadcast', cr: 1, i: '📣', t: 'Xabar yuborish', f: [['text', 'Xabar matni']] }];
 const pOk = x => me.role === 'creator' || (me.sup && !x.co) || (!x.cr && (me.perms || []).includes(x.p));   // bosh CEO: o'z yozuvi va bot sozlamalaridan tashqari hammasi

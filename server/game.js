@@ -116,9 +116,9 @@ function choice(ws, v) {
 function resolve(r) {
   if (r.state !== 'choose') return; r.state = 'result';
   const a = r.turn, b = r.target, ka = r.ch[a] === 'kiss', kb = r.ch[b] === 'kiss', both = ka && kb;
-  const give = u => { const x = user(u); x.kisses = (x.kisses || 0) + 1; x.score = (x.score || 0) + 5; r.lips[u] = 1; r.kc[u] = (r.kc[u] || 0) + 1; };
+  const give = u => { const x = user(u); x.kisses = (x.kisses || 0) + 1; x.score = (x.score || 0) + 5; core.passScore(u, 5); r.lips[u] = 1; r.kc[u] = (r.kc[u] || 0) + 1; };
   if (ka) give(b); if (kb) give(a);
-  if (both) for (const u of [a, b]) { const x = user(u); x.score += 5; }   // o'zaro o'pish bonusi (faqat ochko, yurak qo'shilmaydi)
+  if (both) for (const u of [a, b]) { const x = user(u); x.score += 5; core.passScore(u, 5); }   // o'zaro o'pish bonusi (faqat ochko, yurak qo'shilmaydi)
   for (const u of [a, b]) user(u).games = (user(u).games || 0) + 1;
   touch();
   bcast(r, { t: 'result', from: a, to: b, ka, kb, kiss: both, ch: { [a]: r.ch[a] || '', [b]: r.ch[b] || '' }, kisses: { [a]: user(a).kisses || 0, [b]: user(b).kisses || 0 }, kc: { [a]: r.kc[a] || 0, [b]: r.kc[b] || 0 },

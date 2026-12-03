@@ -253,6 +253,7 @@ Admin/creator menyusi botda: /admin, /creator; o'yinda ☰ → 🛡 panel.
 - Bezaklar realistik: qishda tugma va menyular tepasida haqiqiydek qor uyumi, bahorda gullar, yozda kungaboqar/gullar, kuzda barglar, Qurbon hayitida oy va yulduzlar; chat chetida ham shu bezak. Qish va Yangi yilda stol chetida qirov (eski burchak bezaklari olib tashlandi).
 - Har faslning 4K o'yin foni bor (telefonlarga 1080p nusxasi). Stol mavzusi «🌸 Fasl foni» bo'lsa — fasl foni, boshqa mavzu tanlansa — o'sha. Creator «Fasl mavzusi» oynasida har fasl uchun «🖼 Fon» bilan o'z rasmini qo'ya oladi, «↩️» — asl fonga qaytaradi.
 - Butilka ostidagi taglik fasl foniga mos: qishda qorli muz disk (o'yilgan qor parchasi), Yangi yilda archa gulchambari (o'yinchoqlar, chiroqchalar), bahorda olcha gulchambari, yozda somon (jut) to'qima va romashkalar, kuzda daraxt kesmasi va barglar, Qurbon hayitida o'ymakor jez patnis. Oddiy yog'och fonlarda — avvalgi o'yma gul.
+- Oynalar (menyular) va keng video oynasi tepasida — chetga mos yupqa bezak: qishda yupqa qor qatlami (burchak yoyi bo'ylab ingichkalashadi), Yangi yilda qor + archa novdasi va o'yinchoqlar, bahorda olcha novdasi, yozda romashkalar, kuzda barglar, hayitda oy, yulduzlar va oltin hoshiya. Yopish (×) tugmasida ham fasl qalpog'i. Bezak 3 bo'lakli (burchaklar cho'zilmaydi), shuning uchun har qanday kenglikda to'g'ri turadi.
 - Shaxsiy xabarlar (bot ichidagi) ham faslga moslashadi: fon (yorug'/qorong'i), zarrachalar, sarlavha va tugmalar ustida qor/gullar.
 - Zarrachalar CSS (GPU) animatsiyasida — o'yinga va bosishlarga xalaqit bermaydi, menyu ochiq bo'lsa to'xtaydi; zaif telefonlarda kamaytiriladi.
 - Kirish ekrani: 3D harflar animatsiyasi va fasl tabrigi.
@@ -273,6 +274,7 @@ Admin/creator menyusi botda: /admin, /creator; o'yinda ☰ → 🛡 panel.
 - Musiqa: Kanal (kanaldagi musiqalar), Olov (eng ko'p qo'yilganlar), Profil (profil va botga yuborilganlar), Telefon, Qidiruv (kanal musiqalari ichidan qidirish).
 - Bitta kanal (@mrlistm): video tashlansa — video «Kanal»ga, musiqa tashlansa — musiqa «Kanal»ga tushadi.
 - Kanaldagi eski postlar: bot ishga tushgach ~45 soniyada bir marta o'zi tekshiradi (postlarni creator chatiga ovozsiz forward qilib o'qiydi va darhol o'chiradi). Qo'lda: musiqa «Kanal» bo'limidagi «🔄 Eski postlar» (faqat creator). Bot kanalda admin bo'lishi shart.
+- Video menyusi ochiq turganda video yig'ilgan (kichik suzuvchi) holatdagidan sal kattaroq ko'rinadi; tugmalar uning yonida 2 qatorda.
 - Telegram cheklovi: bot 20 MB dan katta videoni ocholmaydi — bunday videolar ro'yxatga kirmaydi.
 
 ## Sovg'a ovozlari

@@ -81,7 +81,7 @@
   const ADD = (el, cls) => { if (el && !el.querySelector(':scope > .' + cls.split(' ')[0])) el.insertAdjacentHTML('beforeend', `<i class="${cls}" aria-hidden="true"></i>`); };
   function decorate() {
     document.querySelectorAll('#hd .cb, #hrt').forEach(b => ADD(b, 'sdec'));
-    ADD(document.getElementById('mw'), 'sgar'); ADD(document.getElementById('cp'), 'sedge');
+    ADD(document.getElementById('mw'), 'smod'); ADD(document.getElementById('mf'), 'smod'); ADD(document.getElementById('cp'), 'sedge');   // oyna va keng video ustida yupqa bezak
     for (const id of ['tw', 'login']) ADD(document.getElementById(id), 'sfrost');   // qish: oyna chetidagi qirov
     const sub = document.querySelector('#login .lg-sub'); if (sub && !document.getElementById('sgreet')) sub.insertAdjacentHTML('afterend', '<div id="sgreet"></div>');
     const g = document.getElementById('sgreet'); if (g) { g.textContent = GREET[cur] || ''; g.classList.toggle('on', !!GREET[cur]); }

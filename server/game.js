@@ -352,7 +352,8 @@ dm.setOnline(uid => { const w = online.get(String(uid)); return w && w.readyStat
 function connect(ws, u, noJoin) {
   const old = online.get(u.id); if (old && old !== ws) { send(old, { t: 'kicked', msg: 'Boshqa qurilmadan kirildi' }); old.close(); }
   ws.uid = u.id; online.set(u.id, ws); core.adminDay(u.id);   // admin: yangi kunda balans 11 000
-  send(ws, Object.assign({ t: 'hello', me: card(u.id), gifts: loadGifts(), gestures: gestList(), levels: core.LEVELS, emoji: core.canEmoji(u.id), icons: db.icons || {}, blk: u.blk || [], dmu: dm.unreadTotal(u.id) }, imgMaps()));
+  send(ws, Object.assign({ t: 'hello', me: Object.assign(card(u.id), { bd: u.bd || '', tour: u.tour || 0 }), gifts: loadGifts(), gestures: gestList(), levels: core.LEVELS, emoji: core.canEmoji(u.id), icons: db.icons || {}, blk: u.blk || [], dmu: dm.unreadTotal(u.id) }, imgMaps()));
+  if (u.vipMsg) { const on = u.vipMsg === 'on'; delete u.vipMsg; setTimeout(() => notice(ws, on ? '👑 Telegram Premium aniqlandi — siz endi VIPsiz!' : "Telegram Premium tugagan — VIP o'chirildi. Premium pass bilan yana VIP bo'lishingiz mumkin"), 1500); }
   send(ws, costs(u.id));
   if (!noJoin) join(ws);
 }

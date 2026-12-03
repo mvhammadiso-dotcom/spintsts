@@ -13,6 +13,12 @@ const PERMS = ['ban', 'hearts', 'stats', 'bg', 'lock'];
 const permsOf = id => { const r = role(id); if (r === 'creator' || r === 'ceo') return PERMS.slice(); if (r === 'admin') return (db.admins[String(id)].perms || ['ban', 'lock']).filter(p => PERMS.includes(p)); return []; };
 const can = (id, p) => permsOf(id).includes(p);
 const hasVip = u => !!(u.premium || (u.pass && (u.pass === -1 || u.pass > Date.now())));
+// Telegram Premium holati har kirishda yangilanadi: Telegram «is_premium»ni faqat Premium bo'lganda yuboradi —
+// maydon yo'q bo'lsa Premium tugagan, VIP (agar Premium pass yo'q bo'lsa) o'chadi. O'zgarsa — o'yinda xabar ko'rsatiladi.
+function setPremium(u, on) {
+  const was = hasVip(u); u.premium = !!on; const now = hasVip(u);
+  if (was !== now) u.vipMsg = now ? 'on' : 'off';
+}
 const hasPass = u => !!(u.pass && (u.pass === -1 || u.pass > Date.now()));
 const isBanned = u => u.ban === -1 || u.ban > Date.now();
 const banLeft = u => u.ban === -1 ? -1 : Math.max(0, Math.ceil((u.ban - Date.now()) / 60000));
@@ -47,7 +53,14 @@ function locked(u, g) {
   return '';
 }
 const allOpen = id => isAdmin(id);
-const pub = id => { const u = user(id); return { id: u.id, name: u.name, photo: u.photo, gender: u.gender || '', age: u.age || 0, score: u.score, kisses: u.kisses || 0, stars: starsOf(u), lvl: lvlOf(u), level: LEVELS[lvlOf(u)][0], hearts: u.hearts || 0, role: role(id), perms: permsOf(id), badges: badges(id), vip: hasVip(u), pass: hasPass(u), coins: coinsOf(u), frame: frameOf(id, u), np: npOf(id, u), nn: nnOf(id, u), sup: isSuper(id) }; };
+// ---- tug'ilgan sana: yosh va burj shundan hisoblanadi (eski o'yinchilarda faqat yosh bor) ----
+const BD_RX = /^(\d{4})-(\d{2})-(\d{2})$/;
+function bdParse(bd) { const m = BD_RX.exec(String(bd || '')); if (!m) return null; const y = +m[1], mo = +m[2], d = +m[3], dt = new Date(Date.UTC(y, mo - 1, d)); return dt.getUTCMonth() === mo - 1 && dt.getUTCDate() === d ? { y, mo, d } : null; }
+function ageFrom(bd) { const b = bdParse(bd); if (!b) return 0; const n = new Date(Date.now() + 5 * 3600000), y = n.getUTCFullYear(), mo = n.getUTCMonth() + 1, d = n.getUTCDate(); return y - b.y - (mo < b.mo || (mo === b.mo && d < b.d) ? 1 : 0); }
+const ZOD = [['cap', 1, 19], ['aqu', 2, 18], ['pis', 3, 20], ['ari', 4, 19], ['tau', 5, 20], ['gem', 6, 20], ['can', 7, 22], ['leo', 8, 22], ['vir', 9, 22], ['lib', 10, 22], ['sco', 11, 21], ['sag', 12, 21], ['cap', 12, 31]];
+function zodOf(bd) { const b = bdParse(bd); if (!b) return ''; for (const [k, mo, d] of ZOD) if (b.mo < mo || (b.mo === mo && b.d <= d)) return k; return 'cap'; }
+const ageOf = u => (u.bd && ageFrom(u.bd)) || u.age || 0;
+const pub = id => { const u = user(id); return { id: u.id, name: u.name, photo: u.photo, gender: u.gender || '', age: ageOf(u), zd: zodOf(u.bd), score: u.score, kisses: u.kisses || 0, stars: starsOf(u), lvl: lvlOf(u), level: LEVELS[lvlOf(u)][0], hearts: u.hearts || 0, role: role(id), perms: permsOf(id), badges: badges(id), vip: hasVip(u), pass: hasPass(u), coins: coinsOf(u), frame: frameOf(id, u), np: npOf(id, u), nn: nnOf(id, u), sup: isSuper(id) }; };
 // ---- Ramkalar: sotiladigan (❤), davlat (❤), TOP (reyting o'rni), daraja (⭐ yulduz) ----
 const FP = +process.env.FRAME_PRICE || 500;
 const FRAMES = [
@@ -452,6 +465,6 @@ const A = {
     return R(true, `ADMINLAR:\n${l.join('\n') || '—'}\n\nCEO:\n${c.join('\n') || '—'}`);
   },
 };
-module.exports = { passScore, passGoal, freeIn, freeGifts, adminDay, mutual, ADMIN_DAILY, ADMIN_GIVE, btImg, frPrice, npC, npN, npPrice, btPrice, nameplates, NAMEPLATES, npOf, nnOf, bottles, BOTTLES, onSale, daily, dailyCfg, isSuper, isBoss, frames, FRAMES, coinsOf, wheelBuy, coinBuy, COIN_PACKS, refCfg, refMark, refCredit, refInfo, GESTURES, gestureLock, canEmoji, costOf, useCost, KICK_MIN, KICK_WAIT, SPECIAL, TPRICE, tableFree, PERMS, permsOf, can, rank, isCeo, PACKS, PASS, CHANCE_PACKS, hasPass, wheel, wheelInfo, passApi, achList, credit, product, admireMin, LEVELS, MAGIC_COST, locked, CREATOR, isCreator, isAdmin, role, hasVip, isBanned, banLeft, badges, allOpen, pub, A, starsOf,
+module.exports = { setPremium, bdParse, ageFrom, ageOf, zodOf, passScore, passGoal, freeIn, freeGifts, adminDay, mutual, ADMIN_DAILY, ADMIN_GIVE, btImg, frPrice, npC, npN, npPrice, btPrice, nameplates, NAMEPLATES, npOf, nnOf, bottles, BOTTLES, onSale, daily, dailyCfg, isSuper, isBoss, frames, FRAMES, coinsOf, wheelBuy, coinBuy, COIN_PACKS, refCfg, refMark, refCredit, refInfo, GESTURES, gestureLock, canEmoji, costOf, useCost, KICK_MIN, KICK_WAIT, SPECIAL, TPRICE, tableFree, PERMS, permsOf, can, rank, isCeo, PACKS, PASS, CHANCE_PACKS, hasPass, wheel, wheelInfo, passApi, achList, credit, product, admireMin, LEVELS, MAGIC_COST, locked, CREATOR, isCreator, isAdmin, role, hasVip, isBanned, banLeft, badges, allOpen, pub, A, starsOf,
   notify: (uid, o) => notifyHook(uid, o),
   setHooks: (k, s, n, ic, fr) => { kickHook = k; statsHook = s; notifyHook = n; if (ic) iconsHook = ic; if (fr) frameHook = fr; } };

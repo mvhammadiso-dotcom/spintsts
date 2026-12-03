@@ -16,7 +16,7 @@ const setOnline = f => { onlineOf = f; };
 function peerView(id) {
   const u = find(id); if (!u) return { id: String(id), name: 'Foydalanuvchi', photo: '' };
   const o = onlineOf(id);
-  return { id: u.id, name: u.name, photo: u.photo, gender: u.gender || '', age: u.age || 0, vip: core.hasVip(u), online: !!o, room: o && o.room ? o.room : 0 };
+  return { id: u.id, name: u.name, photo: u.photo, gender: u.gender || '', age: core.ageOf(u), vip: core.hasVip(u), online: !!o, room: o && o.room ? o.room : 0 };
 }
 const preview = m => m.inv ? `🍾 ${m.inv}-stolga taklif` : m.v ? '🎤 Ovozli xabar' : m.img ? '📷 Rasm' + (m.t ? ': ' + m.t : '') : m.t;
 function idx(uid, k) { const u = user(uid); u.dmc = [k, ...(u.dmc || []).filter(x => x !== k)].slice(0, 300); }

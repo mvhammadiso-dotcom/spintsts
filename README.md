@@ -178,8 +178,18 @@ Admin/creator menyusi botda: /admin, /creator; o'yinda ☰ → 🛡 panel.
 - Menyular va oynalar shaffof «shisha» ko'rinishida: orqadagi narsa xiralashib ko'rinadi.
 - G'ildirak ostida kunlik jekpot (1000 ❤) g'olibi hamma uchun ko'rinib turadi; bosilsa uning profili ochiladi.
 
+## Profil: tug'ilgan sana, burj, VIP
+- Kirishda: jins + tug'ilgan **kun / oy / yil** (‹ › tugmalari yoki surib tanlanadi); yosh va burj o'zi hisoblanadi, 18 yoshdan kichiklar kira olmaydi.
+- Eski o'yinchilar (faqat yoshi bor) o'yin ichida «Aniqlik maqsadida yoshingizni to'g'irlang» eslatmasini ko'radi (sana kiritilguncha har kirishda).
+- Profil rasmining burchagida burj belgisi (♌ va h.k.) — bosilsa nomi chiqadi.
+- **VIP = Telegram Premium.** Har kirishda tekshiriladi: Premium bo'lsa — VIP va lenta; Premium tugasa — VIP o'chadi (Premium pass bo'lsa qoladi). O'zgarganda o'yinda xabar chiqadi.
+  ☰ → VIP — imkoniyatlar jadvali (Oddiy / VIP) va qanday VIP bo'lish.
+- Birinchi kirishda funksiyalar bilan tanishtiruv (bir marta): tezkor javob (xabarni chapga surish), ismga bosib belgilash, sovg'a/profil, xabar menyusi, kunlik sovg'alar, VIP.
+
 ## Tezlik
 - Server js/css/html/svg ni brotli/gzip bilan siqib beradi, ETag/304; css/js havolalariga mazmun xeshi qo'shiladi (`?v=…`) — 1 yil keshlanadi, o'zgarsa darhol yangilanadi.
+- Oynalar (g'ildirak, pass, reyting, do'kon, profil…) ikkinchi marta darhol ochiladi: oxirgi ma'lumot ko'rsatiladi va jim yangilanadi.
+- Chatga yozayotganda (klaviatura ochiq) musiqa/video pleyer yig'iladi — ovoz to'xtamaydi.
 - Rasmlar 7 kun keshlanadi; sovg'a PNG lari sifat yo'qotmasdan ~55% kichraytirildi; skriptlar `defer`, shriftlar bloklamaydi; kirishdagi 2 soniyalik kutish olib tashlandi;
   zarracha effektlari endi kod bilan chiziladi (1 MB atlas yuklanmaydi); butun ekranni xiralashtirish (blur) o'chirildi.
 

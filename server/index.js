@@ -73,7 +73,7 @@ const server = http.createServer(async (req, res) => {
     if (core.isBanned(u) && !core.isAdmin(u.id)) return json(res, { ok: false, msg: banMsg(u), banned: true }, 403);
     const id = u.id, a = core.A;
     switch (url.pathname) {
-      case '/api/me': core.adminDay(id); return json(res, { ok: true, me: core.pub(id) });
+      case '/api/me': core.adminDay(id); return json(res, { ok: true, me: Object.assign(core.pub(id), { bd: u.bd || '', tour: u.tour || 0 }) });
       case '/api/profile': {
         const D = require('./db'), tu = D.find(String(b.id)); if (!tu) return json(res, { ok: false });
         const U = Object.values(D.db.users), rk = f => U.filter(x => (x[f] || 0) > (tu[f] || 0)).length + 1;
@@ -107,11 +107,16 @@ const server = http.createServer(async (req, res) => {
       }
       case '/api/rooms': { const l = game.list(id); return json(res, { ok: true, list: l.rooms, special: l.special, me: u.id, ...game.recent(id) }); }
       case '/api/setprofile': {
-        const g = b.gender === 'f' ? 'f' : b.gender === 'm' ? 'm' : '', age = parseInt(b.age);
-        if (!g || !(age >= 18 && age <= 99)) return json(res, { ok: false, msg: "Jins va yosh (18+) kerak" });
-        const fresh = !u.gender && !u.wb; u.gender = g; u.age = age; let bonus = 0;
+        // yangi mijoz: tug'ilgan sana (bd: YYYY-MM-DD) — yosh o'zi hisoblanadi; eski mijoz: faqat yosh
+        const g = b.gender === 'f' ? 'f' : b.gender === 'm' ? 'm' : '', bd = b.bd ? String(b.bd) : '';
+        if (bd && !core.bdParse(bd)) return json(res, { ok: false, msg: "Tug'ilgan sana noto'g'ri" });
+        const age = bd ? core.ageFrom(bd) : parseInt(b.age);
+        if (!g) return json(res, { ok: false, msg: 'Jinsingizni tanlang' });
+        if (!(age >= 18)) return json(res, { ok: false, msg: "O'yin faqat 18 yoshdan katta bo'lganlar uchun" });
+        if (!(age <= 110)) return json(res, { ok: false, msg: "Tug'ilgan yilni tekshiring" });
+        const fresh = !u.gender && !u.wb; u.gender = g; u.age = age; if (bd) u.bd = bd; let bonus = 0;
         if (fresh) { u.wb = Date.now(); bonus = core.refCfg().b; if (bonus) u.hearts = (u.hearts || 0) + bonus; }   // yangi kirish bonusi (bir marta)
-        require('./db').touch(); core.refCredit(id); return json(res, { ok: true, me: core.pub(id), bonus });
+        require('./db').touch(); core.refCredit(id); return json(res, { ok: true, me: Object.assign(core.pub(id), { bd: u.bd || '', tour: u.tour || 0 }), bonus });
       }
       case '/api/shop': return json(res, { ok: true, hearts: u.hearts || 0, packs: Object.entries(core.PACKS).map(([k, v]) => ({ k, h: v[0], s: v[1] })), pass: core.PASS, has: core.hasPass(u) });
       case '/api/buy': {
@@ -135,6 +140,7 @@ const server = http.createServer(async (req, res) => {
       case '/api/dms': return json(res, dm.search(id, b.q));
       case '/api/dmb': { const r = dm.block(id, b.peer, !!b.on); return json(res, r); }
       case '/api/sub': return json(res, await require('./sub').check(id, true));
+      case '/api/tour': { u.tour = 1; require('./db').touch(); return json(res, { ok: true }); }   // funksiyalar tanishtiruvi ko'rildi
       case '/api/setlang': { const l = String(b.lang || ''); if (!['uz', 'ru', 'en'].includes(l)) return json(res, { ok: false }); u.lang = l; require('./db').touch(); return json(res, { ok: true }); }
       case '/api/wheel': return json(res, b.spin ? core.wheel(id) : b.buyH !== undefined ? core.wheelBuy(id, b.buyH) : Object.assign({ ok: true, hearts: u.hearts || 0 }, core.wheelInfo(id)));
       case '/api/daily': return json(res, core.daily(id, !!b.claim));

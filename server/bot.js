@@ -74,7 +74,7 @@ async function onMessage(m) {
   }
   const existed = require('./db').find(id), eligible = !existed || (!existed.gender && !existed.refBy);
   const u = user(id); if (!u.name || u.name.startsWith('Foydalanuvchi')) u.name = [m.from.first_name, m.from.last_name].filter(Boolean).join(' ') || u.name;
-  if (m.from.is_premium !== undefined) u.premium = !!m.from.is_premium;
+  core.setPremium(u, m.from.is_premium === true);   // Telegram maydonni faqat Premium bo'lganda yuboradi
   const rm = text.match(/^\/start\s+r(\d{5,15})$/);   // do'st havolasi: t.me/bot?start=r<ID>
   if (rm && core.refMark(id, rm[1], !!m.from.is_premium, eligible)) { const inv = require('./db').find(rm[1]); say(chat, `🤝 Sizni ${inv ? inv.name : "do'stingiz"} taklif qildi! O'ynash tugmasini bosing va profilingizni to'ldiring 👇`, playKb()); }
   if (m.chat.type !== 'private') return;

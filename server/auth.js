@@ -4,7 +4,7 @@ const TOKEN = process.env.BOT_TOKEN || '';
 const DEV = process.env.DEV_MODE === '1';
 function verify(initData) {
   try {
-    if (DEV && /^dev:\d+$/.test(initData)) return { id: initData.slice(4), first_name: 'Dev' + initData.slice(4) };
+    { const m = DEV && /^dev:(\d+)(:p)?$/.exec(initData); if (m) return Object.assign({ id: m[1], first_name: 'Dev' + m[1], _dev: 1 }, m[2] ? { is_premium: true, _devp: 1 } : {}); }   // dev:<id>[:p] — :p = Telegram Premium
     const p = new URLSearchParams(initData); const hash = p.get('hash'); if (!hash) return null; p.delete('hash');
     const str = [...p.entries()].sort(([a], [b]) => a < b ? -1 : 1).map(([k, v]) => k + '=' + v).join('\n');
     const secret = crypto.createHmac('sha256', 'WebAppData').update(TOKEN).digest();
@@ -20,7 +20,7 @@ function login(initData) {
   const u = user(t.id);
   u.name = [t.first_name, t.last_name].filter(Boolean).join(' ') || u.name;
   u.username = t.username || ''; u.photo = t.photo_url || u.photo;
-  if (t.is_premium !== undefined) u.premium = !!t.is_premium;   // Telegram Premium -> VIP
+  if (!t._dev || t._devp) require('./core').setPremium(u, t.is_premium === true);   // har kirishda: Premium bo'lsa VIP, tugagan bo'lsa VIP o'chadi
   if (/^r\d{5,15}$/.test(t._sp || '')) require('./core').refMark(t.id, t._sp.slice(1), !!t.is_premium, eligible);   // startapp=r<ID> havolasi
   touch(); return u;
 }

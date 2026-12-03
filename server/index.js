@@ -143,6 +143,7 @@ const server = http.createServer(async (req, res) => {
       case '/api/dms': return json(res, dm.search(id, b.q));
       case '/api/dmb': { const r = dm.block(id, b.peer, !!b.on); return json(res, r); }
       case '/api/sub': return json(res, await require('./sub').check(id, true));
+      case '/api/promo': { const P = require('./promo'); if (b.claim) return json(res, await P.claim(id, String(b.claim))); return json(res, { ok: true, list: P.active(id) }); }
       case '/api/tour': { u.tour = 1; require('./db').touch(); return json(res, { ok: true }); }   // funksiyalar tanishtiruvi ko'rildi
       case '/api/setlang': { const l = String(b.lang || ''); if (!['uz', 'ru', 'en'].includes(l)) return json(res, { ok: false }); u.lang = l; require('./db').touch(); return json(res, { ok: true }); }
       case '/api/wheel': return json(res, b.spin ? core.wheel(id) : b.buyH !== undefined ? core.wheelBuy(id, b.buyH) : Object.assign({ ok: true, hearts: u.hearts || 0 }, core.wheelInfo(id)));
@@ -165,7 +166,7 @@ const server = http.createServer(async (req, res) => {
         if (f === 'ban') r = a.ban(id, b.id); else if (f === 'temp') r = a.temp(id, b.id, b.min);
         else if (f === 'unban') r = a.unban(id, b.id); else if (f === 'banned') r = a.banned(id);
         else if (f === 'hearts') r = a.hearts(id, b.id, b.amount); else if (f === 'stats') r = a.stats(id); else if (f === 'addAdmin') r = a.addAdmin(id, b.id, b.badge, b.color);
-        else if (f === 'removeAdmin') r = a.removeAdmin(id, b.id); else if (f === 'cbadge') r = a.cbadge(id, b.text, b.color); else if (f === 'refcfg') r = a.refcfg(id, b.n, b.p, b.b); else if (f === 'passcfg') r = a.passcfg(id, b.n); else if (f === 'season') r = a.season(id, b.s); else if (f === 'seasonbg') r = a.seasonBg(id, b.s, b.url); else if (f === 'chscan') r = !core.isCreator(id) ? { ok: false, msg: 'Faqat creator' } : process.env.BOT_TOKEN ? require('./bot').scanChannel() : { ok: false, msg: 'BOT_TOKEN sozlanmagan' }; else if (f === 'ceoroom') { r = a.ceoRoom(id, b.text); if (r.ok) game.ceoRename(r.name); } else if (f === 'ceoroomGet') r = core.isCreator(id) ? { ok: true, name: core.ceoRoomName(), sup: process.env.SUPER_CEO || '6930548908', open: game.ceoOpen(), room: core.CEO_ROOM } : { ok: false, msg: 'Faqat creator' }; else if (f === 'setPerms') r = a.setPerms(id, b.id, b.perms); else if (f === 'adminList') r = a.adminList(id); else if (f === 'ceo') r = a.ceo(id, b.id, b.on, b.text, b.color); else if (f === 'icons') r = a.icons(id, b.icons); else if (f === 'daily') r = a.daily(id, b.d);
+        else if (f === 'removeAdmin') r = a.removeAdmin(id, b.id); else if (f === 'cbadge') r = a.cbadge(id, b.text, b.color); else if (f === 'refcfg') r = a.refcfg(id, b.n, b.p, b.b); else if (f === 'passcfg') r = a.passcfg(id, b.n); else if (f === 'season') r = a.season(id, b.s); else if (f === 'seasonbg') r = a.seasonBg(id, b.s, b.url); else if (f === 'chscan') r = !core.isCreator(id) ? { ok: false, msg: 'Faqat creator' } : process.env.BOT_TOKEN ? require('./bot').scanChannel() : { ok: false, msg: 'BOT_TOKEN sozlanmagan' }; else if (f === 'ceoroom') { r = a.ceoRoom(id, b.text); if (r.ok) game.ceoRename(r.name); } else if (f === 'ceoroomGet') r = core.isCreator(id) ? { ok: true, name: core.ceoRoomName(), sup: core.SUPER, supOn: core.superOn(), open: game.ceoOpen(), room: core.CEO_ROOM } : { ok: false, msg: 'Faqat creator' }; else if (f === 'supceoGet') r = a.superInfo(id); else if (f === 'promoList') r = require('./promo').all(id); else if (f === 'promoSave') r = require('./promo').save(id, b); else if (f === 'promoOn') r = require('./promo').toggle(id, b.id, !!b.on); else if (f === 'promoDel') r = require('./promo').del(id, b.id); else if (f === 'promoSend') r = require('./promo').sendNow(id, b.id, game.bcastAll); else if (f === 'supceo') { r = a.superCeo(id, !!b.on); if (r.ok) game.ceoRecheck(); } else if (f === 'setPerms') r = a.setPerms(id, b.id, b.perms); else if (f === 'adminList') r = a.adminList(id); else if (f === 'ceo') r = a.ceo(id, b.id, b.on, b.text, b.color); else if (f === 'icons') r = a.icons(id, b.icons); else if (f === 'daily') r = a.daily(id, b.d);
         else if (f === 'gprice') r = game.giftPrice(id, b.prices);
         else if (f === 'bprice') r = game.bottlePrice(id, b.prices);
         else if (f === 'itemsGet') r = game.itemsGet(id, String(b.ty || ''));
@@ -226,6 +227,8 @@ wss.on('connection', ws => {
   ws.on('error', () => {});
 });
 server.listen(PORT, '0.0.0.0', () => { console.log('Server: http://localhost:' + PORT); setTimeout(() => temoji.load().catch(() => {}), 2500); });
+// reklama: har biri o'z oralig'ida barcha o'yin chatlariga
+setInterval(() => { try { require('./promo').tick(game.bcastAll); } catch (e) { console.error('promo', e.message); } }, 30000).unref();
 if (process.env.RENDER_EXTERNAL_URL) setInterval(() => { fetch(process.env.RENDER_EXTERNAL_URL + '/health').catch(() => {}); }, 9 * 60 * 1000).unref();   // Render bepul rejada uxlab qolmasin
 if (process.env.BOT_TOKEN) require('./bot').start();
 else console.log('BOT_TOKEN yo\'q — faqat webapp ishlayapti');

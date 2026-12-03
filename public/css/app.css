@@ -1921,4 +1921,19 @@ html[data-season]:not([data-season=none]) #mf.on:not(.xl):not(.mini){padding-top
 #mf.on.video:not(.xl):not(.mini) .vbox{width:64px!important;height:36px!important;border-radius:8px}
 #mf.mini.video .vbox{width:75px!important;height:45px!important;border-radius:10px!important}
 #mf.mini.video::before{inset:auto 3px 3px auto!important;width:16px!important;height:16px!important;background-size:11px!important}
+/* menyu (☰) ro'yxati stol ichiga sig'masa — aylantiriladi (Panel pastda qolib ketmasin) */
+.pop{max-height:calc(100% - 52px - var(--st));overflow-y:auto;overscroll-behavior:contain}
+/* reklama kartasi: o'yin chatida va «Xabarlar» tepasida */
+.promow{padding:4px 8px}.promow.top{padding:8px 10px 2px}
+.promo{border-radius:16px;padding:10px 12px;background:linear-gradient(135deg,#ff8a3d26,#7c4dff26),var(--bg1,#1d1d22);border:1px solid #ff9a5a55;box-shadow:0 4px 14px #0003;color:var(--t1)}
+.promo .prh{font-size:12px;font-weight:800;letter-spacing:.02em;color:#ffb36b;margin-bottom:4px;display:flex;align-items:center;gap:4px}
+.promo .prt{font-size:13.5px;line-height:1.35;white-space:normal;word-break:break-word}
+.promo .prb{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.promo .prb .pill3{padding:7px 12px;font-size:12.5px}
+.promo .prd{font-size:12.5px;font-weight:700;color:#4ade80;align-self:center}
+:root:not([data-ui=dark]) .promo{background:linear-gradient(135deg,#ff8a3d1f,#7c4dff1f),#fff}
+.prl{display:flex;flex-direction:column;gap:6px;max-height:34vh;overflow:auto;margin-bottom:4px}
+.prow{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:12px;background:var(--bg2,#0000000f);border:1px solid var(--line)}
+.prow .prt2{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.prow .prt2 b{font-size:13px}.prow .prt2 small{font-size:11px;color:var(--t2);overflow:hidden;text-overflow:ellipsis}
+.prow .prc{display:flex;align-items:center;gap:5px;flex:none}.prow .prc .pill3{padding:5px 8px;font-size:13px}
+#pr_text{width:100%;box-sizing:border-box;border-radius:12px;padding:8px 10px;font:inherit;resize:vertical}
 

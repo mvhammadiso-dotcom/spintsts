@@ -287,3 +287,21 @@ Admin/creator menyusi botda: /admin, /creator; o'yinda ☰ → 🛡 panel.
 - Sozlamalar → «To'liq ekran» — o'chirib-yoqish (har qurilmada eslab qolinadi). Kompyuterda oddiy oynada qoladi.
 - BotFather'da hech narsa o'zgartirish shart emas.
 
+## Panel sozlamalarda
+- Sozlamalar oynasining eng pastida «Panel» qatori bor (creator, bosh CEO, CEO va adminlarga ko'rinadi).
+- ☰ menyu stolga sig'masa, endi aylantiriladi — pastdagi tugmalar (Qulf, Fon, Panel) yashirinib qolmaydi.
+
+## Doimiy CEO: yoqish / o'chirish
+- Creator panel → «👑 Doimiy CEO»: ID (6930548908), ismi va holati; bitta tugma bilan yoqiladi/o'chiriladi.
+- O'chirilsa — oddiy o'yinchi: panel, CEO badge, admin/CEO huquqlari, CEO xonasi yo'q (ichida bo'lsa xona yopiladi). Unga darhol xabar boradi, ilovasi o'zi yangilanadi.
+- Qayta yoqilsa — barcha huquqlari qaytadi.
+
+## Reklama va obuna uchun mrbon (Creator panel → «📣 Reklama va obuna»)
+- Ikki tur: «📢 Reklama matni» (ixtiyoriy havola tugmasi bilan) yoki «🎁 Obuna — mrbon» (kanal + bonus).
+- Barcha stollar chatida chiqadi: o'yinga kirganda bir marta va har N daqiqada (0 — faqat qo'lda, «📣» tugmasi bilan darhol hammaga). «Xabarlar» ro'yxati tepasida ham turadi.
+- Obuna bonusi: «Obuna bo'lish» → kanal ochiladi; «+N olish» → bot obunani tekshiradi va mrbon beradi (har kishiga bir marta). Bot o'sha kanalda admin bo'lishi shart.
+- Har reklamani to'xtatish/yoqish, o'chirish; nechta marta yuborilgani va nechta kishi bonus olgani ko'rinadi. Ko'pi bilan 30 ta.
+
+## Yangi ramkalar (500 mrbon)
+- Ametist kristall, Farishta, Karamel, Kino, Olmos toshi, Sharq, Misr, Zumrad toshi, Marmelad, Oltin barokko, Tikanli yurak, Muz — o'zimiz chizgan, do'konda har biri 500 mrbon.
+

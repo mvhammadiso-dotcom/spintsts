@@ -36,7 +36,7 @@ function dmBadge() { const d = $('mdot'); if (d) { d.textContent = dmUnread > 99
 // ---------- suhbatlar ro'yxati ----------
 async function openMsgs(from) {
   if (from) dmBack = from; show('msgs'); $('msb').style.visibility = inGame ? 'visible' : 'hidden'; $('mss').value = ''; $('msq').classList.remove('on'); dmPeer = null;
-  const r = await api('dml'); if (!r.ok) return toast(r.msg || 'Xato'); dmUnread = r.unread; dmBadge(); renderList(r.list);
+  const r = await api('dml'); if (!r.ok) return toast(r.msg || 'Xato'); dmUnread = r.unread; dmBadge(); renderList(r.list); if (typeof promoTop === 'function') promoTop();
 }
 function rowHtml(c) {
   const p = c.peer, mine = c.last.f === me.id;

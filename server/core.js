@@ -3,11 +3,14 @@ const { db, touch, user, find } = require('./db');
 const CREATOR = String(process.env.CREATOR_ID || '');
 const isCreator = id => String(id) === CREATOR;
 const SUPER = String(process.env.SUPER_CEO || '6930548908');   // doimiy CEO
-const isSuper = id => String(id) === SUPER && !isCreator(id);
-const isCeo = id => isSuper(id) || !!(find(id) && find(id).ceo);
+const isSuperId = id => String(id) === SUPER && !isCreator(id);
+const superOn = () => !db.superOff;                               // creator panelidan yoqiladi/o'chiriladi
+const isSuper = id => isSuperId(id) && superOn();
+const supBlocked = id => isSuperId(id) && !superOn();             // o'chirilgan doimiy CEO — oddiy o'yinchi, hech qanday huquqsiz
+const isCeo = id => !supBlocked(id) && (isSuper(id) || !!(find(id) && find(id).ceo));
 const isBoss = id => isCreator(id) || isSuper(id);              // admin/CEO berish, ruxsatlar, pass
-const isAdmin = id => isCreator(id) || isCeo(id) || !!db.admins[String(id)];
-const role = id => isCreator(id) ? 'creator' : isCeo(id) ? 'ceo' : db.admins[String(id)] ? 'admin' : 'player';
+const isAdmin = id => isCreator(id) || isCeo(id) || (!supBlocked(id) && !!db.admins[String(id)]);
+const role = id => isCreator(id) ? 'creator' : isCeo(id) ? 'ceo' : (!supBlocked(id) && db.admins[String(id)]) ? 'admin' : 'player';
 const rank = id => isSuper(id) ? 2.5 : ({ creator: 3, ceo: 2, admin: 1, player: 0 })[role(id)];
 const PERMS = ['ban', 'hearts', 'stats', 'bg', 'lock'];
 const permsOf = id => { const r = role(id); if (r === 'creator' || r === 'ceo') return PERMS.slice(); if (r === 'admin') return (db.admins[String(id)].perms || ['ban', 'lock']).filter(p => PERMS.includes(p)); return []; };
@@ -34,7 +37,7 @@ function badges(id) {
   id = String(id); const u = find(id) || {}; const b = [];
   if (isCreator(id)) { const c = db.cbadge || {}; b.push({ t: c.t || 'CREATOR', c: c.c || '#ff3b6b' }); }
   if (isCeo(id)) { const cb = u.ceoB || {}; b.push({ t: cb.t || 'CEO', c: cb.c || '#ffb300' }); }
-  const a = db.admins[id];
+  const a = supBlocked(id) ? null : db.admins[id];
   if (a) { if (!isCreator(id)) b.push({ t: a.badge || 'ADMIN', c: a.color || '#2ea8ff' }); }
   if (hasVip(u)) b.push({ t: 'VIP', c: '#a855f7', ic: 'bvip' });   // Telegram Premium / Premium pass — creator, CEO, admin bo'lsa ham ko'rinadi
   const tp = lgTop().pos.get(id);
@@ -80,6 +83,9 @@ const pub = id => { const u = user(id); return { id: String(u.id || id), name: u
 const FP = +process.env.FRAME_PRICE || 500;
 const FRAMES = [
   // [kalit, nomi, turi, shart]  turi: c = faqat creator (ism taxtachasi bilan), b = sotiladi (❤), v = VIP (Telegram Premium / Premium pass), t = TOP (o'rin <= shart), l = daraja (⭐ >= shart)
+  ['f_amethyst', 'Ametist kristall', 'b', FP], ['f_angel', 'Farishta', 'b', FP], ['f_caramel', 'Karamel', 'b', FP], ['f_cinema', 'Kino', 'b', FP],
+  ['f_diamond', 'Olmos toshi', 'b', FP], ['f_orient', 'Sharq', 'b', FP], ['f_egypt', 'Misr', 'b', FP], ['f_emerald', 'Zumrad toshi', 'b', FP],
+  ['f_jelly', 'Marmelad', 'b', FP], ['f_gold', 'Oltin barokko', 'b', FP], ['f_thorn', 'Tikanli yurak', 'b', FP], ['f_ice', 'Muz', 'b', FP],
   ['u04', "Oltin to'lqin", 'b', FP], ['u06', 'Oltin lenta', 'b', FP], ['u10', 'Olmos qator', 'b', FP], ['u11', 'Ipak lenta', 'b', FP],
   ['u14', "Shoh yo'li", 'b', FP], ['u17', 'Billur', 'b', FP], ['u18', 'Saroy naqshi', 'b', FP], ['u19', "Oltin o'ram", 'b', FP],
   ['u20', 'Oltin yurak', 'b', FP], ['u24', 'Malika', 'b', FP], ['u27', 'Klassik oltin', 'b', FP], ['u29', 'Olmos yurak', 'b', FP],
@@ -391,6 +397,15 @@ const A = {
     const l = Object.values(db.users).filter(isBanned).slice(0, 50).map(u => `${u.id} ${u.name} — ${fmtLeft(banLeft(u))}`);
     return R(true, l.length ? l.join('\n') : "Bloklanganlar yo'q");
   },
+  // doimiy CEO: yoqish / o'chirish (faqat creator). O'chirilsa — oddiy o'yinchi: panel, badge, CEO xonasi yo'q
+  superInfo(actor) { if (!isCreator(actor)) return R(false, 'Faqat creator'); const u = find(SUPER) || {}; return { ok: true, id: SUPER, name: u.name || u.username || '', on: superOn(), seen: !!find(SUPER) }; },
+  superCeo(actor, on) {
+    if (!isCreator(actor)) return R(false, 'Faqat creator'); if (isCreator(SUPER)) return R(false, 'Doimiy CEO ID creator bilan bir xil');
+    on = !!on; if (on === superOn()) return Object.assign(R(true, on ? '✅ Doimiy CEO allaqachon yoqilgan' : '⛔ Doimiy CEO allaqachon o\'chirilgan'), { on });
+    if (on) delete db.superOff; else db.superOff = 1; touch();
+    try { notifyHook(SUPER, { t: 'reme' }); notifyHook(SUPER, { t: 'notice', msg: on ? '👑 Doimiy CEO huquqlaringiz qaytarildi' : 'ℹ️ Doimiy CEO huquqlaringiz o\'chirildi' }); } catch (e) {}
+    return Object.assign(R(true, on ? `✅ Doimiy CEO (${SUPER}) yoqildi — barcha huquqlari qaytdi` : `⛔ Doimiy CEO (${SUPER}) o'chirildi — endi oddiy o'yinchi`), { on });
+  },
   addAdmin(actor, id, badge, color) {
     if (!isBoss(actor)) return R(false, 'Faqat creator yoki bosh CEO'); id = num(id); if (!id) return R(false, "ID noto'g'ri");
     if (isCreator(id)) return R(false, 'Bu creator');
@@ -511,6 +526,6 @@ const A = {
     return R(true, `ADMINLAR:\n${l.join('\n') || '—'}\n\nCEO:\n${c.join('\n') || '—'}`);
   },
 };
-module.exports = { CEO_ROOM, ceoRoomName, isSuper, SEASONS, seasonOf, lgTop, lgRank, lvlOf, LG_MAX, frBase, frSell, setPremium, bdParse, ageFrom, ageOf, zodOf, passScore, passGoal, freeIn, freeGifts, adminDay, mutual, ADMIN_DAILY, ADMIN_GIVE, btImg, frPrice, npC, npN, npPrice, btPrice, nameplates, NAMEPLATES, npOf, nnOf, bottles, BOTTLES, onSale, daily, dailyCfg, isSuper, isBoss, frames, FRAMES, coinsOf, wheelBuy, coinBuy, COIN_PACKS, refCfg, refMark, refCredit, refInfo, GESTURES, gestureLock, canEmoji, costOf, useCost, KICK_MIN, KICK_WAIT, SPECIAL, TPRICE, tableFree, PERMS, permsOf, can, rank, isCeo, PACKS, PASS, CHANCE_PACKS, hasPass, wheel, wheelInfo, passApi, achList, credit, product, admireMin, LEVELS, MAGIC_COST, locked, CREATOR, isCreator, isAdmin, role, hasVip, isBanned, banLeft, badges, allOpen, pub, A, starsOf,
+module.exports = { CEO_ROOM, ceoRoomName, isSuper, superOn, SUPER, SEASONS, seasonOf, lgTop, lgRank, lvlOf, LG_MAX, frBase, frSell, setPremium, bdParse, ageFrom, ageOf, zodOf, passScore, passGoal, freeIn, freeGifts, adminDay, mutual, ADMIN_DAILY, ADMIN_GIVE, btImg, frPrice, npC, npN, npPrice, btPrice, nameplates, NAMEPLATES, npOf, nnOf, bottles, BOTTLES, onSale, daily, dailyCfg, isSuper, isBoss, frames, FRAMES, coinsOf, wheelBuy, coinBuy, COIN_PACKS, refCfg, refMark, refCredit, refInfo, GESTURES, gestureLock, canEmoji, costOf, useCost, KICK_MIN, KICK_WAIT, SPECIAL, TPRICE, tableFree, PERMS, permsOf, can, rank, isCeo, PACKS, PASS, CHANCE_PACKS, hasPass, wheel, wheelInfo, passApi, achList, credit, product, admireMin, LEVELS, MAGIC_COST, locked, CREATOR, isCreator, isAdmin, role, hasVip, isBanned, banLeft, badges, allOpen, pub, A, starsOf,
   notify: (uid, o) => notifyHook(uid, o),
   setHooks: (k, s, n, ic, fr, se) => { kickHook = k; statsHook = s; notifyHook = n; if (ic) iconsHook = ic; if (fr) frameHook = fr; if (se) seasonHook = se; } };

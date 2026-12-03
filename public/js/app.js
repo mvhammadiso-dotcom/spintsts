@@ -527,7 +527,7 @@ const waitStatus = need => { const s = $('st'); status(WAITTXT[need || ''] || WA
 
 function on(m) {
   switch (m.t) {
-    case 'hello': setTimeout(ageAsk, 2500); setTimeout(maybeTour, 3200); warmUp(); if (window.Season && m.season) Season.set(m.season, m.sbg); me = m.me; me.blk = m.blk || []; imgMapsSet(m); if (typeof dmBadge === 'function') { dmUnread = m.dmu || 0; dmBadge(); } gifts = m.gifts; gestures = m.gestures || []; levels = m.levels; $('sc').textContent = fmtK(me.hearts); rkSet(); buildTray(); applyIcons(m.icons); if (!dailyCheck.done) { dailyCheck.done = 1; setTimeout(dailyCheck, 1800); }
+    case 'hello': promoList = m.promos || []; setTimeout(promoShowAll, 4500); setTimeout(ageAsk, 2500); setTimeout(maybeTour, 3200); warmUp(); if (window.Season && m.season) Season.set(m.season, m.sbg); me = m.me; me.blk = m.blk || []; imgMapsSet(m); if (typeof dmBadge === 'function') { dmUnread = m.dmu || 0; dmBadge(); } gifts = m.gifts; gestures = m.gestures || []; levels = m.levels; $('sc').textContent = fmtK(me.hearts); rkSet(); buildTray(); applyIcons(m.icons); if (!dailyCheck.done) { dailyCheck.done = 1; setTimeout(dailyCheck, 1800); }
       api('mlist', { tab: 'fav' }).then(r => { if (r.ok) mfav = r.fav; }); api('wheel').then(r => { if (r.ok) $('wdot').classList.toggle('on', !!r.free); }); break;
     case 'costs': { const n = Date.now(); cost = { k: m.k, s: m.s, min: m.min, kAt: n + (m.kf || 0), sAt: n + (m.sf || 0) }; kickTick(); break; }
     case 'profile': ws.final = 1; onboard(); break;
@@ -599,6 +599,8 @@ function on(m) {
     case 'bottle': if (room) { room.bottle = m.k; room.btBy = { name: m.by, left: m.left }; } setBtl(); sys(`🍾 ${m.by} stolga «${m.n}» butilkasini qo'ydi`); sfx('pop');
       { const b = $('btl'); b.classList.remove('btin'); void b.offsetWidth; b.classList.add('btin'); } if ($('md').classList.contains('on') && document.querySelector('.btg')) { btSel = m.k; renderBottles(); } if (m.uid === me.id) hap('success', 1); break;
     case 'card': if (room && room.seats[m.seat] && room.seats[m.seat].id === m.p.id) { room.seats[m.seat] = m.p; drawSeats(); } if (m.p.id === me.id) { me.frame = m.p.frame; me.np = m.p.np; me.nn = m.p.nn; } break;
+    case 'promo': promoPush(m.p); break;
+    case 'reme': api('me').then(r => { if (!r.ok) return; me = r.me; if (!staff() && $('md').classList.contains('on') && document.querySelector('#mb .pg, #mb .pl')) closeM(); try { drawSeats(); } catch {} }); break;
     case 'notice': toast(m.msg); if (m.shop) shop(m.msg); else if (m.coins) coinShop(m.msg); else if (m.pass) emoLocked(); break;
     case 'banned': ws.final = 1; show('login'); $('go').style.display = 'none'; $('bar0').style.display = 'none'; $('lmsg').textContent = m.msg || 'Siz bloklangansiz'; break;
     case 'kicked': case 'error': ws.final = 1; show('login'); $('go').style.display = 'none'; $('bar0').style.display = 'none'; $('lmsg').textContent = m.msg || 'Xato'; break;
@@ -1206,6 +1208,7 @@ function settings() {
     ${row('s_day', 'pk', 'Kunlik bonus', 'dailyUI()')}
     ${row('s_hrt', 'rd', 'Mrbon sotib olish', 'shop()')}
     ${row('s_inv', 'tl', "Do'stlarni taklif qilish", 'invite()')}
+    ${staff() ? row('m_pan', 'pu', 'Panel', 'closeM();panel()', me.role === 'creator' ? 'creator paneli' : 'admin paneli') : ''}
   </div>
   <div class="sft"><button class="idc" onclick="copyId('${esc(me.id)}')">ID ${esc(me.id)} ${I('copy')}</button><span>⭐ ${me.stars || 0} · ${esc(TRf(me.level || ''))}</span></div>`);
 }
@@ -1883,9 +1886,11 @@ const PT = [
   { k: 'daily', cr: 1, co: 1, i: '📅', t: 'Kunlik bonus', f: [['d', '5 kunlik bonus (1…5-kun), masalan: 100 200 300 400 500']] },
   { k: 'icons', cr: 1, co: 1, i: '🎛', t: 'Ikonlar', f: [] },
   { k: 'season', cr: 1, co: 1, i: '🌸', t: 'Fasl mavzusi', f: [] },
+  { k: 'supceo', cr: 1, co: 1, i: '👑', t: 'Doimiy CEO', f: [] },
   { k: 'ceoroom', cr: 1, co: 1, i: '🛋', t: 'CEO xonasi', f: [['text', 'Xona nomi (doimiy CEO uchun maxfiy xona)']] },
   { k: 'items', cr: 1, co: 1, i: '🛠', t: 'Rasm va narxlar', f: [] },
   { k: 'sub', cr: 1, co: 1, i: '📢', t: 'Kanal obunasi', f: [] },
+  { k: 'promo', cr: 1, co: 1, i: '📣', t: 'Reklama va obuna', f: [] },
   { k: 'gw', cr: 1, co: 1, i: '💝', t: 'Kanalda mrbon', f: [] },
   { k: 'refcfg', cr: 1, co: 1, i: '🎁', t: 'Taklif va bonus', f: [['n', "Oddiy do'st taklifi uchun ❤"], ['p', "Telegram Premium do'st taklifi uchun ❤"], ['b', "Yangi kirganlarga bonus ❤"]] },
   { k: 'pass', cr: 1, i: '💎', t: 'Premium pass', f: [['id', 'Foydalanuvchi ID'], ['days', 'Kun (-1 doimiy, 0 olish)']] },
@@ -1899,10 +1904,73 @@ function panel() {
   ${tiles.length ? `<div class="pg">${tiles.map((x, n) => `<button class="pt" style="animation-delay:${n * .03}s" onclick="pForm('${x.k}')"><div class="pi">${emoImg(x.i)}</div><b>${x.t}</b></button>`).join('')}</div>` : '<p style="text-align:center;color:var(--t2);font-size:13px">Sizga hali ruxsat berilmagan</p>'}
   <p style="text-align:center;color:var(--t2);font-size:11px;font-weight:700;margin:10px 0 0">Stol qulfi va foni: ☰ menyuda</p>`);
 }
+// doimiy CEO: yoqish / o'chirish (faqat creator). O'chirilsa — oddiy o'yinchi (panel, badge, CEO xonasi yo'q)
+async function supUI(msg) {
+  const r = await apiF('panel', { action: 'supceoGet' }); if (!r.ok) return toast(r.msg || 'Xato');
+  modal(`<button class="bk" onclick="panel()">‹</button><p class="mt" style="margin-top:-26px">👑 Doimiy CEO</p>
+  <div class="sme" style="margin:6px 0 10px"><div class="n"><b>${esc(r.name || 'Hali botga kirmagan')}</b><div style="font-size:12px;color:var(--t2)">ID: <b>${esc(r.id)}</b></div></div></div>
+  <p class="hint2" style="margin:0 0 10px">Holati: ${r.on ? '🟢 <b>Yoqilgan</b> — barcha CEO huquqlari, panel, badge va CEO xonasi bor' : '⛔ <b>O\'chirilgan</b> — oddiy o\'yinchi, hech qanday huquqi yo\'q'}</p>
+  <div class="sl"><div class="sr"><span class="sic ${r.on ? 'gr' : 'rd'}">${emoImg('👑')}</span><b>Doimiy CEO ${r.on ? 'yoqilgan' : 'o\'chirilgan'}</b><label class="tgl2"><input type="checkbox" ${r.on ? 'checked' : ''} onchange="supSet(this.checked)"><i></i></label></div></div>
+  <div id="out">${msg ? `<p class="hint2">${esc(msg)}</p>` : ''}</div>`);
+}
+async function supSet(on) { const r = await api('panel', { action: 'supceo', on: on ? 1 : '' }); if (!r.ok) { toast(r.msg || 'Xato'); return supUI(); } supUI(r.msg); }
+// ---------- reklama: o'yin chatlarida va «Xabarlar» tepasida (matn + havola, yoki kanalga obuna — mrbon) ----------
+let promoList = []; const promoShown = new Set(), promoGot = new Set();
+function promoCard(p) {
+  const got = p.got || promoGot.has(p.id), title = p.k === 'sub' ? `🎁 Obuna bo'ling — +${p.bonus} mrbon` : '📢 Reklama';
+  const bt = p.k === 'sub'
+    ? `<button class="pill3 bl" onclick="subOpen('${esc(p.url)}')">${esc(p.btn || "📢 Obuna bo'lish")}</button>${got ? '<span class="prd">✅ Olingan</span>' : `<button class="pill3 gr" onclick="promoClaim('${esc(p.id)}',this)">🎁 +${p.bonus} olish</button>`}`
+    : p.url ? `<button class="pill3 bl" onclick="promoOpen('${esc(p.url)}')">${esc(p.btn || 'Ochish')}</button>` : '';
+  return `<div class="promo" data-pid="${esc(p.id)}"><div class="prh">${emoHtml(esc(title))}</div><div class="prt noi18n">${emoHtml(esc(p.text)).replace(/\n/g, '<br>')}</div>${bt ? `<div class="prb">${bt}</div>` : ''}</div>`;
+}
+function promoOpen(u) { if (!/^https?:\/\//.test(u)) return; if (/^https:\/\/t\.me\//.test(u)) subOpen(u); else { try { Telegram.WebApp.openLink(u); } catch { window.open(u, '_blank'); } } }
+function promoPush(p) {
+  if (!p || (p.k === 'sub' && promoGot.has(p.id))) return; if (!promoList.some(x => x.id === p.id)) promoList.push(p);
+  const d = document.createElement('div'); d.className = 'promow'; d.innerHTML = promoCard(p); push(d, ''); promoShown.add(p.id);
+}
+// o'yinga kirganda: hali ko'rsatilmagan reklamalar bir marta (obuna bonusini olganlarga — ko'rsatilmaydi)
+function promoShowAll() { for (const p of promoList) if (!promoShown.has(p.id) && !(p.k === 'sub' && (p.got || promoGot.has(p.id)))) promoPush(p); }
+async function promoClaim(id, btn) {
+  if (btn) btn.disabled = true; const r = await api('promo', { claim: id }); if (btn) btn.disabled = false;
+  toast(r.msg || (r.ok ? '✅' : 'Xato'));
+  if (r.ok) { setHearts(r.hearts, 1); hap('success', 1); } else if (r.url) setTimeout(() => subOpen(r.url), 600);
+  if (r.done) { promoGot.add(id); document.querySelectorAll(`.promo[data-pid="${id}"] .pill3.gr`).forEach(b => b.outerHTML = '<span class="prd">✅ Olingan</span>'); }
+}
+// «Xabarlar» ro'yxati tepasida
+async function promoTop() {
+  const r = await api('promo'); if (!r.ok) return; promoList = r.list; const L = r.list.filter(p => !(p.k === 'sub' && (p.got || promoGot.has(p.id))));
+  const el = $('dml'); if (!el) return; el.querySelectorAll('.promow').forEach(x => x.remove());
+  if (L.length) el.insertAdjacentHTML('afterbegin', L.map(p => `<div class="promow top">${promoCard(p)}</div>`).join(''));
+}
+// creator paneli
+let promoK = 'ad', promoData = null;
+async function promoUI(msg, data) {
+  const r = data || await apiF('panel', { action: 'promoList' }); if (!r.ok) return toast(r.msg || 'Xato'); promoData = r;
+  const row = p => `<div class="prow"><div class="prt2"><b>${p.k === 'sub' ? `🎁 ${esc(p.ch)} · +${p.bonus}` : '📢 Reklama'}</b><small>${esc(p.text.slice(0, 70))}${p.text.length > 70 ? '…' : ''}</small>
+    <small>${p.every ? `har ${p.every} daqiqada` : 'faqat qo\'lda'} · ${p.sent} marta yuborildi${p.k === 'sub' ? ` · ${p.n} kishi oldi` : ''}</small></div>
+    <div class="prc"><label class="tgl2"><input type="checkbox" ${p.on ? 'checked' : ''} onchange="promoAct('promoOn','${esc(p.id)}',this.checked)"><i></i></label>
+    <button class="pill3 bl" onclick="promoAct('promoSend','${esc(p.id)}')">📣</button><button class="pill3 rd" onclick="promoAct('promoDel','${esc(p.id)}')">🗑</button></div></div>`;
+  modal(`<button class="bk" onclick="panel()">‹</button><p class="mt" style="margin-top:-26px">📣 Reklama va obuna</p>
+  <p class="hint2" style="margin:0 0 8px">Barcha stollar chatida va «Xabarlar» ro'yxati tepasida chiqadi. Obuna bonusi har kishiga bir marta (bot kanalda admin bo'lishi kerak).</p>
+  ${r.list.length ? `<div class="prl">${r.list.map(row).join('')}</div>` : ''}
+  <div class="uisel" style="margin:10px 0 6px"><button class="${promoK === 'ad' ? 'on' : ''}" onclick="promoK='ad';promoUI('',promoData)">📢 Reklama matni</button><button class="${promoK === 'sub' ? 'on' : ''}" onclick="promoK='sub';promoUI('',promoData)">🎁 Obuna — mrbon</button></div>
+  <label class="pl">Matn<textarea id="pr_text" rows="3" maxlength="600" placeholder="${promoK === 'sub' ? "Kanalimizga obuna bo'ling va mrbon oling!" : 'Reklama matni'}"></textarea></label>
+  ${promoK === 'sub' ? `<label class="pl">Kanal<input id="pr_ch" placeholder="@kanal"></label><label class="pl">Bonus (mrbon)<input id="pr_bonus" inputmode="numeric" value="100"></label>`
+    : `<label class="pl">Havola (ixtiyoriy)<input id="pr_url" placeholder="https://… yoki @kanal"></label>`}
+  <label class="pl">Tugma matni (ixtiyoriy)<input id="pr_btn" maxlength="28" placeholder="${promoK === 'sub' ? "📢 Obuna bo'lish" : 'Ochish'}"></label>
+  <label class="pl">Har necha daqiqada chatga chiqsin (0 — faqat qo'lda)<input id="pr_every" inputmode="numeric" value="30"></label>
+  <button class="ob pill3 gr" onclick="promoSave()">➕ Qo'shish va yoqish</button><div id="out">${msg ? `<p class="hint2">${esc(msg)}</p>` : ''}</div>`);
+}
+async function promoSave() {
+  const v = id => ($(id) && $(id).value) || '';
+  const r = await api('panel', { action: 'promoSave', k: promoK, text: v('pr_text'), url: v('pr_url'), ch: v('pr_ch'), bonus: v('pr_bonus'), btn: v('pr_btn'), every: v('pr_every') });
+  if (!r.ok) return out(r); promoUI(r.msg, r);
+}
+async function promoAct(a, id, on) { const r = await api('panel', { action: a, id, on: on ? 1 : '' }); if (!r.ok) return toast(r.msg || 'Xato'); promoUI(r.msg, r); }
 function pForm(k) {
-  if (k === 'perms') return permsUI(); if (k === 'icons') return iconsUI(); if (k === 'season') return seasonUI();
+  if (k === 'perms') return permsUI(); if (k === 'icons') return iconsUI(); if (k === 'season') return seasonUI(); if (k === 'supceo') return supUI();
   if (k === 'ceoroom') api('panel', { action: 'ceoroomGet' }).then(r => { if (!r.ok || !$('pf_text')) return; $('pf_text').value = r.name;
-    $('out').insertAdjacentHTML('beforebegin', `<p class="hint2" style="margin-top:10px">Doimiy CEO ID: <b>${esc(r.sup)}</b> · Holati: ${r.open ? '🟢 ochiq' : '🔒 yopiq'}</p><button class="ob pill3 pu" onclick="goTable(${r.room | 0})">🚪 Xonani ochish va kirish</button>`); }); if (k === 'items') return itemsUI(); if (k === 'sub') return subUI(); if (k === 'gw') return gwUI(); if (k === 'gprice') return gpriceUI(); if (k === 'bprice') return bpriceUI(); const x = PT.find(q => q.k === k);
+    $('out').insertAdjacentHTML('beforebegin', `<p class="hint2" style="margin-top:10px">Doimiy CEO ID: <b>${esc(r.sup)}</b> · Holati: ${r.open ? '🟢 ochiq' : '🔒 yopiq'}</p><button class="ob pill3 pu" onclick="goTable(${r.room | 0})">🚪 Xonani ochish va kirish</button>`); }); if (k === 'items') return itemsUI(); if (k === 'sub') return subUI(); if (k === 'promo') return promoUI(); if (k === 'gw') return gwUI(); if (k === 'gprice') return gpriceUI(); if (k === 'bprice') return bpriceUI(); const x = PT.find(q => q.k === k);
   const fld = ([n, ph]) => n === 'color' || n === 'ccolor' ? `<label class="pl">${ph}<input id="pf_${n}" type="color" value="${n === 'ccolor' ? '#ff3b6b' : k === 'ceo' ? '#ffb300' : '#2ea8ff'}" style="height:42px;padding:2px"></label>`
     : n === 'on' ? `<label class="pl">${ph}<select id="pf_on"><option value="1">Berish</option><option value="">Olish</option></select></label>`
     : n === 'badge' ? `<label class="pl">${ph}<span class="bdrow"><input id="pf_badge" maxlength="60" placeholder="MODER yoki 😎" oninput="bdgPrev()"><label class="pill3 pk sbtn icup">🖼 Ikon<input type="file" accept="image/png,image/webp,image/jpeg" onchange="bdgUp(this)"></label></span><span id="bdgpv" class="bdpv"></span></label>`

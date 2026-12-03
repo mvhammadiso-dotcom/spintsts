@@ -88,4 +88,4 @@ async function gwClaim(q, id) {
   ans(q, `✅ +${g.h} ❤ mrbon hisobingizga qo'shildi!`);
   await tg('editMessageText', { chat_id: g.chat, message_id: g.mid, text: gwText(g), reply_markup: gwKb(g) });
 }
-module.exports = { cfg, check, locked, setCfg, info, gwCreate, gwClaim, gwText, enabled, tg };
+module.exports = { isMember, cfg, check, locked, setCfg, info, gwCreate, gwClaim, gwText, enabled, tg };

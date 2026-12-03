@@ -95,6 +95,8 @@ function closeCeo(r) {
   for (const w of left) { w.room = null; notice(w, '🚪 Xona yopildi — boshqa stolga o\'tdingiz'); join(w, 0, r.id); }
 }
 function ceoRename(name) { const r = rooms.get(core.CEO_ROOM); if (r) bcast(r, { t: 'rname', name }); }
+// doimiy CEO o'chirilsa — xonada boshqa egasi (creator) bo'lmasa, xona yopiladi
+function ceoRecheck() { const r = rooms.get(core.CEO_ROOM); if (r && !members(r).some(ceoHost)) closeCeo(r); }
 function toWait(r) { clearTimeout(r.timer); r.state = 'wait'; r.turn = r.target = null; r.ch = {}; bcast(r, { t: 'wait', need: needG(r) }); }
 function nextTurn(r) {
   clearTimeout(r.timer);
@@ -373,7 +375,7 @@ dm.setInvHook((from, to, id) => {
 function connect(ws, u, noJoin) {
   const old = online.get(u.id); if (old && old !== ws) { send(old, { t: 'kicked', msg: 'Boshqa qurilmadan kirildi' }); old.close(); }
   ws.uid = u.id; online.set(u.id, ws); core.adminDay(u.id);   // admin: yangi kunda balans 11 000
-  send(ws, Object.assign({ t: 'hello', me: Object.assign(card(u.id), { bd: u.bd || '', tour: u.tour || 0 }), gifts: loadGifts(), gestures: gestList(), levels: core.LEVELS, emoji: core.canEmoji(u.id), icons: db.icons || {}, season: core.seasonOf(), sbg: db.seasonBg || {}, blk: u.blk || [], dmu: dm.unreadTotal(u.id) }, imgMaps()));
+  send(ws, Object.assign({ t: 'hello', me: Object.assign(card(u.id), { bd: u.bd || '', tour: u.tour || 0 }), gifts: loadGifts(), gestures: gestList(), levels: core.LEVELS, emoji: core.canEmoji(u.id), icons: db.icons || {}, season: core.seasonOf(), sbg: db.seasonBg || {}, promos: require('./promo').active(u.id), blk: u.blk || [], dmu: dm.unreadTotal(u.id) }, imgMaps()));
   if (u.vipMsg) { const on = u.vipMsg === 'on'; delete u.vipMsg; setTimeout(() => notice(ws, on ? '👑 Telegram Premium aniqlandi — siz endi VIPsiz!' : "Telegram Premium tugagan — VIP o'chirildi. Premium pass bilan yana VIP bo'lishingiz mumkin"), 1500); }
   send(ws, costs(u.id));
   if (!noJoin) join(ws);
@@ -448,4 +450,4 @@ function bottle(ws, m) {
   r.bottle = b[0]; r.btBy = { id: ws.uid, name: u.name, until: now + BT_LOCK }; persist(r); touch();
   bcast(r, { t: 'bottle', k: b[0], n: b[1], by: u.name, uid: ws.uid, left: BT_LOCK });
 }
-module.exports = { ceoOpen, ceoRename, itemsGet, itemsSave, imgMaps, giftPrice, bottlePrice, bottle, recent, media, mediaStop, mediaEnd, gift, gesture, kick, save, list, switchRoom, lock, theme, access, connect, disconnect, spin, choice, chat, send, online, leave, join, rooms };
+module.exports = { bcastAll, ceoOpen, ceoRename, ceoRecheck, itemsGet, itemsSave, imgMaps, giftPrice, bottlePrice, bottle, recent, media, mediaStop, mediaEnd, gift, gesture, kick, save, list, switchRoom, lock, theme, access, connect, disconnect, spin, choice, chat, send, online, leave, join, rooms };

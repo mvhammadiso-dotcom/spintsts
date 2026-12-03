@@ -79,7 +79,7 @@ const server = http.createServer(async (req, res) => {
         const U = Object.values(D.db.users), rk = f => U.filter(x => (x[f] || 0) > (tu[f] || 0)).length + 1;
         let adm = null, au;
         if (tu.adm && (au = D.find(tu.adm.id))) adm = { p: core.pub(au.id), amt: tu.adm.amt, rank: U.filter(x => x.adm && x.adm.amt > tu.adm.amt).length + 1, url: (tu.id === id && au.username) ? 'https://t.me/' + au.username : '' };
-        return json(res, { ok: true, p: core.pub(tu.id), rank: { k: rk('kisses'), s: rk('score') }, adm, min: core.admireMin(tu), mu: core.mutual(id, tu.id) });
+        return json(res, { ok: true, p: core.pub(tu.id), rank: { k: rk('kisses'), s: rk('score') }, adm, min: core.admireMin(tu), mu: core.mutual(id, tu.id), tp: core.isAdmin(id) ? { on: !!tu.premium, at: tu.premAt || 0 } : undefined });   // creator/admin uchun: Telegram Premium holati
       }
       case '/api/admire': return json(res, a.admire(id, b.to, b.amount));
       case '/api/mlist': {

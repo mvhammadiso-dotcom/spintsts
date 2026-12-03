@@ -16,7 +16,7 @@ const hasVip = u => !!(u.premium || (u.pass && (u.pass === -1 || u.pass > Date.n
 // Telegram Premium holati har kirishda yangilanadi: Telegram «is_premium»ni faqat Premium bo'lganda yuboradi —
 // maydon yo'q bo'lsa Premium tugagan, VIP (agar Premium pass yo'q bo'lsa) o'chadi. O'zgarsa — o'yinda xabar ko'rsatiladi.
 function setPremium(u, on) {
-  const was = hasVip(u); u.premium = !!on; const now = hasVip(u);
+  const was = hasVip(u); u.premium = !!on; u.premAt = Date.now(); const now = hasVip(u);
   if (was !== now) u.vipMsg = now ? 'on' : 'off';
 }
 const hasPass = u => !!(u.pass && (u.pass === -1 || u.pass > Date.now()));
@@ -36,7 +36,7 @@ function badges(id) {
   if (isCeo(id)) { const cb = u.ceoB || {}; b.push({ t: cb.t || 'CEO', c: cb.c || '#ffb300' }); }
   const a = db.admins[id];
   if (a) { if (!isCreator(id)) b.push({ t: a.badge || 'ADMIN', c: a.color || '#2ea8ff' }); }
-  else if (hasVip(u)) b.push({ t: 'VIP', c: '#a855f7' });
+  if (hasVip(u)) b.push({ t: 'VIP', c: '#a855f7' });   // Telegram Premium / Premium pass — creator, CEO, admin bo'lsa ham ko'rinadi
   if (topIds().has(id)) b.push({ t: 'TOP', c: '#22c55e' });
   return b;
 }
@@ -97,7 +97,7 @@ function nameplates(id, act) {
   if (act && act.buy) { const f = NAMEPLATES.find(x => x[0] === act.buy); if (!f) return { ok: false, msg: 'Ramka topilmadi' };
     const need = scs.filter(x => !npOwn(id, u, f[0], x)); if (!need.length) return { ok: false, msg: 'Bu ramka sizda bor' };
     const price = sc === 'both' && need.length === 2 ? npPrice(f, 'both') : need.reduce((a, x) => a + npPrice(f, x), 0);
-    if ((u.hearts || 0) < price) return { ok: false, msg: `💔 Yurak yetarli emas (❤ ${price} kerak)` };
+    if ((u.hearts || 0) < price) return { ok: false, msg: `💔 Mrbon yetarli emas (❤ ${price} kerak)` };
     u.hearts -= price; for (const x of need) u[npKey(x)[0]].push(f[0]); for (const x of scs) u[npKey(x)[1]] = f[0];
     msg = `🏷 «${f[1]}» ${what} olindi va qo'yildi`; touch(); frameHook(id); }
   else if (act && act.use !== undefined) { const v = String(act.use), f = NAMEPLATES.find(x => x[0] === v);
@@ -107,7 +107,7 @@ function nameplates(id, act) {
   return { ok: true, msg, hearts: u.hearts || 0, cur: npOf(id, u), curN: nnOf(id, u),
     list: NAMEPLATES.map(f => ({ k: f[0], n: f[1], v: npC(f), vn: npN(f), vb: npPrice(f, 'both'), own: npOwn(id, u, f[0], 'chat'), ownN: npOwn(id, u, f[0], 'name') })) };
 }
-// ---- Stol butilkasi: yurak evaziga tanlanadi, stoldagi hamma uchun bir xil
+// ---- Stol butilkasi: mrbon evaziga tanlanadi, stoldagi hamma uchun bir xil
 const BOTTLES = [['green', 'Klassik', 0], ['white', 'Oq', +process.env.BOTTLE_PRICE_1 || 300], ['wave', 'Qizil vino', +process.env.BOTTLE_PRICE_2 || 500],
   ['gold', 'Oltin shampan', +process.env.BOTTLE_PRICE_3 || 1000], ['xante', 'Konyak', +process.env.BOTTLE_PRICE_3 || 1000], ['decanter', 'Billur grafin', +process.env.BOTTLE_PRICE_4 || 2000],
   ['coca', 'Coca-Cola', 200], ['pepsi', 'Pepsi', 200], ['fanta', 'Fanta', 200], ['sprite', 'Sprite', 200], ['nestea', 'Nestea', 200], ['redbull', 'Red Bull', 250],
@@ -133,7 +133,7 @@ function frames(id, act) {
   if (act && act.buy) { const f = FRAMES.find(x => x[0] === act.buy); if (!f) return { ok: false, msg: 'Ramka topilmadi' };
     if (f[2] !== 'b') return { ok: false, msg: f[2] === 'c' ? 'Bu ramka faqat creator uchun' : f[2] === 'v' ? '👑 Bu ramka VIP uchun (Telegram Premium yoki Premium pass)' : f[2] === 't' ? `🏆 Bu ramka reytingda TOP ${f[3]} ga kirganlar uchun` : `⭐ Bu ramka ${f[3]} yulduz yig'ganlarga ochiladi` };
     if (frameOwn(id, f, u)) return { ok: false, msg: 'Bu ramka sizda bor' };
-    const price = frPrice(f); if ((u.hearts || 0) < price) return { ok: false, msg: `💔 Yurak yetarli emas (❤ ${price} kerak)` };
+    const price = frPrice(f); if ((u.hearts || 0) < price) return { ok: false, msg: `💔 Mrbon yetarli emas (❤ ${price} kerak)` };
     u.hearts -= price; u.fr.push(f[0]); u.frame = f[0]; msg = `🖼 «${f[1]}» ramkasi olindi va kiyildi`; touch(); frameHook(id); }
   else if (act && act.use !== undefined) { const v = String(act.use), f = FRAMES.find(x => x[0] === v);
     if (v && !f) return { ok: false, msg: 'Ramka topilmadi' };
@@ -143,7 +143,7 @@ function frames(id, act) {
   return { ok: true, msg, hearts: u.hearts || 0, cur: frameOf(id, u), rank: rk, stars: starsOf(u),
     list: FRAMES.filter(f => f[2] !== 'c' || isCreator(id)).map(f => ({ k: f[0], n: f[1], c: f[2], v: frPrice(f), own: frameOwn(id, f, u, rk) })) };
 }
-const coinsOf = u => u.coins === undefined ? 20 : u.coins;   // yangi o'yinchiga 20 ta stiker coin
+const coinsOf = u => u.coins === undefined ? 20 : u.coins;   // yangi o'yinchiga 20 ta mrcoin
 
 // ---- Stollar: 7 = VIP stol (sotilmaydi), qolganlari Stars bilan sotib olinadi
 const SPECIAL = [7, 77, 777, 7777, 77777];
@@ -155,12 +155,12 @@ const SALE = String(process.env.TABLE_SALE === undefined ? '' : process.env.TABL
 const onSale = id => SALE.includes(+id);
 
 // ---- Do'kon (Telegram Stars)
-const PACKS = { h50: [50, 50], h250: [250, 250], h500: [500, 500], h1200: [1200, 1000], h3125: [3125, 2500], h7000: [7000, 5000] };   // [yurak, ⭐]
+const PACKS = { h50: [50, 50], h250: [250, 250], h500: [500, 500], h1200: [1200, 1000], h3125: [3125, 2500], h7000: [7000, 5000] };   // [mrbon, ⭐]
 const PASS = { s: +process.env.PASS_STARS || 500, days: 30 };
 const CHANCE_PACKS = [[1, 5], [5, 20], [15, 45], [50, 150], [300, 900]];   // [urinish, ⭐] (eski)
 const WHEEL_H = [[1, 5], [5, 20], [15, 45], [50, 150], [300, 900]];      // [urinish, ❤] — "Urinishlar do'koni"
-const COIN_PACKS = [[10, 10], [50, 45], [120, 100], [300, 240], [1000, 750]];  // [stiker coin, ❤]
-// g'ildirak: [tur, qiymat, og'irlik]  h — yurak, c — stiker coin, d — urinish (zar). 0-segment — 1000 ❤ jekpot (kuniga faqat 1 kishiga)
+const COIN_PACKS = [[10, 10], [50, 45], [120, 100], [300, 240], [1000, 750]];  // [mrcoin, ❤]
+// g'ildirak: [tur, qiymat, og'irlik]  h — mrbon, c — mrcoin, d — urinish (zar). 0-segment — 1000 ❤ jekpot (kuniga faqat 1 kishiga)
 const JACK = +process.env.WHEEL_JACKPOT || 1000, JACK_W = +process.env.WHEEL_JACK_W || 1;
 const WSEG = [['h', JACK, JACK_W], ['c', 3, 12], ['c', 25, 2], ['h', 3, 14], ['h', 10, 6], ['c', 5, 9], ['h', 25, 3], ['h', 2, 14],
   ['d', 3, 3], ['h', 100, .6], ['c', 3, 12], ['c', 10, 5], ['h', 5, 10], ['h', 15, 4], ['c', 3, 12], ['d', 1, 8]];
@@ -168,16 +168,16 @@ const WHEEL = WSEG.map(x => x[1]);
 const day = () => Math.floor(Date.now() / 86400000);
 const jackDay = () => Math.floor((Date.now() + 5 * 3600000) / 86400000);   // Toshkent vaqti bo'yicha kun
 function jackInfo() { const j = db.jack; if (!j) return null; const u = db.users[j.uid]; return { id: j.uid, name: (u && u.name) || j.name, photo: (u && u.photo) || '', v: j.v, today: j.day === jackDay(), at: j.at }; }
-function wheelInfo(id) { const u = user(id); return { free: u.wd !== day(), extra: u.wc || 0, segs: WSEG.map(x => [x[0], x[1]]), packs: WHEEL_H, jack: jackInfo(), jackOpen: !(db.jack && db.jack.day === jackDay()) }; }
+function wheelInfo(id) { const u = user(id); return { free: u.wd !== day(), extra: u.wc || 0, segs: WSEG.map(x => [x[0], x[1]]), packs: WHEEL_H, jack: (j => j && j.today ? j : null)(jackInfo()), jackOpen: !(db.jack && db.jack.day === jackDay()) }; }
 function wheelBuy(id, i) {
   const p = WHEEL_H[parseInt(i)], u = user(id); if (!p) return { ok: false, msg: 'Paket topilmadi' };
-  if ((u.hearts || 0) < p[1]) return { ok: false, msg: `💔 Yurak yetarli emas (❤ ${p[1]} kerak)` };
+  if ((u.hearts || 0) < p[1]) return { ok: false, msg: `💔 Mrbon yetarli emas (❤ ${p[1]} kerak)` };
   u.hearts -= p[1]; u.wc = (u.wc || 0) + p[0]; touch(); return Object.assign({ ok: true, msg: `🎡 +${p[0]} urinish`, hearts: u.hearts }, wheelInfo(id));
 }
 function coinBuy(id, i) {
   const p = COIN_PACKS[parseInt(i)], u = user(id); if (!p) return { ok: false, msg: 'Paket topilmadi' };
-  if ((u.hearts || 0) < p[1]) return { ok: false, msg: `💔 Yurak yetarli emas (❤ ${p[1]} kerak)` };
-  u.hearts -= p[1]; u.coins = coinsOf(u) + p[0]; touch(); return { ok: true, msg: `🪙 +${p[0]} stiker coin`, hearts: u.hearts, coins: u.coins };
+  if ((u.hearts || 0) < p[1]) return { ok: false, msg: `💔 Mrbon yetarli emas (❤ ${p[1]} kerak)` };
+  u.hearts -= p[1]; u.coins = coinsOf(u) + p[0]; touch(); return { ok: true, msg: `🪙 +${p[0]} mrcoin`, hearts: u.hearts, coins: u.coins };
 }
 function wheel(id) {
   const u = user(id); let used;
@@ -253,13 +253,13 @@ function credit(uid, item, charge) {
 // mahsulot -> {title, stars}
 function product(item) {
   if (item === 'pass') return { title: 'Premium pass (30 kun)', stars: PASS.s };
-  if (PACKS[item]) return { title: `${PACKS[item][0]} ❤ yurak`, stars: PACKS[item][1] };
+  if (PACKS[item]) return { title: `${PACKS[item][0]} ❤ mrbon`, stars: PACKS[item][1] };
   if (/^c\d$/.test(item) && CHANCE_PACKS[+item[1]]) return { title: `G'ildirak: ${CHANCE_PACKS[+item[1]][0]} urinish`, stars: CHANCE_PACKS[+item[1]][1] };
   if (/^t\d+$/.test(item) && TPRICE[+item.slice(1)] && onSale(+item.slice(1))) { const id = +item.slice(1); if (tableFree(id)) return null; return { title: `${id}-stol`, stars: TPRICE[id] }; }
   return null;
 }
 
-// ---- Imo-ishoralar (gesture): avatar ustida animatsiyali emoji. c = yurak, s = kerakli ⭐, vip = faqat VIP
+// ---- Imo-ishoralar (gesture): avatar ustida animatsiyali emoji. c = mrbon, s = kerakli ⭐, vip = faqat VIP
 const G = (e, c = 1, s = 0, vip = 0) => ({ e, c, s, vip });
 const GESTURES = [G('🥰'), G('💐', 3), G('😉'), G('🤗'), G('😂'), G('😢'), G('😊'), G('😏'), G('😘'), G('😍'), G('😎'), G('😭'),
   G('😡'), G('😱'), G('🤔'), G('🙄'), G('😴'), G('👍'), G('👏'), G('💋'), G('🌹', 2), G('❤️'), G('💔'), G('🙏'),
@@ -274,7 +274,7 @@ function gestureLock(u, id, g) {
   return '';
 }
 const canEmoji = id => isAdmin(id) || hasVip(user(id));   // chatda emoji: VIP / Premium pass / admin
-// ---- Tepish (kick) va saqlash: 15 daqiqada bir marta bepul; oraliqda — yurak evaziga, vaqt cheklovisiz,
+// ---- Tepish (kick) va saqlash: 15 daqiqada bir marta bepul; oraliqda — mrbon evaziga, vaqt cheklovisiz,
 // har pullik safar narx 2 baravar: 5, 10, 20, 40 ... (hisob har kuni yangilanadi, Toshkent vaqti)
 const FREE_MS = (+process.env.KICK_FREE_MIN || 15) * 60000;
 const stepCost = n => n <= 0 ? 0 : Math.min(100000, 5 * 2 ** (n - 1));
@@ -287,7 +287,7 @@ function useCost(id, kind) {   // {ok, cost}
   u.hearts -= cost; if (u[kind + 'd'] !== jackDay()) { u[kind + 'd'] = jackDay(); u[kind + 'n'] = 0; } u[kind + 'n']++;
   touch(); return { ok: true, cost };
 }
-// ---- Xodimlar: CEO va creator — sovg'a/emoji bepul; admin — sovg'a yurakka, emoji coin'ga; adminga har kuni 11 000 ❤ (eski balans 0 bo'ladi)
+// ---- Xodimlar: CEO va creator — sovg'a/emoji bepul; admin — sovg'a mrbonga, mrcoin'ga; adminga har kuni 11 000 ❤ (eski balans 0 bo'ladi)
 const freeGifts = id => isCreator(id) || isCeo(id);
 const ADMIN_DAILY = +process.env.ADMIN_DAILY || 11000, ADMIN_GIVE = +process.env.ADMIN_GIVE || 10000;
 function adminDay(id) { if (role(id) !== 'admin') return false; const u = user(id), d = jackDay(); if (u.adD === d) return false; u.adD = d; u.hearts = ADMIN_DAILY; touch(); return true; }
@@ -312,7 +312,7 @@ function refCredit(uid) {   // do'st profilini to'ldirganda taklif qilgan odamga
   inv.refs = [{ id: u.id, name: u.name, prem, amt, at: Date.now() }, ...(inv.refs || [])].slice(0, 100); touch();
   notifyHook(inv.id, { t: 'hearts', v: inv.hearts, d: amt });
   notifyHook(inv.id, { t: 'notice', msg: `🎉 Do'stingiz ${u.name} qo'shildi! +${amt} ❤` });
-  try { if (process.env.BOT_TOKEN) require('./bot').tell(inv.id, `🎉 Do'stingiz ${u.name} o'yinga qo'shildi${prem ? ' (⭐ Premium)' : ''}!\n+${amt} ❤ yurak hisobingizga tushdi.`); } catch {}
+  try { if (process.env.BOT_TOKEN) require('./bot').tell(inv.id, `🎉 Do'stingiz ${u.name} o'yinga qo'shildi${prem ? ' (⭐ Premium)' : ''}!\n+${amt} ❤ mrbon hisobingizga tushdi.`); } catch {}
   return { to: inv.id, amt };
 }
 function refInfo(uid, bot) {
@@ -422,7 +422,7 @@ const A = {
         a.hgD = jackDay(); a.hgN = used + amount; }
     }
     const u = user(id); u.hearts = Math.max(0, (u.hearts || 0) + amount); touch(); notifyHook(id, { t: 'hearts', v: u.hearts, d: amount });
-    return R(true, amount > 0 ? `❤️ ${id} ga ${amount} yurak qo'shildi. Hozir: ${u.hearts}` : `💔 ${id} dan ${-amount} yurak ayirildi. Hozir: ${u.hearts}`);
+    return R(true, amount > 0 ? `❤️ ${id} ga ${amount} mrbon qo'shildi. Hozir: ${u.hearts}` : `💔 ${id} dan ${-amount} mrbon ayirildi. Hozir: ${u.hearts}`);
   },
   admire(actor, to, amount) {
     to = num(to); amount = parseInt(amount);
@@ -431,7 +431,7 @@ const A = {
     if (t.adm && String(t.adm.id) === String(actor)) return R(false, "💘 Siz allaqachon maftunisiz — boshqa birov olmaguncha qayta olib bo'lmaydi");
     if (!free) amount = min;   // oddiy o'yinchi: joriy maftundan aynan 1 ta ko'p (210 -> 211)
     if (!(amount >= min && amount <= 1000000)) return R(false, `Kamida ❤ ${min} kerak`);
-    if (!free && (u.hearts || 0) < amount) return R(false, '💔 Yurak yetarli emas');
+    if (!free && (u.hearts || 0) < amount) return R(false, '💔 Mrbon yetarli emas');
     if (!free) { u.hearts -= amount; notifyHook(actor, { t: 'hearts', v: u.hearts, d: -amount }); }
     t.adm = { id: String(actor), amt: amount }; (t.admH = t.admH || {})[String(actor)] = 1; u.am = (u.am || 0) + 1; touch();   // admH: kimlar maftun bo'lgan (shaxsiy xabar uchun)
     notifyHook(to, { t: 'notice', msg: `💘 ${u.name} sizga maftun bo'ldi (❤ ${amount})` });

@@ -20,16 +20,16 @@ Telegram Stars to'lovlari uchun BotFather'da qo'shimcha sozlash shart emas (valy
 
 
 ## O'yin qoidalari (yangilangan)
-- **Tepish (kick)** va **saqlash**: 15 daqiqada bir marta bepul (`KICK_FREE_MIN`). Oraliqda — yurak evaziga, vaqt cheklovisiz; har pullik safar narx 2 baravar: 5, 10, 20, 40 … (hisob har kuni yangilanadi). Tepilgan o'yinchi stolga `KICK_MINUTES` (standart 10) daqiqa kira olmaydi.
+- **Tepish (kick)** va **saqlash**: 15 daqiqada bir marta bepul (`KICK_FREE_MIN`). Oraliqda — mrbon evaziga, vaqt cheklovisiz; har pullik safar narx 2 baravar: 5, 10, 20, 40 … (hisob har kuni yangilanadi). Tepilgan o'yinchi stolga `KICK_MINUTES` (standart 10) daqiqa kira olmaydi.
 - **Shaxsiy xabar**: ikki o'yinchi bir-biriga «Maftun bo'lish» qilgandan keyingina; ungacha faqat umumiy chat. Xodimlarga (admin/CEO/creator) cheklov yo'q.
-- **Xodimlar**: CEO va creator — sovg'a va emoji bepul, yuraklari to'planib boradi (kunlik qo'shilmaydi). Admin — sovg'a yurak evaziga, emoji coin evaziga; o'yinchilarga kuniga jami 10 000 ❤ gacha qo'sha oladi (`ADMIN_GIVE`), o'ziga emas; adminning o'z balansi har kuni 11 000 ❤ ga tenglanadi (`ADMIN_DAILY`, eski balans 0).
-- **O'pish**: o'zaro o'pishda yurak qo'shilmaydi (faqat ochko); o'yindagi o'pishish ovozsiz va tez — natija ~0.5 s da, navbat ~1.5 s da keyingi odamga o'tadi.
+- **Xodimlar**: CEO va creator — sovg'a va emoji bepul, yuraklari to'planib boradi (kunlik qo'shilmaydi). Admin — sovg'a mrbon evaziga, mrcoin evaziga; o'yinchilarga kuniga jami 10 000 ❤ gacha qo'sha oladi (`ADMIN_GIVE`), o'ziga emas; adminning o'z balansi har kuni 11 000 ❤ ga tenglanadi (`ADMIN_DAILY`, eski balans 0).
+- **O'pish**: o'zaro o'pishda mrbon qo'shilmaydi (faqat ochko); o'yindagi o'pishish ovozsiz va tez — natija ~0.5 s da, navbat ~1.5 s da keyingi odamga o'tadi.
 - **O'pishlar soni (💋)** har stol uchun alohida: boshqa stolga o'tganda yoki chiqib qayta kirganda 0 dan boshlanadi (umumiy reyting o'zgarmaydi). Son 💋 ichida, o'rtada.
 - **Gubka 🧽 / sovun 🧼**: pomidor, tuxum, o'pich, pul va qurbaqani — hammasini yuvadi.
 - **Stolga kirish**: har kirishda (qayta kirish, boshqa stolga o'tish) avatar toza — sovg'alar va o'pich izlari qaytmaydi.
 
 ## Zaxira (backup) — hamma narsa saqlanadi
-- Botda **/creator → 💾 Zaxira nusxa**: bot sizga **to'liq zaxira zip** yuboradi (har 6 soatda o'zi ham yuboradi). Ichida: baza (o'yinchilar, yuraklar, adminlar va ularning huquqlari, barcha narxlar, sozlamalar, kanal, m. ro'yxati) + yuklangan sovg'a/butilka/ramka/chat ramka rasmlari, ikonlar va stol fonlari.
+- Botda **/creator → 💾 Zaxira nusxa**: bot sizga **to'liq zaxira zip** yuboradi (har 6 soatda o'zi ham yuboradi). Ichida: baza (o'yinchilar, mrbonlar, adminlar va ularning huquqlari, barcha narxlar, sozlamalar, kanal, m. ro'yxati) + yuklangan sovg'a/butilka/ramka/chat ramka rasmlari, ikonlar va stol fonlari.
 - **Tiklash**: shu zip'ni botga **«/restore»** izohi bilan yuboring (eski `db.json` ham ishlaydi). Faqat creator. Fayl 20 MB gacha (Telegram cheklovi); sig'magan katta fayllar haqida izohda yoziladi.
 - Telefondan yuklangan musiqalar zaxiraga kirmaydi (katta); Telegram musiqalari (m., Saqlanganlar) bazada bo'lgani uchun qoladi.
 - Eng ishonchlisi: Render Disk (`DATA_DIR=/var/data`) — unda deploydan keyin hech narsa o'chmaydi.
@@ -40,7 +40,7 @@ Telegram Stars to'lovlari uchun BotFather'da qo'shimcha sozlash shart emas (valy
   - Chat va ism ramkalari narxi alohida; «Chat + Ism» birga — chegirma bilan (`NP_BOTH_K`).
 - **🎛 Ikonlar**: tepadagi tugmalar, chat paneli, ≡ menyu, sozlamalar va pleyerdagi barcha ikonlar — tayyor ikon, emoji yoki o'z rasmingiz (`DATA_DIR/icons`).
 - **📢 Kanal obunasi**: kanal (standart `@thespln`), obuna bonusi (har kimga bir marta), cheklov: *yo'q* — obuna bo'lmasa ham o'ynaydi (chatda taklif kartasi), *bor* — obuna bo'lmaguncha kira olmaydi («Kanalga o'tish» / «Tekshirish»). Creator/CEO/adminlarga cheklov yo'q. **Bot kanalda admin bo'lishi shart.**
-- **💝 Kanalda yurak**: «necha odamga» × «nechta yurak» — bot kanalga «Olish» tugmali xabar yuboradi; har bosilganda xabar yangilanadi: «Ishlatildi: 3/10» + ismlar. Har kim bir marta; o'yinga kirmaganlar va kanalga obuna bo'lmaganlar ololmaydi; tugagach tugma o'chadi.
+- **💝 Kanalda mrbon**: «necha odamga» × «nechta mrbon» — bot kanalga «Olish» tugmali xabar yuboradi; har bosilganda xabar yangilanadi: «Ishlatildi: 3/10» + ismlar. Har kim bir marta; o'yinga kirmaganlar va kanalga obuna bo'lmaganlar ololmaydi; tugagach tugma o'chadi.
 - **Musiqa**: faqat Telegram va telefondan (YouTube — faqat video). Telegram bo'limida: **m.** (musiqa kanali, standart `@mrlistm`) | Profil | Saqlanganlar. Bot musiqa kanalida admin bo'lsa yangi postlar o'zi qo'shiladi; eski postlarni creator botga *forward* qilib qo'shadi.
 - **Stol**: profillar 1.5× katta (sovg'alar ham), yon ustunlar teng oraliqda; butilka +20%. Asosiy fon — yangi yog'och (`img/bg/wood.webp`), yana: Tabiiy yog'och, Qizil daraxt, Taxtalar, Yangi yil, Archa, Bayram kechasi, Maysa, Och yog'och (eski). Fon rasmlari 3× tiniqlashtirilgan.
 - **O'pish ovozi**: `public/sfx/kiss.mp3` — o'pich yo'lda ketayotganda chalinadi (sovg'a va o'yindagi o'pich).
@@ -56,9 +56,9 @@ Brauzerda test: `.env` ga `DEV_MODE=1` (BOT_TOKEN siz) va `http://localhost:3000
 | Rol | Kim beradi | Imkoniyat |
 |---|---|---|
 | Creator | `.env` dagi CREATOR_ID | hammasi; o'z yozuvi (CREATOR) matni va rangini o'zgartiradi; adminlar ruxsatlarini tahrirlaydi |
-| Bosh CEO (doimiy) | `SUPER_CEO` (standart `6930548908`) | creatorga yaqin: admin/CEO berish-olish, ruxsatlar, Premium pass, ban, yurak, xabar yuborish. **Mumkin emas:** o'z badge nomini o'zgartirish, bot sozlamalari (taklif bonusi, kunlik bonus, tugma ikonlari), zaxira. Uni CEO'dan olib bo'lmaydi |
-| CEO | creator yoki bosh CEO (badge **nomi va rangi** bilan, masalan BOSS) | admin hisoblanadi, barcha ruxsatlar: ban, yurak ±, statistika, stol foni, qulf |
-| Admin | creator (badge matni+rangi bilan) | ruxsatlari creator tanlaydi: 🚫 ban · ❤ yurak · 📊 statistika · 🎨 fon · 🔒 qulf (standart: ban, qulf) |
+| Bosh CEO (doimiy) | `SUPER_CEO` (standart `6930548908`) | creatorga yaqin: admin/CEO berish-olish, ruxsatlar, Premium pass, ban, mrbon, xabar yuborish. **Mumkin emas:** o'z badge nomini o'zgartirish, bot sozlamalari (taklif bonusi, kunlik bonus, tugma ikonlari), zaxira. Uni CEO'dan olib bo'lmaydi |
+| CEO | creator yoki bosh CEO (badge **nomi va rangi** bilan, masalan BOSS) | admin hisoblanadi, barcha ruxsatlar: ban, mrbon ±, statistika, stol foni, qulf |
+| Admin | creator (badge matni+rangi bilan) | ruxsatlari creator tanlaydi: 🚫 ban · ❤ mrbon · 📊 statistika · 🎨 fon · 🔒 qulf (standart: ban, qulf) |
 | VIP | Telegram Premium yoki Premium pass | VIP badge, 7-stol, barcha stikerlar |
 | TOP | top-10 ball | TOP badge |
 
@@ -74,7 +74,7 @@ Admin/creator menyusi botda: /admin, /creator; o'yinda ☰ → 🛡 panel.
 - Oddiy stollar avtomatik ochiladi. Ruxsati borlar istalgan stolni qulflaydi / fonini o'zgartiradi.
 
 ## Iqtisod
-- ❤ yurak: do'kon (Stars), g'ildirak (har kuni 1 bepul), mavsumiy pass, yutuqlar.
+- ❤ mrbon: do'kon (Stars), g'ildirak (har kuni 1 bepul), mavsumiy pass, yutuqlar.
 - **Mavsumiy pass — 30 kunlik mavsum.** Har kun — bitta qator, sanasi o'rtada (chapda bepul, o'ngda premium sovg'a).
   O'sha kuni kamida **50 ball** yig'ilsa (sizni o'pishsa +5, o'zaro o'pishda yana +5) — shu kunning sovg'asi ochiladi.
   Kelajakdagi kunlarni oldindan olib bo'lmaydi; o'tkazib yuborilgan kun yopiq qoladi. 30 kundan keyin yangi mavsum boshlanadi.
@@ -82,17 +82,17 @@ Admin/creator menyusi botda: /admin, /creator; o'yinda ☰ → 🛡 panel.
 - ⭐ yulduz = o'pishlar/2. Darajalar: Yog'och, Tosh, Temir, Po'lat, Bronza, Brilliand (`BRILLIANT_STARS`).
 - Sovg'alar `public/img/gifts` dagi rasmlar (fayl nomi qoidalari shu papkadagi README.txt da):
   `_hat` — bosh kiyim (avatarning o'ng tepasi), `_drk` — ichimlik (o'ng past), boshqalari chap past.
-- 🎡 Omad g'ildiragi ("Spin the Bottle" uslubi): 16 bo'lak — yurak, stiker coin (😊) va qo'shimcha urinish (🎲). Har kuni 1 bepul urinish; "Urinishlar do'koni": 1/5/15/50/300 urinish — ❤5/20/45/150/900. **Jekpot ❤1000 kuniga faqat 1 kishiga** tushadi (Toshkent vaqti bo'yicha); g'olib g'ildirak ostida ko'rsatiladi. Sozlash: `WHEEL_JACKPOT`, `WHEEL_JACK_W` (ehtimollik og'irligi).
+- 🎡 Omad g'ildiragi ("Spin the Bottle" uslubi): 16 bo'lak — mrbon, mrcoin (😊) va qo'shimcha urinish (🎲). Har kuni 1 bepul urinish; "Urinishlar do'koni": 1/5/15/50/300 urinish — ❤5/20/45/150/900. **Jekpot ❤1000 kuniga faqat 1 kishiga** tushadi (Toshkent vaqti bo'yicha); g'olib g'ildirak ostida ko'rsatiladi. Sozlash: `WHEEL_JACKPOT`, `WHEEL_JACK_W` (ehtimollik og'irligi).
 - Avatar yonidagi sovg'alar va o'pich izlari stoldan stolga o'tadi (24 soat saqlanadi, `DECO_HOURS`); uchayotgan sovg'a avatar yonidagi bilan bir xil o'lchamda.
 - Sehrli ichimlik faqat Brilliand darajada: N ta yuborilsa qabul qiluvchiga +N ❤.
 - Maftun: eng ko'p ❤ sarflagan odam profil kartasida; profil egasida "Uchrashishni boshlash" tugmasi. Hozirgi maftun qayta ola olmaydi — boshqa birov olmaguncha.
 - 📅 **Kunlik bonus** (5 kunlik aylana, doimiy): 1-kun 100, 2-kun 200, 3-kun 300, 4-kun 400, 5-kun 500 ❤, keyin yana 1-kundan.
   Bir kun o'tkazib yuborilsa — 1-kundan. Miqdorlarni creator o'zgartiradi (o'yinda Panel → Kunlik bonus yoki botda /creator → 📅). Kun chegarasi `TZ_OFFSET` (standart +5).
-- 🍾 **Butilka** (☰ → Butilka) stolga tegishli: kimdir yurak to'lab tanlasa, stoldagi **hamma** uchun shu butilka aylanadi. Qo'ygan odamdan boshqasi uni `BOTTLE_LOCK` (standart 120 soniya) o'tgach almashtira oladi; admin/creator tekin. Klassik bepul, Oq ❤300, Qizil vino ❤500, Oltin shampan ❤1000, Konyak ❤1000, Billur grafin ❤2000, 14 ta ichimlik ❤200–300. Sotib olingan (maxsus) stolda butilka saqlanib qoladi.
+- 🍾 **Butilka** (☰ → Butilka) stolga tegishli: kimdir mrbon to'lab tanlasa, stoldagi **hamma** uchun shu butilka aylanadi. Qo'ygan odamdan boshqasi uni `BOTTLE_LOCK` (standart 120 soniya) o'tgach almashtira oladi; admin/creator tekin. Klassik bepul, Oq ❤300, Qizil vino ❤500, Oltin shampan ❤1000, Konyak ❤1000, Billur grafin ❤2000, 14 ta ichimlik ❤200–300. Sotib olingan (maxsus) stolda butilka saqlanib qoladi.
 - 🖼 **Ramkalar** (yangi to'plam, siz bergan rasmlar: `public/img/frames/*.webp`): 17 ta ❤500, 2 ta VIP (Premium uchun bepul), TOP 50/25/10/3/1 va 11 ta daraja ramkasi; «Qirol sher» ❤1500 (`LION_PRICE`); «Pushti ajdar» — faqat creator uchun, pastki taxtachada ismi yoziladi; «Ko'k toj» (`w4`) — ❤500; eski chizilganlardan 10 tasi qoldi (8 davlat, Sevgi, Neon).
 - 🛍 **Shop** (☰ → Shop): to'rt bo'lim — **Profil ramkasi** (avatar ramkalari), **Ism ramkasi** (stolda avatar ostidagi ism bezakli plashkada chiqadi), **Chat ramkasi** (chatdagi xabar ramka ichida chiqadi; ramka matn uzunligiga moslashadi, bezaklar cho'zilmaydi), **Chat + Ism** (bitta dizayn ikkalasiga, arzonroq: narx × `NP_BOTH_K`, standart 1.6). 17 ta dizayn: 9 ta hayvonli (sher, yo'lbars, bo'ri, ilon, maymun, ayiq, ajdar, burgut, jirafa), Barokko, Yoqut, Qora tikan, Oltin naqsh — ❤500 (`NP_PRICE`); Feniks, Qirollik, Qirol toji, Ko'k gulzor — ❤1000 (`NP_PRICE_VIP`). Admin/creator uchun bepul. Rasmlar: `public/img/nameplates/`.
 - 🎨 **Stol fonlari**: 6 ta rangli + 3 ta naqshli — Damask (bordo), Art-deko (butilka rasmdagi doira ichida aylanadi), Krem naqsh (`public/img/bg/`).
-- Profil kartasida: ❤ yurak, 🪙 coin va ID (bosilsa nusxa olinadi).
+- Profil kartasida: ❤ mrbon, 🪙 coin va ID (bosilsa nusxa olinadi).
 - Musiqa/video: YouTube (havola yopishtiriladi; nom bo'yicha qidirish uchun `YT_API_KEY`).
 
 ## O'yin ichida
@@ -110,7 +110,7 @@ Admin/creator menyusi botda: /admin, /creator; o'yinda ☰ → 🛡 panel.
   O'chirish: `ANY_GENDER=1`.
 - **Musiqa/video qoidasi:** qo'ygan odam istalgan payt o'chiradi yoki almashtiradi; boshqalar faqat 1 daqiqadan keyin almashtira oladi
   (🔄 tugmasida qolgan soniya ko'rinadi). Pleer chat ustida emas, ixcham qator bo'lib turadi; videoni ⤢ bilan kattalashtirish mumkin.
-- **Maftun bo'lish:** oddiy o'yinchi joriy maftundan aynan 1 ta ko'p yurak to'laydi (210 bo'lsa — 211). Admin/CEO/creator miqdorni + / − bilan tanlaydi.
+- **Maftun bo'lish:** oddiy o'yinchi joriy maftundan aynan 1 ta ko'p mrbon to'laydi (210 bo'lsa — 211). Admin/CEO/creator miqdorni + / − bilan tanlaydi.
 - **Ekran:** stol ~60%, chat ~40%; sovg'a tokchasi ochilganda stol va tokcha yarmidan; menyular pastdan chiqadigan yarim ekran oynalar.
   Katta sonlar qisqa ko'rinadi: 1 500 → 1.5k, 50 487 → 50k.
 - **Musiqa:** 🎵 → YouTube | Telegram | Telefon.
@@ -134,7 +134,7 @@ Admin/creator menyusi botda: /admin, /creator; o'yinda ☰ → 🛡 panel.
 - **Mashina** yuborilsa: stol bo'ylab yurib boradi, orqasidan tutun chiqadi, har birining motor ovozi har xil (Mercedes silliq, BMW sport, Porsche, G-class dizel, Rolls jimjit, Ferrari V8 otishlari bilan, Lamborghini V12, kulrang Lambo turbo), yetib borgach signal chaladi va avatar yonida turadi.
   Haqiqiy ovoz qo'ymoqchi bo'lsangiz: `public/sfx/car1.mp3` … `car8.mp3` — fayl bo'lsa, o'shani chaladi.
 - O'pich (iOS 💋), pomidor va tuxum maxsus effektlari saqlandi.
-- 👑 **Yurak toji** (`b036a_100_k100_h100_hat.webp`): yuborish narxi ❤100, kimga yuborilsa unga +100 ❤ qo'shiladi, 100 marta o'pilgandan keyin ochiladi. `_h100` — qabul qiluvchiga beriladigan yurak, `_k100` — ochilish sharti.
+- 👑 **Mrbon toji** (`b036a_100_k100_h100_hat.webp`): yuborish narxi ❤100, kimga yuborilsa unga +100 ❤ qo'shiladi, 100 marta o'pilgandan keyin ochiladi. `_h100` — qabul qiluvchiga beriladigan mrbon, `_k100` — ochilish sharti.
 - Qalpoq/shlyapa/toj/tiara (`_hat`) — boshga kiyiladi; kalyanlar va uzuklar avatar yonida turadi.
 
 ## Sovg'a effektlari va ovozlar
@@ -170,7 +170,7 @@ Admin/creator menyusi botda: /admin, /creator; o'yinda ☰ → 🛡 panel.
 - Bot ham /start xabari va tugmalarni foydalanuvchi tilida yozadi.
 
 ## Shaxsiy chat — Telegram uslubida
-- Naqshli fon (o'zimiz chizgan: yurak, butilka, toj, nota…), oq (kiruvchi) va och yashil (chiquvchi) pufaklar dumcha bilan, vaqt va ✓✓ pufak ichida,
+- Naqshli fon (o'zimiz chizgan: mrbon, butilka, toj, nota…), oq (kiruvchi) va och yashil (chiquvchi) pufaklar dumcha bilan, vaqt va ✓✓ pufak ichida,
   kun ajratgichlari (Bugun / Kecha / sana), suzib turuvchi sarlavha va xabar maydoni. Qo'ng'iroq tugmasi yo'q. Qorong'i mavzuda — Telegram tungi ranglari.
 
 - Shaxsiy chatda sarlavhadagi rasm/ism bosilsa — profil kartasi ochiladi; **⋮** bosilsa — nuqtadan suvdek kengayib menyu ochiladi:
@@ -200,7 +200,7 @@ Admin/creator menyusi botda: /admin, /creator; o'yinda ☰ → 🛡 panel.
 - Yorug' va qorong'i rejim (Sozlamalar → Qorong'i/Yorug'/Avto). Birinchi kirishda — yorug'.
 - Sovg'a ovozlari: `public/sfx/gifts/<sovg'a fayli nomi>.mp3` yoki `<tartib raqami>.mp3` (masalan `g070.mp3`) — fayl bo'lsa sovg'a yuborilganda o'sha ovoz chalinadi.
 - Kulrang (qulflangan) sovg'alar rangli qilindi: ochilmagan bo'lsa oynada kulrang turadi, ochilgach — rangli.
-- Sovg'a ovozlari: har bir sovg'aning turiga qarab o'z ovozi (gul, zargarlik, toj, soat, ichimlik, shirinlik, o'yinchoq, yurak, musiqa, shapka, bayroq, qurol, dinamit, qalyon, atir, pul, mashina...). Ro'yxat — `public/js/app.js` dagi `GCATS`.
+- Sovg'a ovozlari: har bir sovg'aning turiga qarab o'z ovozi (gul, zargarlik, toj, soat, ichimlik, shirinlik, o'yinchoq, mrbon, musiqa, shapka, bayroq, qurol, dinamit, qalyon, atir, pul, mashina...). Ro'yxat — `public/js/app.js` dagi `GCATS`.
 - Sovg'a uchishi: yuboruvchidan qabul qiluvchiga to'g'ri chiziq bo'ylab, o'lchami o'zgarmasdan, sekin; avatar qimirlamaydi.
 - Telegram animatsiyali emojilari: bot ishga tushganda Telegram'ning rasmiy Bot API'sidan (`getStickerSet AnimatedEmojies`) ro'yxatni oladi; imo-ishora yuborilganda shu animatsiya (Lottie, `public/js/vendor/lottie_light.min.js`, MIT) avatar ustida o'ynaydi. Fayllar loyihaga qo'shilmaydi — serverda `DATA_DIR/temoji/` ga kesh qilinadi. `BOT_TOKEN` kerak; o'chirish: `TEMOJI=0`. Animatsiya topilmasa — iOS emoji harakati.
 - 🧽 **Gubka / 🧼 sovun** imo-ishorasi yuzni yuvadi: o'z avataringizdagi pomidor, tuxum va o'pish izlari ko'pik bilan o'chadi (pul kabi yopishgan sovg'alar qoladi). Yuvilgani saqlanadi — qayta kirganda izlar qaytmaydi.
@@ -208,7 +208,7 @@ Admin/creator menyusi botda: /admin, /creator; o'yinda ☰ → 🛡 panel.
 - Jonli emoji videolari: `public/img/emoji_anim/<emoji kodi>.webm|mp4|webp|gif` (masalan `1f602.webm` — 😂). Fayl bo'lsa avatar ustida video o'ynaydi, bo'lmasa iOS emoji harakati.
 
 ## Dizayn
-- Imo-ishora emojilari — 42 ta asosiy + **Telegram'ning barcha animatsiyali emojilari** (bot ularni Telegram'dan yuklaganda ro'yxatga avtomatik qo'shiladi, hammaga ochiq). Telegram ro'yxati yuklanmasa (masalan `BOT_TOKEN` yo'q) — 183 ta (42 + 141) zaxira ro'yxat — **iOS (Apple) emoji** ko'rinishida va avatar ustida jonli harakatlanadi: har biriga o'z harakati (😂 kulib chayqaladi va yoshlari otiladi, 😭 yig'laydi — ko'zidan yosh oqadi, ❤️ uradi va yuraklar ko'tariladi, 😴 💤 chiqaradi, 😡 qizarib titraydi va h.k.). Aylanmaydi.
+- Imo-ishora emojilari — 42 ta asosiy + **Telegram'ning barcha animatsiyali emojilari** (bot ularni Telegram'dan yuklaganda ro'yxatga avtomatik qo'shiladi, hammaga ochiq). Telegram ro'yxati yuklanmasa (masalan `BOT_TOKEN` yo'q) — 183 ta (42 + 141) zaxira ro'yxat — **iOS (Apple) emoji** ko'rinishida va avatar ustida jonli harakatlanadi: har biriga o'z harakati (😂 kulib chayqaladi va yoshlari otiladi, 😭 yig'laydi — ko'zidan yosh oqadi, ❤️ uradi va mrbonlar ko'tariladi, 😴 💤 chiqaradi, 😡 qizarib titraydi va h.k.). Aylanmaydi.
 - Sovg'alar bosilganda yoki uchganda aylanmaydi — tirikdek siqilib-cho'zilib suzadi; avatardagi sovg'alar ham "tirik": shapka tebranadi, ichimlik suzadi, boshqalari nafas oladi, mashina motorida titraydi.
 - Badge'lar profil kartasida qora-oltin bayroq ko'rinishida (VIP MEMBER shabloni asosida: toj, yozuv, yulduzlar); kichik badge'lar ham qora-oltin.
 - Premium uslub: qorong'i (standart) va yorug' mavzu — ⚙ Sozlamalar → Qorong'i / Yorug' / Avto (Telegram mavzusiga ergashadi). Tanlov har qurilmada eslab qolinadi.
@@ -217,10 +217,16 @@ Admin/creator menyusi botda: /admin, /creator; o'yinda ☰ → 🛡 panel.
 - Kirish ekrani: yumshoq yorug'lik, butilka halqada aylanadi, yozuv sekin paydo bo'ladi.
 - Creator tugma ikonlarini o'zgartiradi: Panel → 🎛 Tugma ikonlari (tayyor ikonlar yoki istalgan emoji).
 - Tepadagi tugmalar — qora doira ichida oq belgi (o'zimiz chizgan solid ikonlar: toj, g'ildirak, kubok, menyu ≡, tishli g'ildirak, almashtirish ↻); qorong'i rejimda oq doira. Creator Panel → 🎛 Tugma ikonlari'da boshqasiga almashtirishi mumkin.
-- Sozlamalar — asl o'yindagidek ro'yxat: Ovozlar (yoqish/o'chirish), Musiqa balandligi (slayder, eslab qoladi), Profil, Shop, Kunlik bonus, Yurak, Taklif.
-- Barcha yurak ikonlari va matndagi ❤ — iOS ❤️ emoji (avtomatik almashtiriladi). iOS emoji to'plami: `emoji-datasource-apple@16.0.0` (jsDelivr, ochilmasa unpkg); `public/js/emoji.js` dagi xarita to'plamdagi barcha 3793 faylni qamraydi, shuning uchun murakkab emojilar (❤️‍🔥, 🏃‍♀️, 🏳️‍🌈...) ham iOS ko'rinishida chiqadi.
+- Sozlamalar — asl o'yindagidek ro'yxat: Ovozlar (yoqish/o'chirish), Musiqa balandligi (slayder, eslab qoladi), Profil, Shop, Kunlik bonus, Mrbon, Taklif.
+- Barcha mrbon ikonlari va matndagi ❤ — iOS ❤️ emoji (avtomatik almashtiriladi). iOS emoji to'plami: `emoji-datasource-apple@16.0.0` (jsDelivr, ochilmasa unpkg); `public/js/emoji.js` dagi xarita to'plamdagi barcha 3793 faylni qamraydi, shuning uchun murakkab emojilar (❤️‍🔥, 🏃‍♀️, 🏳️‍🌈...) ham iOS ko'rinishida chiqadi.
 - 💰 **Sovg'a narxlari — faqat creator** o'zgartiradi: Panel → 💰 Sovg'a narxlari. Har bir sovg'a (sehrli suv, video/musiqa ham) narxini yozib «Saqlash» — hamma o'yinchilarda darhol yangilanadi va server yangi narxni oladi. Bo'sh katak = asl narx (fayl nomidagi), 0 = bepul, chegara 0 — 1 000 000. Admin, CEO va bosh CEO o'zgartira olmaydi (server tekshiradi). Narxlar `db.json` → `gprice` da saqlanadi.
 - 🍾 **Butilka narxlari — faqat creator**: Panel → 🍾 Butilka narxlari. Xuddi sovg'alardagidek: yozib «Saqlash» — hammada darhol, bo'sh = standart narx (`BOTTLE_PRICE_1..4` yoki koddagi), 0 = bepul. Admin/CEO/bosh CEO o'zgartira olmaydi. `db.json` → `bprice`.
 - Chat (o'yin va shaxsiy) Telegram tuzilishida: pufakchalar, vaqt, ✓✓, chapga surish — javob, uzoq bosish — menyu, ovozli xabarga ham javob (↩).
 - O'pich sovg'asi — iOS 💋: sekin uchib boradi va avatarga haqiqiy o'pich izi kabi bosiladi.
 - Creator va doimiy CEO uchun katta kirish animatsiyasi o'chirilgan — oddiy o'yinchidek kiradi.
+
+## Valyutalar va Omad g'ildiragi (yangilanish)
+- Nomlar: **mrbon** (avvalgi "yurak", ❤ ikonka) va **mrcoin** (avvalgi "stiker coin"). Barcha matnlar uz/ru/en da yangilandi.
+- MrCoin ikonkasi: `public/img/ui/mrcoin.svg` (o'zimiz chizgan oltin tabassum tanga); 🪙 belgisi ham avtomatik shu ikonkaga almashadi.
+- G'ildirak ekrani telefon balandligiga moslashadi (yopish tugmasi doim ko'rinadi), sonlar hammasi radius bo'ylab — strelkadagi bo'lak to'g'ri o'qiladi.
+- Pastda faqat **bugungi** jekpot g'olibi chiqadi (eski g'oliblar ko'rsatilmaydi); bosilsa profili ochiladi.

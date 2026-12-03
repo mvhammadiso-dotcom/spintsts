@@ -16,6 +16,12 @@ function dayLbl(t) {
 }
 const dayHtml = t => `<div class="dmd" data-d="${dayKey(t)}"><span>${dayLbl(t)}</span></div>`;
 // bir xil yuboruvchining ketma-ket xabarlari — bir guruh; guruhning oxirgi pufagida dumcha
+let dmAtB = true;
+const dmStick = () => { const e = $('dmm'); if (dmAtB && $('dmv').classList.contains('on')) e.scrollTop = e.scrollHeight; };
+function dmImgL() { dmStick(); }
+$('dmm').addEventListener('scroll', () => { const e = $('dmm'); dmAtB = e.scrollHeight - e.scrollTop - e.clientHeight < 80; }, { passive: true });
+addEventListener('resize', dmStick); if (window.visualViewport) visualViewport.addEventListener('resize', dmStick);
+$('dmi').addEventListener('focus', () => { const e = $('dmm'); if (e.scrollHeight - e.scrollTop - e.clientHeight < 240) dmAtB = true; for (const t of [60, 250, 500]) setTimeout(dmStick, t); });
 function dmTails() {
   const els = $('dmm').children; let prev = null;
   for (let i = 0; i < els.length; i++) {
@@ -109,7 +115,7 @@ function bub(m) {
   const meta = `<span class="mt2">${m.e ? 'tahrirlangan ' : ''}${hmT(m.at)}${mine ? `<span class="tk${m.at <= dmSeen ? ' rd' : ''}">${m.at <= dmSeen ? TK2 : TK1}</span>` : ''}</span>`;
   return `<div class="dmw ${mine ? 'mine' : ''}" data-id="${m.id}" data-f="${mine ? 1 : 0}"><div class="dmbb${onlyImg ? ' im' : ''}${m.v ? ' vo' : ''}" onclick="msgAct('${m.id}')">
     ${m.rp ? `<div class="rq" onclick="event.stopPropagation();jumpTo('${m.rp.id}')"><b>${m.rp.f === me.id ? TRs('Siz') : esc(dmP ? dmP.name : '')}</b>${emoHtml(esc(m.rp.t))}</div>` : ''}
-    ${m.img ? `<img class="dimg" src="${esc(m.img)}" loading="lazy" alt="" onclick="event.stopPropagation();viewImg('${esc(m.img)}')">` : ''}
+    ${m.img ? `<img class="dimg" src="${esc(m.img)}" alt="" onload="dmImgL()" onerror="this.outerHTML='<div class=&quot;dimg bad&quot;>🖼 Rasm mavjud emas</div>'" onclick="event.stopPropagation();viewImg('${esc(m.img)}')">` : ''}
     ${m.v ? `<div class="vc" data-src="${esc(m.v)}" data-d="${m.d || 0}" onclick="event.stopPropagation();playVoice(this)"><span class="b3 vpl">${I('play', '')}</span><div class="vbar"><i></i></div><span class="vt">${fmtDur(m.d || 0)}</span><button class="vrp" title="Javob berish" onclick="event.stopPropagation();setReply('${m.id}')">${I('reply', '')}</button></div>` : ''}
     ${m.inv ? `<div class="dinv">🍾 <b>${m.inv}-stolga</b> taklif ${mine ? '' : `<button class="pill3 gr sbtn" onclick="event.stopPropagation();goTable(${m.inv})">Qo'shilish</button>`}</div>` : ''}
     ${m.t ? `<div class="tx">${emoHtml(esc(m.t))}${meta}</div>` : `<div class="mtr">${meta}</div>`}</div>${reactsHtml(m)}</div>`;
@@ -118,7 +124,7 @@ function dmWire() { $('dmm').querySelectorAll('.dmbb:not([data-w])').forEach(el 
 function dmRender(bottom) {
   const el = $('dmm'); let h = '', pd = '';
   for (const m of dmMsgs) { const k = dayKey(m.at); if (k !== pd) { h += dayHtml(m.at); pd = k; } h += bub(m); }
-  el.innerHTML = dmMsgs.length ? h : `<div class="dme"><div class="dmeI">${emoImg('👋', 'em')}</div><b>Hali xabar yo'q</b><p>Birinchi bo'lib yozing!</p></div>`; dmTails(); dmWire(); if (bottom) el.scrollTop = el.scrollHeight;
+  el.innerHTML = dmMsgs.length ? h : `<div class="dme"><div class="dmeI">${emoImg('👋', 'em')}</div><b>Hali xabar yo'q</b><p>Birinchi bo'lib yozing!</p></div>`; dmTails(); dmWire(); if (bottom) { dmAtB = true; el.scrollTop = el.scrollHeight; }
 }
 function dmUpsert(m) {
   const i = dmMsgs.findIndex(x => x.id === m.id), el = $('dmm'), atB = el.scrollHeight - el.scrollTop - el.clientHeight < 80;

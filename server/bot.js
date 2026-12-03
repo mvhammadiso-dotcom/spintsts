@@ -21,14 +21,14 @@ const B = (t, d) => ({ text: t, callback_data: d });
 const adminKb = { inline_keyboard: [
   [B('🚫 Ban', 'f:ban'), B('⏳ Vaqtincha blok', 'f:temp')],
   [B('✅ Blokdan chiqarish', 'f:unban'), B("📋 Bloklanganlar", 'a:banned')],
-  [B("❤️ Yurak qo'shish/ayirish", 'f:hearts')],
+  [B("❤️ Mrbon qo'shish/ayirish", 'f:hearts')],
   [B('📊 Statistika', 'a:stats')]] };
 const creatorKbX = { inline_keyboard: [
   [B("👮 Admin qo'shish", 'f:addAdmin'), B('➖ Adminni ayirish', 'f:removeAdmin')],
   [B('👑 CEO berish', 'f:ceoOn'), B('CEO olish', 'f:ceoOff')],
   [B('💎 Premium pass', 'f:pass'), B('📣 Xabar yuborish', 'f:broadcast')],
   [B('🚫 Ban', 'f:ban'), B('⏳ Vaqtincha blok', 'f:temp'), B('✅ Unban', 'f:unban')],
-  [B("❤️ Yurak qo'shish/ayirish", 'f:hearts')],
+  [B("❤️ Mrbon qo'shish/ayirish", 'f:hearts')],
   [B("📋 Adminlar/CEO", 'a:admins'), B("📋 Bloklanganlar", 'a:banned')],
   [B("🤝 Taklif va 🎁 bonus", 'f:refcfg'), B('📅 Kunlik bonus', 'f:daily')],
   [B('📊 Statistika', 'a:stats'), B('💾 Zaxira nusxa', 'b:backup')]] };
@@ -40,7 +40,7 @@ const superKb = { inline_keyboard: creatorKbX.inline_keyboard.map(r => r.filter(
 const FORMS = {
   ban: { q: ['Bloklanadigan foydalanuvchi ID sini yuboring:'], run: (a, v) => core.A.ban(a, v[0]) },
   temp: { q: ['Foydalanuvchi ID:', 'Necha daqiqaga?'], run: (a, v) => core.A.temp(a, v[0], v[1]) },
-  hearts: { q: ['Foydalanuvchi ID:', 'Necha yurak? (qo\'shish: 50, ayirish: -20)'], run: (a, v) => core.A.hearts(a, v[0], v[1]) },
+  hearts: { q: ['Foydalanuvchi ID:', 'Necha mrbon? (qo\'shish: 50, ayirish: -20)'], run: (a, v) => core.A.hearts(a, v[0], v[1]) },
   unban: { q: ['Blokdan chiqariladigan ID:'], run: (a, v) => core.A.unban(a, v[0]) },
   addAdmin: { q: ['Yangi admin ID si:', "Badge yozuvi (masalan: MODER). Oddiy uchun «-» yuboring:", "Badge rangi HEX (masalan #ff8800), yoki «-» (ko'k):"],
     run: (a, v) => core.A.addAdmin(a, v[0], v[1] === '-' ? 'ADMIN' : v[1], v[2] === '-' ? '' : v[2]) },
@@ -92,9 +92,9 @@ async function onMessage(m) {
   const l = langOf(u, m.from.language_code), kb = playKb(l);
   const b = core.badges(id).map(x => x.t).join(' · ');
   const un = require('./dm').unreadTotal(id);
-  const W = { uz: ["Spin the Bottle'ga xush kelibsiz", 'Yurak', 'Ball', "O'qilmagan xabarlar", 'Tanlang 👇', 'Webapp manzili hali tayyor emas, biroz kuting...'],
-    ru: ['Добро пожаловать в Spin the Bottle', 'Сердца', 'Очки', 'Непрочитанные сообщения', 'Выберите 👇', 'Адрес webapp ещё не готов, подождите немного...'],
-    en: ['Welcome to Spin the Bottle', 'Hearts', 'Points', 'Unread messages', 'Choose 👇', "The webapp address isn't ready yet, please wait..."] }[l] || [];
+  const W = { uz: ["Spin the Bottle'ga xush kelibsiz", 'Mrbon', 'Ball', "O'qilmagan xabarlar", 'Tanlang 👇', 'Webapp manzili hali tayyor emas, biroz kuting...'],
+    ru: ['Добро пожаловать в Spin the Bottle', 'Mrbon', 'Очки', 'Непрочитанные сообщения', 'Выберите 👇', 'Адрес webapp ещё не готов, подождите немного...'],
+    en: ['Welcome to Spin the Bottle', 'Mrbon', 'Points', 'Unread messages', 'Choose 👇', "The webapp address isn't ready yet, please wait..."] }[l] || [];
   return say(chat, `🍾 ${W[0]}, ${m.from.first_name}!\n${b ? '🏷 ' + b + '\n' : ''}❤ ${W[1]}: ${u.hearts || 0}  ·  ⭐ ${W[2]}: ${u.score}${un ? `\n💬 ${W[3]}: ${un}` : ''}\n\n` + (kb ? W[4] : W[5]), kb);
 }
 async function onCallback(q) {

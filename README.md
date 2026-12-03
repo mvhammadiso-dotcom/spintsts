@@ -252,6 +252,7 @@ Admin/creator menyusi botda: /admin, /creator; o'yinda ☰ → 🛡 panel.
 - Oddiy, Bahor, Yoz, Kuz, Qish, Yangi yil, Qurbon hayiti — tanlansa hammada darhol yoqiladi.
 - Bezaklar realistik: qishda tugma va menyular tepasida haqiqiydek qor uyumi, bahorda gullar, yozda kungaboqar/gullar, kuzda barglar, Qurbon hayitida oy va yulduzlar; chat chetida ham shu bezak. Qish va Yangi yilda stol chetida qirov (eski burchak bezaklari olib tashlandi).
 - Har faslning 4K o'yin foni bor (telefonlarga 1080p nusxasi). Stol mavzusi «🌸 Fasl foni» bo'lsa — fasl foni, boshqa mavzu tanlansa — o'sha. Creator «Fasl mavzusi» oynasida har fasl uchun «🖼 Fon» bilan o'z rasmini qo'ya oladi, «↩️» — asl fonga qaytaradi.
+- Butilka ostidagi taglik fasl foniga mos: qishda qorli muz disk (o'yilgan qor parchasi), Yangi yilda archa gulchambari (o'yinchoqlar, chiroqchalar), bahorda olcha gulchambari, yozda somon (jut) to'qima va romashkalar, kuzda daraxt kesmasi va barglar, Qurbon hayitida o'ymakor jez patnis. Oddiy yog'och fonlarda — avvalgi o'yma gul.
 - Shaxsiy xabarlar (bot ichidagi) ham faslga moslashadi: fon (yorug'/qorong'i), zarrachalar, sarlavha va tugmalar ustida qor/gullar.
 - Zarrachalar CSS (GPU) animatsiyasida — o'yinga va bosishlarga xalaqit bermaydi, menyu ochiq bo'lsa to'xtaydi; zaif telefonlarda kamaytiriladi.
 - Kirish ekrani: 3D harflar animatsiyasi va fasl tabrigi.
@@ -276,3 +277,10 @@ Admin/creator menyusi botda: /admin, /creator; o'yinda ☰ → 🛡 panel.
 
 ## Sovg'a ovozlari
 - Bir xil sovg'a (masalan o'pish) ketma-ket ko'p yuborilganda yetib borganda faqat bitta ovoz chiqadi — barcha ovozli sovg'alar uchun.
+
+## To'liq ekran (Telegram tepasidagi sarlavhasiz)
+- Telefonda (Android/iOS, Telegram Bot API 8.0+) o'yin o'zi to'liq ekranda ochiladi: Telegramning qora sarlavhasi yo'qoladi, o'yin foni (fasl bezaklari bilan) ekranning eng tepasigacha chiqadi; Telegramning «Yopish» va «⋮» tugmalari fon ustida suzib turadi.
+- O'yin tugmalari, menyular, oynalar va shaxsiy xabarlar Telegram tugmalari ostidan boshlanadi (safe area hisobga olinadi).
+- Sozlamalar → «To'liq ekran» — o'chirib-yoqish (har qurilmada eslab qolinadi). Kompyuterda oddiy oynada qoladi.
+- BotFather'da hech narsa o'zgartirish shart emas.
+

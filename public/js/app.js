@@ -7,9 +7,23 @@ let uiPref = 'light'; try { uiPref = localStorage.getItem('ui') || 'light'; } ca
 function applyUI() {
   let sys = 'dark'; try { sys = tg && tg.colorScheme ? tg.colorScheme : (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark'); } catch {}
   const m = uiPref === 'auto' ? sys : uiPref; document.documentElement.dataset.ui = m;
-  try { const onLogin = document.querySelector('#login.on,#ob.on'), c = onLogin ? '#0d0a10' : m === 'light' ? '#ffffff' : '#09090d'; tg && tg.setHeaderColor(c); tg && tg.setBackgroundColor(c); } catch {}
+  try { const onLogin = document.querySelector('#login.on,#ob.on'), c = onLogin ? '#0d0a10' : m === 'light' ? '#ffffff' : '#09090d';
+    // to'liq ekranda sarlavha shaffof: rang faqat status bar belgilari kontrasti uchun (yog'och fon ustida — oq belgilar)
+    const hc = tg && tg.isFullscreen ? (m === 'light' && document.querySelector('#dmv.on') ? '#ffffff' : '#000000') : c;
+    tg && tg.setHeaderColor(hc); tg && tg.setBackgroundColor(c); } catch {}
 }
 applyUI(); try { tg && tg.onEvent && tg.onEvent('themeChanged', applyUI); } catch {}
+// ---------- to'liq ekran (Telegram 8.0+, faqat telefonda): Telegram sarlavhasi yo'qoladi, o'yin foni ekran tepasigacha ----------
+const FS_OK = !!(tg && tg.requestFullscreen && tg.isVersionAtLeast && tg.isVersionAtLeast('8.0') && /^(android|ios)$/.test(tg.platform || ''));
+let fsPref = '1'; try { fsPref = localStorage.getItem('fs') || '1'; } catch {}
+function fsMark() { document.documentElement.classList.toggle('tgfs', !!(tg && tg.isFullscreen)); applyUI(); }
+function setFS(on) { fsPref = on ? '1' : '0'; try { localStorage.setItem('fs', fsPref); } catch {} try { if (on && !tg.isFullscreen) tg.requestFullscreen(); else if (!on && tg.isFullscreen) tg.exitFullscreen(); } catch {} }
+if (FS_OK) {
+  try { tg.onEvent('fullscreenChanged', fsMark); tg.onEvent('fullscreenFailed', fsMark); } catch {}
+  try { if (fsPref === '1' && !tg.isFullscreen) tg.requestFullscreen(); } catch {}
+  fsMark();
+}
+try { new MutationObserver(() => { if (tg && tg.isFullscreen) applyUI(); }).observe(document.getElementById('dmv'), { attributes: true, attributeFilter: ['class'] }); } catch {}
 function setUI(v) { uiPref = v; try { localStorage.setItem('ui', v); } catch {} applyUI(); hap('light'); settings(); }
 let initData = (tg && tg.initData) || ''; const dev = new URLSearchParams(location.search).get('dev'); if (!initData && dev) initData = 'dev:' + dev;
 const $ = id => document.getElementById(id);
@@ -218,7 +232,7 @@ $('snd').innerHTML = I('send', ''); $('eb').innerHTML = I('smile', ''); $('sx').
 $('sv').innerHTML = I('save', '') + '<span id="svp"></span>';
 const ICDEF = { hrt: 'e:❤️', b1: 'h_crown', b2: 'h_wheel', b3: 'h_trophy', b4: 'h_menu', b5: 'h_gear', rf: 'h_refresh', gf: 'gift', eb: 'smile', snd: 'send', fv: 'clap', fm: 'musp',
   m_msg: 'u:img/ui/i_msg.webp', m_tab: 'table', m_inv: 'invite', m_bon: 'calendar', m_shop: 'bag', m_btl: 'bottle', m_ach: 'trophy', m_rul: 'help', m_vip: 'e:👑', m_lock: 'lock', m_unl: 'unlock', m_bg: 'palette', m_pan: 'shield',
-  s_snd: 'vol', s_mus: 'music', s_prof: 'user', s_shop: 'bag', s_day: 'calendar', s_hrt: 'heart', s_inv: 'invite',
+  s_snd: 'vol', s_fs: 'expand', s_mus: 'music', s_prof: 'user', s_shop: 'bag', s_day: 'calendar', s_hrt: 'heart', s_inv: 'invite',
   pl_vol: 'p_vol', pl_mute: 'p_mute', pl_fav: 'p_star', pl_full: 'p_full', pl_next: 'p_next', pl_stop: 'p_stop', bvip: 'u:img/ui/vip_crown.svg' };
 let ICON = {};
 const icHtml = v => { v = String(v); if (v.startsWith('e:')) return emoImg(v.slice(2), 'bic em'); if (v.startsWith('u:')) return `<img class="bic uic" src="${esc(v.slice(2))}" alt="" draggable="false">`; return I(FI[v] || LN[v] || P[v] || HEM[v] ? v : 'help', 'bic'); };
@@ -443,7 +457,10 @@ function selGrp(k) {
 }
 function selEnd() { selMode = false; const f = giftSel.map(pl).find(Boolean); giftSel = []; if (f) giftTo = f; markSel(); buildTray(); }
 const WOODS = ['season', 'wood', 'oak', 'mahog', 'planks', 'xmas1', 'xmas2', 'wood0', 'birch', 'wood2'];   // yog'och fonlar — The Spin uslubi (o'yma gul, to'q sariq tugmalar)
-function hdr() { if (!room) return; const th0 = room.theme && room.theme !== 'auto' ? room.theme : document.documentElement.dataset.season && document.documentElement.dataset.season !== 'none' ? 'season' : 'wood'; $('tn').textContent = room.name || room.id; $('tbn').classList.toggle('nmd', !!room.name); $('tlk').innerHTML = room.locked ? I('lock') : ''; $('tw').dataset.th = th0; $('tw').classList.toggle('wd', WOODS.includes(th0)); $('tw').style.setProperty('--bgimg', room.theme === 'img' && room.img ? `url("${room.img}")` : 'none'); }
+// butilka ostidagi taglik: fasl fonida — o'sha faslga mos (muz, gulchambar, daraxt kesmasi, jez patnis ...), boshqa fonlarda — o'yma gul
+function roseSet(th0) { const rs = $('rose'); if (!rs) return; const ss = document.documentElement.dataset.season, pl = th0 === 'season' && ss && ss !== 'none';
+  const want = pl ? `img/season/plate_${ss}.webp?v=2612031` : 'img/ui/rose.webp?v=2612013'; $('tw').classList.toggle('splate', !!pl); if (rs.getAttribute('src') !== want) rs.src = want; }
+function hdr() { if (!room) return; const th0 = room.theme && room.theme !== 'auto' ? room.theme : document.documentElement.dataset.season && document.documentElement.dataset.season !== 'none' ? 'season' : 'wood'; $('tn').textContent = room.name || room.id; $('tbn').classList.toggle('nmd', !!room.name); $('tlk').innerHTML = room.locked ? I('lock') : ''; $('tw').dataset.th = th0; $('tw').classList.toggle('wd', WOODS.includes(th0)); roseSet(th0); $('tw').style.setProperty('--bgimg', room.theme === 'img' && room.img ? `url("${room.img}")` : 'none'); }
 function mark() { markSel(); seatEls.forEach((e, i) => { const p = room.seats[i]; e.classList.toggle('turn', !!p && p.id === room.turn && room.state !== 'choose'); e.classList.toggle('tg', !!p && p.id === room.target && room.state === 'spin'); }); }
 let botRot = 0;
 const ctr = el => { const r = el.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
@@ -1182,6 +1199,7 @@ function settings() {
   <div class="stt"><div><b>${fmtK(me.kisses || 0)}</b><small>💋 o'pish</small></div><div><b>${fmtK(me.hearts || 0)}</b><small>❤ mrbon</small></div><div><b>${fmtK(me.coins || 0)}</b><small><i class="coin"></i> mrcoin</small></div></div>
   <div class="sl">
     <div class="sr">${tile('s_snd', 'gr')}<b>Ovozlar</b><label class="tgl2"><input type="checkbox" ${SND.on ? 'checked' : ''} onchange="toggleSnd(this.checked)"><i></i></label></div>
+    ${FS_OK ? `<div class="sr">${tile('s_fs', 'bl')}<b>To'liq ekran</b><label class="tgl2"><input type="checkbox" ${fsPref === '1' ? 'checked' : ''} onchange="setFS(this.checked)"><i></i></label></div>` : ''}
     <div class="sr">${tile('s_mus', 'pu')}<b>Musiqa</b><input class="rng" type="range" min="0" max="100" value="${mvol}" oninput="setMvol(this.value)" style="--v:${mvol}%"></div>
     ${row('s_prof', 'bl', 'Profil sozlamalari', 'closeM();onboard()', 'jins va yosh')}
     ${row('s_shop', 'or', 'Shop', "shopUI('prof')", 'ramkalar, butilkalar')}
@@ -1627,7 +1645,7 @@ async function dailyClaim() { const r = await api('daily', { claim: 1 }); if (!r
 const ICK = [["Tepadagi tugmalar", [['hrt', 'Mrbon balansi'], ['b1', 'Pass'], ['b2', "G'ildirak"], ['b3', 'Reyting'], ['b4', 'Menyu'], ['b5', 'Sozlama'], ['rf', 'Almashtirish']]],
   ["Chat paneli", [['eb', 'Emoji'], ['fv', 'Video'], ['fm', 'Musiqa'], ['gf', "Sovg'a"], ['snd', 'Yuborish']]],
   ["Menyu (≡)", [['m_msg', 'Xabarlar'], ['m_tab', 'Stollar'], ['m_inv', 'Taklif'], ['m_bon', 'Bonus'], ['m_shop', 'Shop'], ['m_btl', 'Butilka'], ['m_ach', 'Yutuqlar'], ['m_vip', 'VIP'], ['m_rul', 'Qoidalar'], ['m_lock', 'Qulf'], ['m_unl', 'Qulfni ochish'], ['m_bg', 'Fon'], ['m_pan', 'Panel']]],
-  ["Sozlamalar", [['s_snd', 'Ovozlar'], ['s_mus', 'Musiqa'], ['s_prof', 'Profil'], ['s_shop', 'Shop'], ['s_day', 'Kunlik bonus'], ['s_hrt', 'Mrbon'], ['s_inv', 'Taklif']]],
+  ["Sozlamalar", [['s_snd', 'Ovozlar'], ['s_fs', "To'liq ekran"], ['s_mus', 'Musiqa'], ['s_prof', 'Profil'], ['s_shop', 'Shop'], ['s_day', 'Kunlik bonus'], ['s_hrt', 'Mrbon'], ['s_inv', 'Taklif']]],
   ["Badge", [['bvip', 'VIP (Premium)']]],
   ["Pleyer", [['pl_vol', 'Ovoz'], ['pl_mute', "Ovoz o'chiq"], ['pl_fav', 'Sevimli'], ['pl_full', 'Katta ekran'], ['pl_next', 'Keyingi'], ['pl_stop', "To'xtatish"]]]];
 const ICOPT = ['h_crown', 'h_wheel', 'h_trophy', 'h_menu', 'h_gear', 'h_refresh', 'h_star', 'musp', 'clap', 'crown', 'star', 'wheel', 'dice', 'trophy', 'menu', 'sliders', 'refresh', 'swap', 'gift', 'heart', 'smile', 'sparkle', 'send', 'plane', 'film', 'music', 'table', 'calendar', 'frame', 'coin', 'shield', 'mail', 'invite', 'search', 'hash', 'help', 'palette', 'lock', 'unlock', 'door', 'bag', 'bottle', 'user', 'vol', 'mute', 'p_vol', 'p_mute', 'p_star', 'p_full', 'p_next', 'p_stop', 'p_play'];

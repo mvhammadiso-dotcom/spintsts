@@ -274,7 +274,8 @@ Admin/creator menyusi botda: /admin, /creator; o'yinda ☰ → 🛡 panel.
 - Musiqa: Kanal (kanaldagi musiqalar), Olov (eng ko'p qo'yilganlar), Profil (profil va botga yuborilganlar), Telefon, Qidiruv (kanal musiqalari ichidan qidirish).
 - Bitta kanal (@mrlistm): video tashlansa — video «Kanal»ga, musiqa tashlansa — musiqa «Kanal»ga tushadi.
 - Kanaldagi eski postlar: bot ishga tushgach ~45 soniyada bir marta o'zi tekshiradi (postlarni creator chatiga ovozsiz forward qilib o'qiydi va darhol o'chiradi). Qo'lda: musiqa «Kanal» bo'limidagi «🔄 Eski postlar» (faqat creator). Bot kanalda admin bo'lishi shart.
-- Video menyusi ochiq turganda video yig'ilgan (kichik suzuvchi) holatdagidan sal kattaroq ko'rinadi; tugmalar uning yonida 2 qatorda.
+- Video o'lchami: menyu ochiq — 64x36, menyu yopiq (suzuvchi kichik oyna) — 75x45.
+- Musiqa doirasida (plastinka) musiqani qo'ygan odamning profil rasmi aylanib turadi (rasmi bo'lmasa — ismining bosh harfi).
 - Telegram cheklovi: bot 20 MB dan katta videoni ocholmaydi — bunday videolar ro'yxatga kirmaydi.
 
 ## Sovg'a ovozlari

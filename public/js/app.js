@@ -1936,6 +1936,7 @@ const stopYT = () => { try { mp && mp.stopVideo(); } catch {} };
 function playMedia(m) {
   if (!m || m.stop) { mcur = null; $('mf').className = ''; clearTimeout(mfT); mlockTick(); stopYT(); try { aud.pause(); aud.removeAttribute('src'); aud.load(); } catch {} stopTV(); return; }
   mcur = m; $('mf').className = 'on ' + (m.kind === 'tgv' ? 'video tgv' : m.kind); $('mti').textContent = m.title; $('mby').textContent = '▶ ' + m.name + (m.perf ? ' · ' + m.perf : '');
+  { const dk = document.querySelector('#mf .disc'); if (dk) { dk.classList.toggle('hasav', m.kind === 'audio'); dk.innerHTML = m.kind === 'audio' ? `<i class="mdav">${av({ id: m.by, name: m.name || '?', photo: m.ph || '' })}</i>` : ''; } }   // musiqa doirasida — qo'ygan odamning rasmi
   m.t0 = Date.now() - (m.off || 0) * 1000; $('mst').style.display = me.id === m.by ? '' : 'none'; $('mfv').style.display = m.kind === 'audio' ? 'none' : ''; updFav(); $('mplay').style.display = 'none'; mlockTick(); mfWake();
   if (m.kind === 'tgv') {   // kanal videosi: oddiy <video>, hamma bir joydan ko'radi
     stopYT(); try { aud.pause(); } catch {} tvp.src = m.src; tvp.volume = mvol / 100; tvp.muted = mmute;

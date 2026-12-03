@@ -26,7 +26,7 @@ const members = r => r.seats.filter(Boolean);
 const bcast = (r, o) => { const s = JSON.stringify(o); for (const uid of members(r)) { const ws = online.get(uid); if (ws && ws.readyState === 1) ws.send(s); } };
 const seatOf = (r, uid) => r.seats.indexOf(uid);
 const card = uid => core.pub(uid);
-const mview = r => r.media ? { kind: r.media.kind, id: r.media.id, src: r.media.src || '', title: r.media.title, perf: r.media.perf || '', by: r.media.by, name: r.media.name, off: Math.floor((Date.now() - r.media.at) / 1000) } : null;
+const mview = r => r.media ? { kind: r.media.kind, id: r.media.id, src: r.media.src || '', title: r.media.title, perf: r.media.perf || '', by: r.media.by, name: r.media.name, ph: (core.pub(r.media.by) || {}).photo || '', off: Math.floor((Date.now() - r.media.at) / 1000) } : null;
 const kview = r => [...r.kicks].map(([uid, k]) => ({ uid, by: k.by, ms: Math.max(0, k.end - Date.now()) }));
 // qaysi jins yetishmayapti: 'f' (qizlar), 'm' (yigitlar) yoki ''
 function needG(r) {

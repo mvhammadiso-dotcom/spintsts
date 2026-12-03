@@ -166,19 +166,36 @@ const emoHtml = s => String(s).replace(EMO_RX, m => emoImg(m));
 const hasEmo = s => { EMO_RX.lastIndex = 0; const r = EMO_RX.test(s); EMO_RX.lastIndex = 0; return r; };
 
 // ---------- yordamchilar ----------
-const bdg = (a, role) => (a || []).map((b, i) => `<span class="bd" style="--bc:${esc(b.c)}">${b.t === 'CEO' || (i === 0 && role === 'creator') ? '<img src="img/ui/ui_chat_icon_crown.webp" style="width:10px;height:10px">' : ''}${esc(b.t)}</span>`).join('');
+// badge ichidagi ikon: VIP — creator Ikonlardan tanlagan (asli oq toj), admin — emoji yoki yuklangan rasm
+const LGN = ["Yog'och", 'Tosh', 'Temir', "Po'lat", 'Bronza', 'Brilliand'], lgName = i => (typeof TRf === 'function' ? TRf(LGN[i | 0]) : LGN[i | 0]) || LGN[0], lgImg = (i, c = 'lgi') => `<img class="${c}" src="img/league/l${Math.max(0, Math.min(5, i | 0))}.svg" alt="" draggable="false">`;
+const medImg = (n, c = 'medi') => `<img class="${c}" src="img/league/m${n}.svg" alt="${n}" draggable="false">`;
+const emoOnly = t => !!t && hasEmo(t) && !/[0-9A-Za-zА-Яа-яЁё]/.test(t);
+function bdgIcon(b) {
+  if (b.ic === 'vip' || b.ic === 'bvip') return ic('bvip');
+  const t = String(b.t || ''); if (/^u:\/media\/ic\/ic_[0-9a-f]{16}\.(png|webp|jpg)$/.test(t)) return `<img class="bic uic" src="${esc(t.slice(2))}" alt="" draggable="false">`;
+  return emoOnly(t) ? emoImg(t, 'bic em') : '';
+}
+const bdgTxt = b => /^u:/.test(String(b.t || '')) ? 'ADMIN' : String(b.t || '');
+const bdg = (a, role) => (a || []).map((b, i) => b.m ? medImg(b.m, 'medi bdm') : `<span class="bd${bdgIcon(b) ? ' bdi' : ''}" style="--bc:${esc(b.c)}">${b.t === 'CEO' || (i === 0 && role === 'creator') ? '<img src="img/ui/ui_chat_icon_crown.webp" style="width:10px;height:10px">' : ''}${bdgIcon(b) || esc(b.t)}</span>`).join('');
+// profildagi bayroq: medal — rozetka; ikonli badge — bayroq ichida ikon; qolgani — yozuv
+function bannerB(b) {
+  if (b.m) return `<span class="bnm" title="TOP ${b.m}">${medImg(b.m, 'medb')}</span>`;
+  const icn = bdgIcon(b), col = b.t === 'TOP' ? '#ffb300' : b.c, cap = b.t === 'TOP' && b.lg !== undefined ? lgName(b.lg) : '';
+  const h = icn ? `<span class="bnw">${bannerSvg('', col, b.ic ? 'VIP' : '')}<span class="bni">${icn}</span></span>` : bannerSvg(b.t, col, cap);
+  return b.t === 'VIP' ? `<span class="bnv" onclick="event.stopPropagation();vipUI()">${h}</span>` : h;
+}
 // badge bayrog'i (siz bergan VIP MEMBER shabloni asosida): qora mato, oltin hoshiya, toj, yozuv, yulduzlar
 let bnN = 0;
-function bannerSvg(t, c) {
-  const id = 'bn' + (++bnN), T = String(t || '').toUpperCase().slice(0, 10), fs = Math.min(15, 70 / Math.max(2, T.length) * 1.15), vip = T === 'VIP', col = /^#[0-9a-f]{6}$/i.test(c || '') ? c : '#e3c27a';
+function bannerSvg(t, c, cap) {
+  const id = 'bn' + (++bnN), T = String(t || '').toUpperCase().slice(0, 10), fs = Math.min(15, 70 / Math.max(2, T.length) * 1.15), vip = T === 'VIP' || cap === 'VIP', col = /^#[0-9a-f]{6}$/i.test(c || '') ? c : '#e3c27a';
   return `<svg class="bnr" viewBox="0 0 64 96" aria-label="${esc(T)}"><defs><linearGradient id="${id}g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff1c4"/><stop offset=".35" stop-color="#c9a052"/><stop offset=".6" stop-color="#f6dea0"/><stop offset="1" stop-color="#9c7a35"/></linearGradient>
     <linearGradient id="${id}b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#262626"/><stop offset="1" stop-color="#050505"/></linearGradient></defs>
     <path d="M4 5h56v5H4z" fill="url(#${id}g)"/><path d="M4 5c-3 0-3 7 0 7M60 5c3 0 3 7 0 7" stroke="url(#${id}g)" stroke-width="2" fill="none"/>
     <path d="M9 9H55V88L32 75 9 88Z" fill="url(#${id}b)" stroke="url(#${id}g)" stroke-width="2.4" stroke-linejoin="round"/>
     <path d="M13 12H51V81L32 70 13 81Z" fill="none" stroke="${esc(col)}" stroke-opacity=".55" stroke-width=".8"/>
     <path d="M24 27 22.5 19 27.5 23 32 16.5 36.5 23 41.5 19 40 27Z" fill="url(#${id}g)"/>
-    <text x="32" y="${vip ? 47 : 50}" text-anchor="middle" font-family="Playfair Display,Georgia,serif" font-weight="700" font-size="${fs.toFixed(1)}" fill="url(#${id}g)">${esc(T)}</text>
-    ${vip ? `<text x="32" y="57" text-anchor="middle" font-family="Georgia,serif" font-size="5.6" letter-spacing=".8" fill="#e3c27a">MEMBER</text>` : ''}
+    ${T ? `<text x="32" y="${vip || cap ? 47 : 50}" text-anchor="middle" font-family="Playfair Display,Georgia,serif" font-weight="700" font-size="${fs.toFixed(1)}" fill="url(#${id}g)">${esc(T)}</text>` : ''}
+    ${vip || cap ? `<text x="32" y="${T ? 57 : 59}" text-anchor="middle" font-family="Georgia,serif" font-size="${T ? 5.6 : 7}" letter-spacing=".8" fill="#e3c27a">${T ? esc(String(cap && cap !== 'VIP' ? cap : 'MEMBER').toUpperCase()) : esc(String(cap).toUpperCase())}</text>` : ''}
     <g fill="url(#${id}g)">${[-12, -6, 0, 6, 12].map((x, i) => `<path transform="translate(${32 + x} ${i === 2 ? 66 : 64.5}) scale(${i === 2 ? .9 : .7})" d="M0-3.2.9-1 3.2-1 1.4.4 2 2.8 0 1.4-2 2.8-1.4.4-3.2-1-.9-1Z"/>`).join('')}</g></svg>`;
 }
 const hue = p => { const k = String(p.id || p.name || 'x'); let h = 0; for (const c of k) h = (h * 31 + c.charCodeAt(0)) % 360; return h; };
@@ -202,7 +219,7 @@ $('sv').innerHTML = I('save', '') + '<span id="svp"></span>';
 const ICDEF = { hrt: 'e:❤️', b1: 'h_crown', b2: 'h_wheel', b3: 'h_trophy', b4: 'h_menu', b5: 'h_gear', rf: 'h_refresh', gf: 'gift', eb: 'smile', snd: 'send', fv: 'clap', fm: 'musp',
   m_msg: 'u:img/ui/i_msg.webp', m_tab: 'table', m_inv: 'invite', m_bon: 'calendar', m_shop: 'bag', m_btl: 'bottle', m_ach: 'trophy', m_rul: 'help', m_vip: 'e:👑', m_lock: 'lock', m_unl: 'unlock', m_bg: 'palette', m_pan: 'shield',
   s_snd: 'vol', s_mus: 'music', s_prof: 'user', s_shop: 'bag', s_day: 'calendar', s_hrt: 'heart', s_inv: 'invite',
-  pl_vol: 'p_vol', pl_mute: 'p_mute', pl_fav: 'p_star', pl_full: 'p_full', pl_next: 'p_next', pl_stop: 'p_stop' };
+  pl_vol: 'p_vol', pl_mute: 'p_mute', pl_fav: 'p_star', pl_full: 'p_full', pl_next: 'p_next', pl_stop: 'p_stop', bvip: 'u:img/ui/vip_crown.svg' };
 let ICON = {};
 const icHtml = v => { v = String(v); if (v.startsWith('e:')) return emoImg(v.slice(2), 'bic em'); if (v.startsWith('u:')) return `<img class="bic uic" src="${esc(v.slice(2))}" alt="" draggable="false">`; return I(FI[v] || LN[v] || P[v] || HEM[v] ? v : 'help', 'bic'); };
 const ic = k => icHtml(ICON[k] || ICDEF[k]), icPicK = k => /^[eu]:/.test(String(ICON[k] || ICDEF[k]));
@@ -245,7 +262,7 @@ const T0 = Date.now();   // kirish: ortiqcha kutish yo'q — server javob berish
 (async () => {
   const r = await api('me');
   if (!r.ok) { $('bar0').style.display = 'none'; $('lmsg').textContent = !initData ? "Iltimos, o'yinni Telegram bot orqali oching" : (r.msg || 'Xato'); return; }
-  me = r.me; $('bar0').firstChild.style.width = '100%';
+  me = r.me; $('bar0').firstChild.style.width = '100%'; if (window.Season && r.season) Season.set(r.season);
   setTimeout(() => {
     $('bar0').style.display = 'none';
     if (MODE === 'msgs') { if (!me.gender || !(me.age >= 18)) return onboard(); connect(); openMsgs('msgs'); if (PEER0) setTimeout(() => openDM(PEER0, 'msgs'), 300); return; }
@@ -426,7 +443,7 @@ function selGrp(k) {
 }
 function selEnd() { selMode = false; const f = giftSel.map(pl).find(Boolean); giftSel = []; if (f) giftTo = f; markSel(); buildTray(); }
 const WOODS = ['wood', 'oak', 'mahog', 'planks', 'xmas1', 'xmas2', 'wood0', 'birch', 'wood2'];   // yog'och fonlar — The Spin uslubi (o'yma gul, to'q sariq tugmalar)
-function hdr() { if (!room) return; $('tn').textContent = room.id; $('tlk').innerHTML = room.locked ? I('lock') : ''; $('tw').dataset.th = room.theme || 'wood'; $('tw').classList.toggle('wd', WOODS.includes(room.theme || 'wood')); $('tw').style.setProperty('--bgimg', room.theme === 'img' && room.img ? `url("${room.img}")` : 'none'); }
+function hdr() { if (!room) return; $('tn').textContent = room.name || room.id; $('tbn').classList.toggle('nmd', !!room.name); $('tlk').innerHTML = room.locked ? I('lock') : ''; $('tw').dataset.th = room.theme || 'wood'; $('tw').classList.toggle('wd', WOODS.includes(room.theme || 'wood')); $('tw').style.setProperty('--bgimg', room.theme === 'img' && room.img ? `url("${room.img}")` : 'none'); }
 function mark() { markSel(); seatEls.forEach((e, i) => { const p = room.seats[i]; e.classList.toggle('turn', !!p && p.id === room.turn && room.state !== 'choose'); e.classList.toggle('tg', !!p && p.id === room.target && room.state === 'spin'); }); }
 let botRot = 0;
 const ctr = el => { const r = el.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
@@ -493,7 +510,7 @@ const waitStatus = need => { const s = $('st'); status(WAITTXT[need || ''] || WA
 
 function on(m) {
   switch (m.t) {
-    case 'hello': setTimeout(ageAsk, 2500); setTimeout(maybeTour, 3200); me = m.me; me.blk = m.blk || []; imgMapsSet(m); if (typeof dmBadge === 'function') { dmUnread = m.dmu || 0; dmBadge(); } gifts = m.gifts; gestures = m.gestures || []; levels = m.levels; $('sc').textContent = fmtK(me.hearts); rkSet(); buildTray(); applyIcons(m.icons); if (!dailyCheck.done) { dailyCheck.done = 1; setTimeout(dailyCheck, 1800); }
+    case 'hello': setTimeout(ageAsk, 2500); setTimeout(maybeTour, 3200); warmUp(); if (window.Season && m.season) Season.set(m.season); me = m.me; me.blk = m.blk || []; imgMapsSet(m); if (typeof dmBadge === 'function') { dmUnread = m.dmu || 0; dmBadge(); } gifts = m.gifts; gestures = m.gestures || []; levels = m.levels; $('sc').textContent = fmtK(me.hearts); rkSet(); buildTray(); applyIcons(m.icons); if (!dailyCheck.done) { dailyCheck.done = 1; setTimeout(dailyCheck, 1800); }
       api('mlist', { tab: 'fav' }).then(r => { if (r.ok) mfav = r.fav; }); api('wheel').then(r => { if (r.ok) $('wdot').classList.toggle('on', !!r.free); }); break;
     case 'costs': { const n = Date.now(); cost = { k: m.k, s: m.s, min: m.min, kAt: n + (m.kf || 0), sAt: n + (m.sf || 0) }; kickTick(); break; }
     case 'profile': ws.final = 1; onboard(); break;
@@ -505,6 +522,7 @@ function on(m) {
     case 'gift': onGift(m); break;
     case 'gesture': onGesture(m); break;
     case 'media': playMedia(m); break;
+    case 'rname': if (room && room.hid) { room.name = m.name; hdr(); } break;
     case 'room': room = m; room.deco = room.deco || {}; room.lips = room.lips || {}; room.kc = room.kc || {}; kicks = {}; for (const k of m.kicks || []) kicks[k.uid] = { by: k.by, end: Date.now() + k.ms };
       $('chat').innerHTML = ''; sys(`🍾 ${m.id}-stolga xush kelibsiz! Navbatingiz kelganda butilkaga bosing.`); pairHide(); clearInterval(ptimer); drawSeats(); botRot = 0; setBottle(0, 0);
       $('btl').style.opacity = 1; $('btl').classList.remove('my'); $('hint').style.display = 'none';
@@ -556,6 +574,7 @@ function on(m) {
     case 'saved': sfx('sparkle'); delete kicks[m.uid]; sys(`🛡 ${m.byName} ${m.name} ni saqlab qoldi!`, 'save'); drawSeats(); { const [x, y] = seatXY(m.uid); emit('star', x, y, 10, { v0: 1, v1: 3, g: 0, life: 60 }); } break;
     case 'chat': addMsg(m); break;
     case 'icons': applyIcons(m.icons); break;
+    case 'season': if (window.Season) { Season.set(m.s); if (m.s !== 'none') toast(SEAS_N[m.s] ? SEAS_N[m.s][0] + ' ' + TRf(SEAS_N[m.s][1]) : '🎨'); } break;
     case 'gifts': if (Array.isArray(m.gifts)) { gifts = m.gifts; buildTray(); } break;   // creator narxni o'zgartirdi
     case 'bottles': if (m.bimg) { imgMapsSet({ bimg: m.bimg }); setBtl(); } if (Array.isArray(m.list)) { btList = m.list; if (document.querySelector('#mb .btg')) renderBottles(); } break;
     case 'frimg': imgMapsSet({ fimg: m.map || {} }); drawSeats(); break;
@@ -1066,6 +1085,13 @@ function apiF(path, body, again, fb) {
   });
   return Promise.resolve(use);
 }
+let warmed = 0;
+function warmUp() {
+  if (warmed++) return; const L = [['top', { by: 'league' }], ['wheel', {}], ['shop', {}], ['frames', {}], ['nameplates', {}], ['pass', {}]];
+  const idle = f => (window.requestIdleCallback ? requestIdleCallback(f, { timeout: 4000 }) : setTimeout(f, 300));
+  L.forEach(([p, b], i) => setTimeout(() => idle(() => { const k = p + JSON.stringify(b); if (!AC.has(k)) api(p, b).then(r => { if (r && r.ok && !AC.has(k)) AC.set(k, r); }).catch(() => {}); }), 2500 + i * 700));
+  for (let i = 0; i < 6; i++) { const im = new Image(); im.src = `img/league/l${i}.svg`; }
+}
 function modal(h, cls) { mSeq++; $('mw').className = cls || ''; $('md').dataset.k = cls || ''; $('mb').innerHTML = h; $('mb').scrollTop = 0; $('md').classList.add('on'); $('pop').classList.remove('on'); }
 const closeM = () => $('md').classList.remove('on'); $('mx').onclick = closeM; $('md').onclick = e => { if (e.target.id === 'md') closeM(); };
 const out = r => { const o = $('out'); if (!o) return toast(r.msg || ''); o.style.display = 'block'; o.className = r.ok ? 'ok' : 'er'; o.textContent = r.msg || (r.ok ? 'OK' : 'Xato'); };
@@ -1194,7 +1220,7 @@ async function shop(why) {
   <p style="text-align:center;color:var(--t2);font-size:11px;font-weight:700;margin:8px 0 0">To'lov Telegram Stars ⭐ orqali</p><div id="out"></div>`);
 }
 // ---------- chat ism ramkalari (do'kon) ----------
-const NPL = {"a_lion":[440,93,107,333,26,26,"#1c1a17"],"a_tiger":[440,92,109,330,21,28,"#1c1a17"],"a_wolf":[440,92,117,323,22,21,"#f7e2a6"],"a_snake":[440,90,110,331,22,21,"#f7e2a6"],"a_monkey":[440,95,109,330,24,23,"#f7e2a6"],"a_bear":[440,89,112,327,26,22,"#f7e2a6"],"a_dragon":[440,93,121,318,26,23,"#f7e2a6"],"a_eagle":[440,97,107,332,27,27,"#f7e2a6"],"a_giraffe":[440,100,109,330,32,19,"#f7e2a6"],"flame":[440,177,81,359,47,47,"#141414"],"baroque":[440,119,46,394,31,25,"#3b2608"],"ruby":[440,108,42,398,16,16,"#f7e2a6"],"crystal":[440,130,97,348,37,30,"#f7e2a6"],"minimal":[440,147,93,349,35,35,"#f7e2a6"],"crown":[440,166,172,381,96,33,"#f7e2a6",0.13,0.386,0.332,0.912],"blue":[440,188,190,391,73,69,"#1c3aa6",0.155,0.23,0.389,0.775],"royal":[440,204,132,389,77,55,"#f7e2a6"]};   // [W,H, o'rta qism x0,x1, tepa/past chiziq T,B, matn rangi, (avatar doirasi)]
+const NPL = {"a_lion":[440,93,107,333,26,26,"#1c1a17"],"a_tiger":[440,92,109,330,21,28,"#1c1a17"],"a_wolf":[440,92,117,323,22,21,"#f7e2a6"],"a_snake":[440,90,110,331,22,21,"#f7e2a6"],"a_monkey":[440,95,109,330,24,23,"#f7e2a6"],"a_bear":[440,89,112,327,26,22,"#f7e2a6"],"a_dragon":[440,93,121,318,26,23,"#f7e2a6"],"a_eagle":[440,97,107,332,27,27,"#f7e2a6"],"a_giraffe":[440,100,109,330,32,19,"#f7e2a6"],"flame":[440,177,81,359,47,47,"#141414"],"baroque":[440,119,46,394,31,25,"#3b2608"],"ruby":[440,108,42,398,16,16,"#f7e2a6"],"crystal":[440,130,97,348,37,30,"#f7e2a6"],"minimal":[440,147,93,349,35,35,"#f7e2a6"],"crown":[440,166,172,381,96,33,"#f7e2a6",0.13,0.386,0.332,0.912],"blue":[440,188,190,391,73,69,"#1c3aa6",0.155,0.23,0.389,0.775],"royal":[440,204,132,389,77,55,"#f7e2a6"],"lgn0":[440,100,96,344,22,22,"#fff1dc"],"lgn1":[440,100,96,344,22,22,"#f4f4ee"],"lgn2":[440,100,96,344,22,22,"#eef2f6"],"lgn3":[440,100,96,344,22,22,"#f2f8ff"],"lgn4":[440,100,96,344,22,22,"#fff0dc"],"lgn5":[440,100,96,344,22,22,"#ffffff"]};   // [W,H, o'rta qism x0,x1, tepa/past chiziq T,B, matn rangi, (avatar doirasi)]
 const NPIMG = {};   // creator yuklagan chat/ism ramkalari: k -> { u, L, M, R, m }
 const npMeta = k => (NPIMG[k] && NPIMG[k].m) || NPL[k];
 const npSrc = (k, part) => NPIMG[k] ? (part ? NPIMG[k][part] : NPIMG[k].u) : `img/nameplates/${k}${part ? '_' + part : ''}.webp?v=${AV}`;
@@ -1202,16 +1228,24 @@ function npBubble(k, inner, p, fs) {
   const m = npMeta(k); if (!m) return inner; const [W, H, xa, xb, T, B, col, cx0, cy0, cx1, cy1] = m;
   const circ = cx0 !== undefined && p ? `<span class="npa" style="left:calc(${(cx0 * W).toFixed(1)}px * var(--s));top:calc(${(cy0 * H).toFixed(1)}px * var(--s));width:calc(${((cx1 - cx0) * W).toFixed(1)}px * var(--s));height:calc(${((cy1 - cy0) * H).toFixed(1)}px * var(--s))">${av(p)}</span>` : '';
   const dark = parseInt(col.slice(1, 3), 16) < 128;
-  return `<div class="npb${dark ? ' dk' : ''}${fs ? ' fix' : ''}" data-np="${k}" style="${fs ? `--s:${fs.toFixed(3)};` : ''}--fc:${({ blue: '#2c50c4', crown: '#e0902a' })[k] || '#d4ad5c'};--H:${H};--T:${T};--B:${B};--MW:${xb - xa};--LW:${xa};--RW:${W - xb};color:${col}"><span class="npLw"><img class="npL" src="${npSrc(k, 'L')}" alt="" draggable="false">${circ}</span>`
+  return `<div class="npb${dark ? ' dk' : ''}${fs ? ' fix' : ''}${/^lgn/.test(k) ? ' uf' : ''}" data-np="${k}" style="--ib:${dark ? '#f4ecdc' : '#1f1a15'};${fs ? `--s:${fs.toFixed(3)};` : ''}--fc:${({ blue: '#2c50c4', crown: '#e0902a' })[k] || '#d4ad5c'};--H:${H};--T:${T};--B:${B};--MW:${xb - xa};--LW:${xa};--RW:${W - xb};color:${col}"><span class="npLw"><img class="npL" src="${npSrc(k, 'L')}" alt="" draggable="false">${circ}</span>`
     + `<div class="npM" style="border-image-source:url(${npSrc(k, 'M')});border-image-slice:${T} 0 ${B} 0 fill"><div class="npc">${inner}</div></div><img class="npR" src="${npSrc(k, 'R')}" alt="" draggable="false"></div>`;
 }
 // ramka o'lchami matnga moslanadi: bir xil masshtab (bezaklar cho'zilmaydi), faqat o'rta qism eniga cho'ziladi
-function npFit(el) {
-  const m = npMeta(el.dataset.np); if (!m) return; const [W, H, xa, xb, T, B] = m, ph = H - T - B, c = el.querySelector('.npc');
-  const smin = 36 / H, smax = Math.max(smin, 58 / H); let s = smin;   // ramka balandligi 36..58px; uzun matnda o'rta qism cho'ziladi
-  for (let i = 0; i < 4; i++) { el.style.setProperty('--s', s.toFixed(3)); const h = c.offsetHeight + 2, ns = Math.min(smax, Math.max(smin, h / ph)); if (Math.abs(ns - s) < .008) break; s = ns; }
-  el.style.setProperty('--s', s.toFixed(3)); el.classList.toggle('ov', c.offsetHeight + 2 > ph * s + 1);   // uzun matn: ramka pastga davom etadi
+// ko'p ramkani birga o'lchaymiz: avval hammasini yozamiz, keyin bir marta o'qiymiz (har biri uchun alohida layout — sekin edi)
+function npFitAll(els) {
+  const E = []; for (const el of els) { const m = npMeta(el.dataset.np), c = el.querySelector('.npc'); if (!m || !c) continue; const H = m[1], smin = 36 / H; E.push({ el, c, H, ph: H - m[4] - m[5], smin, smax: Math.max(smin, 58 / H), s: smin }); }
+  if (!E.length) return; for (const x of E) x.el.style.setProperty('--s', x.s.toFixed(3));
+  for (let i = 0; i < 3; i++) {   // ramka balandligi 36..58px; matnga moslanadi
+    const hs = E.map(x => x.c.offsetHeight + 2); let ch = 0;
+    E.forEach((x, j) => { const ns = Math.min(x.smax, Math.max(x.smin, hs[j] / x.ph)); if (Math.abs(ns - x.s) >= .008) { x.s = ns; x.el.style.setProperty('--s', ns.toFixed(3)); ch = 1; } });
+    if (!ch) break;
+  }
+  const hs = E.map(x => x.c.offsetHeight + 2);
+  E.forEach((x, j) => { const ov = hs[j] > x.ph * x.s + 1;   // uzun matn: bezaklar burchaklarda (chap-tepa, o'ng-past), xabar atrofida to'liq hoshiya
+    if (ov) { x.s = Math.max(x.smin, Math.min(x.smax, 46 / x.H)); x.el.style.setProperty('--s', x.s.toFixed(3)); } x.el.classList.toggle('ov', ov); });
 }
+const npFit = el => npFitAll([el]);
 // stoldagi ism ramkasi: matn joyi ~15px, umumiy balandlik 44px dan oshmaydi
 const nnScale = k => { const m = npMeta(k); return m ? Math.min(15 / (m[1] - m[4] - m[5]), 44 / m[1]) : 1; };
 const nnHtml = (k, p) => npBubble(k, `<span class="nnt">${label(p)}</span>`, p, nnScale(k));
@@ -1221,25 +1255,26 @@ const SHOPT = [['prof', 'frame', 'Profil ramkasi'], ['name', 'user', 'Ism ramkas
 const shopHead = () => `<div class="hdb shhd"><h4>🛍 Shop</h4><small>Sizda: ❤ ${fmtK(me.hearts || 0)}</small></div><div class="shtabs">${SHOPT.map(([k, ic, n]) => `<button class="${shopTab === k ? 'on' : ''}" onclick="shopUI('${k}')">${I(ic)}<span>${n}</span></button>`).join('')}</div>`;
 function shopUI(t) { if (t) shopTab = t; return shopTab === 'prof' ? framesUI() : npUI(); }
 let npData = null, npSel = '';
-async function npUI(msg) { const r = await api('nameplates'); if (!r.ok) return toast(r.msg || 'Xato'); npData = r; const c = npCur(); npSel = c || (npSel && r.list.some(x => x.k === npSel) ? npSel : (r.list[0] || {}).k || ''); renderNp(msg); }
+async function npUI(msg) { const r0 = await apiF('nameplates', {}, () => npUI()); if (!r0.ok) return toast(r0.msg || 'Xato'); const r = Object.assign({}, r0, { list: lgFirst(r0.list) }); npData = r; const c = npCur(); npSel = c || (npSel && r.list.some(x => x.k === npSel) ? npSel : (r.list[0] || {}).k || ''); renderNp(msg); }
 const npCur = () => { const r = npData; return shopTab === 'name' ? r.curN : shopTab === 'chat' ? r.cur : r.cur && r.cur === r.curN ? r.cur : ''; };
 const npOwnS = x => shopTab === 'name' ? x.ownN : shopTab === 'chat' ? x.own : x.own && x.ownN;
 const npPriceS = x => { const vn = x.vn ?? x.v; return shopTab === 'both' ? (x.own && !x.ownN ? vn : x.ownN && !x.own ? x.v : x.vb) : shopTab === 'name' ? vn : x.v; };   // chat va ism narxi alohida
 function renderNp(msg) {
   const r = npData, sc = shopTab, f = r.list.find(x => x.k === npSel), cur = npCur(), top = $('mb') && $('mb').querySelector('.shtabs') ? $('mb').scrollTop : 0;
   const act = !f ? '' : cur === f.k ? `<button class="pill3 gy" onclick="npAct({use:''})">Olib tashlash</button>` : npOwnS(f) ? `<button class="pill3 bl" onclick="npAct({use:'${f.k}'})">Qo'yish</button>`
+    : f.lg !== undefined ? `<button class="pill3 gy lgbtn" onclick="lgInfo(${f.lg})">${lgImg(f.lg)} «${lgName(f.lg)}» ligasida ochiladi</button>`
     : `<button class="pill3 pk" onclick="npAct({buy:'${f.k}'})">${I('heart')} ${fmtK(npPriceS(f))} · Sotib olish</button>`;
   const chatDemo = k => `<div class="cm npx"><div class="a"${npMeta(k) && npMeta(k).length > 7 ? ' style="visibility:hidden"' : ''}>${av(me)}</div><div class="t"><b class="who npn" style="color:${esc(nameCol(me.id))}">${esc(me.name)}</b>${npBubble(k, '<div class="tx">Salom hammaga! 👋<span class="tm">12:00</span></div>', me)}</div></div>`;
   const nameDemo = k => `<div class="nndemo"><div class="nnav">${av(me)}</div><div class="nm nmp">${nnHtml(k, me)}</div></div>`;
   const demo = f ? `<div class="npdemo">${sc === 'name' ? nameDemo(f.k) : sc === 'chat' ? chatDemo(f.k) : nameDemo(f.k) + chatDemo(f.k)}</div>` : '';
   const hint = { name: "Stolda avataringiz ostidagi ismingiz shu ramkada chiqadi", chat: "Chatdagi xabarlaringiz shu ramka ichida chiqadi", both: "Bitta ramka — ham stoldagi ismingizga, ham chat xabarlaringizga (arzonroq)" }[sc];
   const tile = x => { const on = cur === x.k, own = npOwnS(x);
-    return `<div class="nptl${on ? ' on' : ''}${npSel === x.k ? ' sel' : ''}" onclick="npPick('${x.k}')">${on ? `<i class="ok">${I('check', '')}</i>` : ''}<div class="npv">${sc === 'chat' ? npBubble(x.k, '<div class="tx">Salom! 👋</div>', me) : nnHtml(x.k, me)}</div><b>${esc(x.n)}</b>${own ? '<small class="tp">Sizda</small>' : `<small>${I('heart')}${fmtK(npPriceS(x))}</small>`}</div>`; };
+    return `<div class="nptl${on ? ' on' : ''}${npSel === x.k ? ' sel' : ''}" onclick="npPick('${x.k}')">${on ? `<i class="ok">${I('check', '')}</i>` : ''}<div class="npv">${sc === 'chat' ? npBubble(x.k, '<div class="tx">Salom! 👋</div>', me) : nnHtml(x.k, me)}</div><b>${esc(x.n)}</b>${own ? '<small class="tp">Sizda</small>' : x.lg !== undefined ? `<small class="lk lgl">${lgImg(x.lg)}${lgName(x.lg)}</small>` : `<small>${I('heart')}${fmtK(npPriceS(x))}</small>`}</div>`; };
   modal(`${shopHead()}<p class="shhint">${hint}</p>${demo}<div class="npinf"><b>${f ? esc(f.n) : ''}</b>${act}</div><div class="npg">${r.list.map(tile).join('')}</div><div id="out"></div>`);
-  document.querySelectorAll('#mb .npb:not(.fix)').forEach(npFit); $('mb').scrollTop = top; if (msg) out({ ok: true, msg });
+  npFitAll(document.querySelectorAll('#mb .npb:not(.fix)')); $('mb').scrollTop = top; if (msg) out({ ok: true, msg });
 }
 function npPick(k) { npSel = k; hap('light'); renderNp(); }
-async function npAct(x) { x.sc = shopTab; const r = await api('nameplates', x); if (!r.ok) return /Mrbon/.test(r.msg || '') ? shop(r.msg) : toast(r.msg || 'Xato'); npData = r; me.np = r.cur; me.nn = r.curN; setHearts(r.hearts); sfx(x.buy ? 'coin' : 'pop'); hap('success', 1); renderNp(r.msg); }
+async function npAct(x) { x.sc = shopTab; const r = await api('nameplates', x); if (!r.ok) return /Mrbon/.test(r.msg || '') ? shop(r.msg) : toast(r.msg || 'Xato'); AC.set('nameplates{}', Object.assign({}, r, { msg: '' })); r.list = lgFirst(r.list); npData = r; me.np = r.cur; me.nn = r.curN; setHearts(r.hearts); sfx(x.buy ? 'coin' : 'pop'); hap('success', 1); renderNp(r.msg); }
 async function buy(item, after) {
   const r = await api('buy', { item }); if (!r.ok) return out(r);
   const done = async () => { const m = await api('me'); if (m.ok) { me = m.me; setHearts(me.hearts); } if (after) after(); else if ($('md').classList.contains('on')) out({ ok: true, msg: '✅ ' + (r.msg || "To'lov qabul qilindi") }); };
@@ -1346,23 +1381,63 @@ async function ach(k) {
 }
 
 // ---------- reyting ----------
-const RT = [['kisses', "💋", "Eng ko'p o'pilgan"], ['score', '🏅', 'Eng yuqori ball'], ['mpM', '🎵', "Eng ko'p musiqa qo'yganlar"], ['mpV', '🎬', "Eng ko'p video qo'yganlar"], ['gx', '😊', "Eng ko'p animatsiyali stiker"]];
-async function ratings(by = 'kisses') {
-  const r = await apiF('top', { by }, () => ratings(by)); if (!r.ok) return toast(r.msg || 'Xato'); const t = RT.find(x => x[0] === by) || RT[0]; rtList = r.list || [];
-  modal(`<div class="hdb" style="background:linear-gradient(#5fb0f5,#9fd0ff)"><div class="tabs rtb">${RT.map(([k, e]) => `<button class="${k === by ? 'on' : ''}" onclick="ratings('${k}')">${emoImg(e)}</button>`).join('')}</div><div style="margin-top:8px;font-size:15px;font-weight:700;text-align:center">${t[2]}</div></div>` +
+const RT = [['league', '', 'Ligalar'], ['kisses', "💋", "Eng ko'p o'pilgan"], ['score', '🏅', 'Eng yuqori ball'], ['mpM', '🎵', "Eng ko'p musiqa qo'yganlar"], ['mpV', '🎬', "Eng ko'p video qo'yganlar"], ['gx', '😊', "Eng ko'p animatsiyali stiker"]];
+let rtLg = -1;
+const rtTabs = by => `<div class="tabs rtb">${RT.map(([k, e]) => `<button class="${k === by ? 'on' : ''}" onclick="ratings('${k}')">${k === 'league' ? lgImg(me && me.lvl) : emoImg(e)}</button>`).join('')}</div>`;
+const rtNo = (i, lg) => lg === 5 && i < 3 ? medImg(i + 1, 'medr') : i < 3 ? ['🥇', '🥈', '🥉'][i] : i + 1 + '.';
+async function ratings(by = 'league', lg) {
+  if (by === 'league') { if (lg !== undefined) rtLg = lg; const q = rtLg >= 0 ? { by, lg: rtLg } : { by }; const r = await apiF('top', q, () => ratings('league')); if (!r.ok) return toast(r.msg || 'Xato'); rtLg = r.lg; return rtLeague(r); }
+  const r = await apiF('top', { by }, () => ratings(by)); if (!r.ok) return toast(r.msg || 'Xato'); const t = RT.find(x => x[0] === by) || RT[1]; rtList = r.list || [];
+  modal(`<div class="hdb" style="background:linear-gradient(#5fb0f5,#9fd0ff)">${rtTabs(by)}<div style="margin-top:8px;font-size:15px;font-weight:700;text-align:center">${t[2]}</div></div>` +
     (r.list.map((p, i) => `<div class="lr" onclick="rtOpen(${i})" style="cursor:pointer">${av(p)}<div class="n">${i < 3 ? ['🥇', '🥈', '🥉'][i] : i + 1 + '.'} ${esc(p.name)}</div><div class="v" style="color:var(--acc)">${emoImg(t[1])}${fmtK(p.v)}</div></div>`).join('') || '<p style="text-align:center;color:var(--t2)">Hali hech kim yo\'q</p>') +
     `<div class="lr me" onclick="profile(me)" style="cursor:pointer">${av(r.mine.p)}<div class="n">${r.mine.rank}. ${esc(r.mine.p.name)}</div><div class="v" style="color:var(--acc)">${emoImg(t[1])}${fmtK(r.mine.v)}</div></div>`);
 }
 
+// ligalar: tepada 6 ta liga, tanlangan ligada TOP 10; «?» — liga haqida
+const LGC = [['#8a5a2e', '#c99662'], ['#6e6e68', '#a9a9a2'], ['#3f454c', '#7b838b'], ['#4d6278', '#9fb5ca'], ['#9a4a16', '#e08a3c'], ['#3b3f9e', '#58c7f0']];
+function rtLeague(r) {
+  rtList = r.list || []; const lg = r.lg, L = r.leagues[lg] || {}, c = LGC[lg];
+  modal(`<div class="hdb lghd" style="background:linear-gradient(160deg,${c[0]},${c[1]})">${rtTabs('league')}
+    <div class="lgs">${r.leagues.map((x, i) => `<button class="lgb${i === lg ? ' on' : ''}${i === r.my ? ' me' : ''}" onclick="ratings('league',${i})">${lgImg(i)}<small>${esc(lgName(i))}</small></button>`).join('')}</div>
+    <div class="lgban">${lgImg(lg, 'lgbig')}<div class="lgbt"><b>${esc(lgName(lg))} ligasi</b><small>⭐ ${L.need}+ yulduz · ${L.cnt || 0} o'yinchi</small><small class="lgtp">${lg === 5 ? '🏅 1-2-3 o\'rin — medal, 4-10 — TOP' : '🏆 TOP 10 — TOP badge'}</small></div><button class="lgq" onclick="lgInfo(${lg})" aria-label="?">?</button></div></div>` +
+    (rtList.map((p, i) => `<div class="lr${i < 3 ? ' t3' : ''}" onclick="rtOpen(${i})">${av(p)}<div class="n"><span class="rno">${rtNo(i, lg)}</span> ${esc(p.name)}</div><div class="v" style="color:var(--gold)">★${fmtK(p.v)}</div></div>`).join('') || `<p class="lgemp">Bu ligada hali hech kim yo'q — birinchi bo'ling!</p>`) +
+    `<div class="lr me" onclick="profile(me)">${av(r.mine.p)}<div class="n">${lgImg(r.my)} ${r.mine.rank}. ${esc(r.mine.p.name)}${r.my !== lg ? `<small class="lgmy">${esc(lgName(r.my))}</small>` : ''}</div><div class="v" style="color:var(--gold)">★${fmtK(r.mine.v)}</div></div>`);
+}
+// liga haqida: talablar, ochiladigan profil va ism ramkalari, mening yo'lim
+function lgInfo(focus) {
+  const st = (me && me.stars) || 0, my = (me && me.lvl) | 0, NEED = [0, 10, 25, 50, 100, 200], nx = NEED[my + 1];
+  const card = i => { const ok = my >= i, left = Math.max(0, NEED[i] - st);
+    return `<div class="lgc${ok ? ' ok' : ''}${i === my ? ' cur' : ''}" id="lgc${i}" style="--c1:${LGC[i][0]};--c2:${LGC[i][1]}"><div class="lgch">${lgImg(i, 'lgm')}<div><b>${esc(lgName(i))}</b><small>⭐ ${NEED[i]}+ yulduz</small></div><span class="lgst">${ok ? (i === my ? 'Siz shu yerdasiz' : '✓ Ochildi') : `🔒 yana ${left} ⭐`}</span></div>
+      <div class="lgrw"><div class="lgr1"><div class="frp lgfp"><div class="ph" style="background:${avBg(me)}">${me.photo ? `<img src="${esc(me.photo)}" referrerpolicy="no-referrer" onerror="this.remove()">` : esc((me.name || '?')[0].toUpperCase())}</div>${frameSvg('lg' + i)}</div><small>Profil ramkasi</small></div>
+      <div class="lgr2"><div class="lgnn">${nnHtml('lgn' + i, me)}</div><small>Ism va chat ramkasi</small></div></div>
+      ${i === 5 ? `<div class="lgmd">${medImg(1, 'medl')}${medImg(2, 'medl')}${medImg(3, 'medl')}<small>Eng yaxshi 3 talik — oltin, kumush va bronza medal (TOP o'rniga)</small></div>` : ''}</div>`; };
+  modal(`<button class="bk" onclick="ratings('league')">‹</button><p class="mt" style="margin-top:-26px">🏆 Ligalar</p>
+    <div class="lgme">${lgImg(my, 'lgm')}<div style="flex:1"><b>${esc(lgName(my))} ligasi · ★${st}</b><div class="bb"><i style="width:${nx ? Math.min(100, Math.round((st - NEED[my]) / (nx - NEED[my]) * 100)) : 100}%"></i></div><small>${nx ? `Keyingi liga — ${esc(lgName(my + 1))}: yana ${nx - st} ⭐` : 'Eng yuqori ligadasiz!'}</small></div></div>
+    <p class="lghint">Har 2 o'pish = ⭐1 yulduz. Yulduz yig'ib ligadan-ligaga ko'tarilasiz va har ligada yangi profil va ism ramkasi ochiladi. Har ligadagi eng yaxshi 10 talik TOP badge oladi.</p>
+    ${[0, 1, 2, 3, 4, 5].map(card).join('')}`, 'lgm');
+  npFitAll(document.querySelectorAll('#mb .npb:not(.fix)'));
+  const el = $('lgc' + (focus | 0)); if (el && focus) setTimeout(() => el.scrollIntoView({ block: 'center' }), 30);
+}
+
+// ---------- fasl mavzusi (creator): tugmalar, menyular va ekranda fasl bezaklari — hammada darhol almashadi ----------
+const SEAS_N = { none: ['✨', 'Oddiy', 'Bezaksiz, odatiy ko\'rinish'], spring: ['🌸', 'Bahor', 'Tugmalarda gullar, ekranda gul barglari tushadi'], summer: ['🌼', 'Yoz', 'Romashkalar, yashil barglar va quyosh uchqunlari'],
+  autumn: ['🍁', 'Kuz', 'Tugmalarda va ekranda zarg\'aldoq barglar'], winter: ['❄️', 'Qish', 'Tugmalarda qor, ekranda qor yog\'adi'], newyear: ['🎄', 'Yangi yil', 'Qor, archa shoxi, chiroqlar va oltin yulduzlar'], eid: ['🌙', 'Qurbon hayiti', 'Oltin oy, yulduzlar va fonarlar'] };
+function seasonUI() {
+  const cur = (window.Season && Season.get()) || 'none';
+  modal(`<button class="bk" onclick="panel()">‹</button><p class="mt" style="margin-top:-26px">🌸 Fasl mavzusi</p><p class="hint2">Tanlangan mavzu barcha o'yinchilarda darhol yoqiladi. Bezaklar bosishga xalaqit bermaydi; zaif telefonlarda yengillashtiriladi.</p>
+  <div class="sesg">${Object.entries(SEAS_N).map(([k, [e, n, d]]) => `<button class="sesc${k === cur ? ' on' : ''}" data-s="${k}" onclick="seasonSet('${k}')"><span class="sesi">${k === 'none' ? emoImg(e) : `<img src="img/season/cap_${k}.svg" alt="">`}</span><b>${e} ${n}</b><small>${d}</small></button>`).join('')}</div><div id="out"></div>`, 'sesm');
+}
+async function seasonSet(k) { const r = await api('panel', { action: 'season', s: k }); out(r); if (r.ok) { if (window.Season) Season.set(r.season); document.querySelectorAll('.sesc').forEach(b => b.classList.toggle('on', b.dataset.s === r.season)); hap('success', 1); } }
+
 // ---------- stollar: 7 (VIP), 77, 777, 7777, 77777 ----------
 async function tables() {
   const r = await apiF('rooms', {}, () => tables()); if (!r.ok) return toast(r.msg || 'Xato');
-  const sp = r.special.map((t, n) => {
+  const spA = r.special.map((t, n) => {
     const cls = t.vip ? 'vip' : t.sold ? 'sold' : 'free', lk = t.locked ? I('lock') : '';
     const sub = t.vip ? '👑 Faqat VIP · admin · CEO' : t.sold ? (t.mine ? '⭐ Sizning stolingiz' : 'Egasi: ' + esc(t.owner || '')) : 'Sotuvda';
     const btn = !t.vip && !t.sold ? `<button class="pill3 yl sbtn" onclick="event.stopPropagation();buy('t${t.id}',tables)">${I('star')}${t.price} · Start</button>` : '';
     return `<div class="tc ${cls}" style="animation-delay:${n * .04}s" onclick="enterT(${t.id},${t.can ? 1 : 0})"><div class="tr">${lk}${I('user')}${t.n}</div><b>${t.vip ? '👑 ' : ''}${t.id}</b><small>${sub}</small>${btn}</div>`;
-  }).join('');
+  }); if (r.ceo) spA.splice(r.special.findIndex(t => t.vip) + 1, 0, ceoTile(r.ceo)); const sp = spA.join('');
   const rec = (r.tables || []).filter(t => !t.cur).map(t => `<button class="rtbn${t.ban ? ' ban' : ''}" onclick="enterT(${t.id},1)"><b>#${t.id}</b><small>${t.locked ? I('lock') : ''}${I('user')} ${t.n}</small></button>`).join('');
   const gv = (r.givers || []).map(p => `<div class="lr gvr" onclick="enterT(${p.room},1)">${av(p)}<div class="n">${label(p)}<div class="gvs">🎁 sizga sovg'a yuborgan · ${p.room}-stolda</div></div><div class="v">${I('user')} ${p.n}/12</div></div>`).join('');
   modal(`<p class="mt">Stollar</p><div class="tnum"><span>#</span><input id="tnum" inputmode="numeric" maxlength="6" placeholder="Stol raqami" autocomplete="off"><button class="pill3 bl" onclick="enterNum()">Kirish</button></div>
@@ -1370,6 +1445,8 @@ async function tables() {
   ${rec ? `<div class="sec">So'nggi stollar</div><div class="rtl">${rec}</div>` : ''}${gv ? `<div class="sec">Sovg'a yuborganlar · o'yinda</div>${gv}` : ''}<div class="tg2">${sp}</div>
   <div class="sec">Ochiq stollar</div>` + (r.list.map(x => `<div class="lr" onclick="enterT(${x.id},${x.ban ? 0 : 1})" style="cursor:pointer"><div class="ph" style="background:var(--bg3)"><img src="img/ui/ui_chat_icon_bottle.webp" style="width:62%;height:auto"></div><div class="n">#${x.id} ${x.locked ? I('lock') : ''}${x.ban ? ' ⛔' : ''}</div><div class="v" style="color:var(--t2)">${I('user')} ${x.n}/12</div></div>`).join('') || '<p style="text-align:center;color:var(--t2);font-size:12px">—</p>'));
 }
+// doimiy CEO'ning maxfiy xonasi — faqat unga ko'rinadi (VIP xona ostida)
+const ceoTile = c => c ? `<div class="tc ceo" onclick="enterT(${c.id},1)"><div class="tr">${I('user')}${c.n}</div><b>${esc(c.name)}</b><small>🔒 Maxfiy · faqat siz ko'rasiz. Siz kirganda ochiladi, chiqsangiz yopiladi. Do'stlaringizni xabarlardan «O'z stolimga chaqirish» orqali taklif qiling</small></div>` : '';
 function enterNum() { const n = parseInt(String(($('tnum') || {}).value || '').replace(/\D/g, '')); if (!(n >= 1 && n <= 999999)) return toast('Stol raqamini kiriting'); enterT(n, 1); }
 document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target && e.target.id === 'tnum') enterNum(); });
 function enterT(id, ok) { if (room && room.id === id) return closeM(); S({ t: 'switch', room: id }); closeM(); }
@@ -1414,7 +1491,7 @@ async function profile0(p) {
   const own = p.id === me.id, A = d.adm, pe = me.perms || [], over = RANK[me.role] > RANK[p.role || 'player'] && p.role !== 'creator', here = !!pl(p.id);
   const myAdm = !!(A && A.p && A.p.id === me.id);
   const kickable = !own && p.role !== 'creator' && (RANK[p.role || 'player'] === 0 || over), canKick = kickable && here;
-  const ribs = (p.badges || []).length ? `<div class="bnrs">${(p.badges || []).map(b => b.t === 'VIP' ? `<span class="bnv" onclick="event.stopPropagation();vipUI()">${bannerSvg(b.t, b.c)}</span>` : bannerSvg(b.t, b.t === 'TOP' ? '#ffb300' : b.c)).join('')}</div>` : ''; const ribsOld = (p.badges || []).map((b, i) => `<div class="rib" style="top:${12 + i * 28}px;background:${b.t === 'TOP' ? 'linear-gradient(#ffc400,#ff9800)' : esc(b.c)}">${b.t === 'CEO' || (i === 0 && p.role === 'creator') ? '<img src="img/ui/ui_chat_icon_crown.webp">' : ''}${esc(b.t)}</div>`).join('');
+  const ribs = (p.badges || []).length ? `<div class="bnrs">${(p.badges || []).map(bannerB).join('')}</div>` : ''; const ribsOld = (p.badges || []).map((b, i) => `<div class="rib" style="top:${12 + i * 28}px;background:${b.t === 'TOP' ? 'linear-gradient(#ffc400,#ff9800)' : esc(b.c)}">${b.t === 'CEO' || (i === 0 && p.role === 'creator') ? '<img src="img/ui/ui_chat_icon_crown.webp">' : ''}${esc(b.t)}</div>`).join('');
   const rk = n => n ? `<small style="color:var(--t2);font-weight:600;font-size:10px"> · ${n}-o'rin</small>` : '';
   const rp = n => n ? `<i class="prk">${n}-o'rin</i>` : '';   // reytingdagi o'rin — alohida kichik yorliq (matn uzilib ketmasin)
   // amallar: bitta qatorda (7-8 ta bo'lsa — 2 ta teng qator), har tugma ostida nomi
@@ -1428,7 +1505,7 @@ async function profile0(p) {
   if (pe.includes('hearts')) acts.push(PA('heart', 'pk', '+10 ❤', `qh('${esc(p.id)}',10)`), PA('broken', 'gy', '−10 ❤', `qh('${esc(p.id)}',-10)`));
   const nCol = acts.length <= 7 ? acts.length : Math.ceil(acts.length / 2);
   modal(`<div class="big" style="background:${avBg(p)}">${p.photo ? `<img src="${esc(p.photo)}" referrerpolicy="no-referrer" onerror="this.remove()">` : esc((p.name || '?')[0].toUpperCase())}${ribs}<div class="nn">${label(p)}</div>${p.zd && ZD[p.zd] ? `<button class="zdb" aria-label="zodiac" onclick="event.stopPropagation();zdShow(this,'${p.zd}')">${zdSym(p.zd)}</button>` : ''}</div>
-  <div class="stt"><div><b>${p.kisses || 0}</b><small>💋 o'pish</small>${rp(d.rank.k)}</div><div><b>${p.score || 0}</b><small>🏅 ball</small>${rp(d.rank.s)}</div><div><b style="color:var(--gold)">★${p.stars || 0}</b><small>🏆 ${esc(TRf(p.level || ''))}</small></div></div>
+  <div class="stt"><div><b>${p.kisses || 0}</b><small>💋 o'pish</small>${rp(d.rank.k)}</div><div><b>${p.score || 0}</b><small>🏅 ball</small>${rp(d.rank.s)}</div><div class="plg" role="button" onclick="lgInfo(${p.lvl | 0})"><b style="color:var(--gold)">★${p.stars || 0}</b><small>${lgImg(p.lvl)} ${esc(lgName(p.lvl))}</small></div></div>
   <div class="pinf"><span class="hv">${I('heart')} ${fmtK(p.hearts || 0)}</span><span>${emoImg('🪙')} ${fmtK(p.coins || 0)}</span><button class="idc" onclick="copyId('${esc(p.id)}')">ID ${esc(p.id)} ${I('copy')}</button>${d.tp ? `<span class="tpc ${d.tp.on ? 'on' : ''}" title="${d.tp.at ? new Date(d.tp.at).toLocaleString() : ''}">✈️ Telegram Premium: ${d.tp.on ? 'ha' : (d.tp.at ? "yo'q" : 'tekshirilmagan')}</span>` : ''}</div>
   <div class="am">${A ? `${av(A.p)}<div style="flex:1;min-width:0"><div style="color:var(--q);font-size:11px;font-weight:700">💘 MAFTUN</div><div style="font-size:15px;font-weight:700;line-height:1.15;word-break:break-word">${esc(A.p.name)}</div><div style="font-weight:700;color:var(--acc)">❤ ${A.amt}${rk(A.rank)}</div></div>` : `<div style="flex:1;text-align:center;color:var(--t3);font-weight:600;font-size:12.5px;padding:6px 0">💘 Hali maftun yo'q</div>`}</div>
   ${own ? (A ? `<button class="ob pill3 gr" onclick="openDM('${esc(A.p.id)}')">💬 Uchrashishni boshlash</button>` : '') : myAdm ? `<div class="ob amok">💘 Siz uning maftunisiz — boshqa birov olmaguncha qayta olib bo'lmaydi</div>` : `<button class="ob pill3 pk" onclick="admireDlg('${esc(p.id)}',${d.min})">💘 Maftun bo'lish (❤ ${d.min}+)</button>`}
@@ -1450,23 +1527,24 @@ async function qa(a, id) { out(await api('panel', { action: a, id, min: 60 })); 
 
 // ---------- ramkalar: sotiladigan, davlat, TOP, daraja ----------
 let frData = null, frSel = '';
-async function framesUI(msg) { const r = await api('frames'); if (!r.ok) return toast(r.msg || 'Xato'); frData = r; frSel = r.cur || ''; renderFrames(msg); }
+const lgFirst = l => [...l.filter(x => x.c === 'g' || x.lg !== undefined), ...l.filter(x => !(x.c === 'g' || x.lg !== undefined))];
+async function framesUI(msg) { const r0 = await apiF('frames', {}, () => framesUI()); if (!r0.ok) return toast(r0.msg || 'Xato'); const r = Object.assign({}, r0, { list: lgFirst(r0.list) }); frData = r; frSel = r.cur || ''; renderFrames(msg); }
 const myFace = () => `<div class="ph" style="background:${avBg(me)}">${me.photo ? `<img src="${esc(me.photo)}" referrerpolicy="no-referrer" onerror="this.remove()">` : esc((me.name || '?')[0].toUpperCase())}</div>`;
-function frNeed(f) { return f.c === 'c' ? 'Faqat creator uchun — ismingiz pastdagi taxtachada yoziladi' : f.c === 'v' ? '👑 VIP uchun: Telegram Premium yoki Premium pass' : f.c === 't' ? `🏆 Reytingda TOP ${f.v} ga kiring (o'pishlar bo'yicha). Hozir: ${frData.rank}-o'rin` : f.c === 'l' ? `⭐ ${f.v} yulduz yig'ing. Sizda: ${frData.stars} ⭐` : ''; }
+function frNeed(f) { return f.c === 'c' ? 'Faqat creator uchun — ismingiz pastdagi taxtachada yoziladi' : f.c === 'v' ? '👑 VIP uchun: Telegram Premium yoki Premium pass' : f.c === 't' ? `🏆 Reytingda TOP ${f.v} ga kiring (o'pishlar bo'yicha). Hozir: ${frData.rank}-o'rin` : f.c === 'l' ? `⭐ ${f.need} yulduz yig'sangiz bepul ochiladi (sizda: ${frData.stars} ⭐) — yoki hozir mrbonga oling` : f.c === 'g' ? `🏆 «${lgName(f.need)}» ligasiga chiqing — ramka o'zi ochiladi. Sizning ligangiz: ${lgName(frData.lg || 0)}` : ''; }
 function renderFrames(msg) {
   shopTab = 'prof'; const r = frData, f = r.list.find(x => x.k === frSel), sc = $('mb') && $('mb').querySelector('.frg') ? $('mb').scrollTop : 0;
   const act = !f ? (r.cur ? `<button class="pill3 gy" onclick="frAct({use:''})">Ramkani yechish</button>` : '')
     : r.cur === f.k ? `<button class="pill3 gy" onclick="frAct({use:''})">Yechish</button>`
     : f.own ? `<button class="pill3 bl" onclick="frAct({use:'${f.k}'})">Kiyish</button>`
-    : f.c === 'b' ? `<button class="pill3 pk" onclick="frAct({buy:'${f.k}'})">${I('heart')} ${fmtK(f.v)} · Sotib olish</button>` : `<p style="margin:0;color:#e5383b;font-weight:600">${I('lock')} Yopiq</p>`;
+    : f.c === 'b' || f.c === 'l' ? `<button class="pill3 pk" onclick="frAct({buy:'${f.k}'})">${I('heart')} ${fmtK(f.v)} · Sotib olish</button>` : f.c === 'g' ? `<button class="pill3 gy lgbtn" onclick="lgInfo(${f.need})">${lgImg(f.need)} Ligalar haqida</button>` : `<p style="margin:0;color:#e5383b;font-weight:600">${I('lock')} Yopiq</p>`;
   const tile = x => `<div class="frc${r.cur === x.k ? ' on' : ''}${frSel === x.k ? ' sel' : ''}" onclick="frPick('${x.k}')">${r.cur === x.k ? `<i class="ok">${I('check', '')}</i>` : ''}<div class="frp${frameRound(x.k) ? ' fround' : ''}${frameExt(x.k) > .38 ? ' fwide' : ''}"><div class="ph"></div>${frameSvg(x.k)}</div><b>${esc(x.n)}</b>
-    ${x.own ? (x.c === 'b' ? '<small class="tp">Sizda</small>' : x.c === 'c' ? '<small class="tp">👑 Creator</small>' : '<small class="tp">Ochiq</small>') : x.c === 'b' ? `<small>${I('heart')}${fmtK(x.v)}</small>` : x.c === 'v' ? '<small class="lk">👑 VIP</small>' : x.c === 't' ? `<small class="lk">🏆 TOP ${x.v}</small>` : `<small class="lk">🔒 ⭐${x.v}</small>`}</div>`;
+    ${x.own ? (x.c === 'b' ? '<small class="tp">Sizda</small>' : x.c === 'c' ? '<small class="tp">👑 Creator</small>' : '<small class="tp">Ochiq</small>') : x.c === 'b' || x.c === 'l' ? `<small>${I('heart')}${fmtK(x.v)}</small>` : x.c === 'v' ? '<small class="lk">👑 VIP</small>' : x.c === 't' ? `<small class="lk">🏆 TOP ${x.v}</small>` : x.c === 'g' ? `<small class="lk lgl">${lgImg(x.need)}${lgName(x.need)}</small>` : `<small class="lk">🔒 ⭐${x.v}</small>`}</div>`;
   modal(`${shopHead()}<div class="frtop"><div class="frbig${f && frameRound(f.k) ? ' fround' : ''}${f && frameExt(f.k) > .38 ? ' fwide' : ''}">${myFace()}${f ? frameSvg(f.k, '', me.name) : ''}</div><div class="frinf"><b>${f ? esc(f.n) : "Ramkasiz"}</b><p>${f ? (f.own || f.c === 'b' ? `«${esc(f.n)}» bezagini avatar va ismingizga qo'llang` : frNeed(f)) : 'Avataringiz ramkasiz ko\'rinadi'}</p>${act}</div></div>
   <div class="frg"><div class="frc none${!r.cur ? ' on' : ''}${!frSel ? ' sel' : ''}" onclick="frPick('')"><div class="frp">${I('close', '')}</div><b>yo'q</b><small class="lk">&nbsp;</small></div>${r.list.map(tile).join('')}</div><div id="out"></div>`);
   $('mb').scrollTop = sc; if (msg) out({ ok: true, msg });
 }
 function frPick(k) { frSel = k; hap('light'); renderFrames(); }
-async function frAct(x) { const r = await api('frames', x); if (!r.ok) return /Mrbon/.test(r.msg || '') ? shop(r.msg) : toast(r.msg || 'Xato'); frData = r; me.frame = r.cur; setHearts(r.hearts); sfx(x.buy ? 'coin' : 'pop'); hap('success', 1); renderFrames(r.msg); }
+async function frAct(x) { const r = await api('frames', x); if (!r.ok) return /Mrbon/.test(r.msg || '') ? shop(r.msg) : toast(r.msg || 'Xato'); AC.set('frames{}', Object.assign({}, r, { msg: '' })); r.list = lgFirst(r.list); frData = r; me.frame = r.cur; setHearts(r.hearts); sfx(x.buy ? 'coin' : 'pop'); hap('success', 1); renderFrames(r.msg); }
 
 // ---------- stol butilkasi: navbat kimda bo'lsa, o'shaning butilkasi ----------
 const BIMG = {};
@@ -1490,7 +1568,7 @@ function grandEntry(p) {
   const e = seatEl(p.id); if (!e || !$('game').classList.contains('on') || document.querySelector('.vipin')) { vipHide.delete(p.id); if (e) e.style.visibility = ''; return; }
   const W = Math.min(innerWidth * .44, 200), cx = innerWidth / 2, cy = innerHeight * .34, ov = document.createElement('div');
   ov.className = 'vipin' + (p.frame && frameRound(p.frame) ? ' fround' : ''); ov.style.cssText = `left:${cx - W / 2}px;top:${cy - W / 2}px;width:${W}px;height:${W}px`;
-  ov.innerHTML = `${av(p)}${p.frame ? frameSvg(p.frame, '', p.name) : ''}<div class="vn"><img src="img/ui/ui_chat_icon_crown.webp" alt="" style="width:20px">${esc(p.name)}</div><div class="vt">${p.role === 'creator' ? 'CREATOR' : esc(((p.badges || []).find(b => b.t !== 'TOP') || { t: 'CEO' }).t)} O'YINGA KIRDI</div>`;
+  ov.innerHTML = `${av(p)}${p.frame ? frameSvg(p.frame, '', p.name) : ''}<div class="vn"><img src="img/ui/ui_chat_icon_crown.webp" alt="" style="width:20px">${esc(p.name)}</div><div class="vt">${p.role === 'creator' ? 'CREATOR' : esc(bdgTxt((p.badges || []).find(b => b.t !== 'TOP') || { t: 'CEO' }))} O'YINGA KIRDI</div>`;
   vipHide.add(p.id); e.style.visibility = 'hidden'; document.body.appendChild(ov);
   ov.animate([{ transform: 'scale(.2)', opacity: 0 }, { transform: 'scale(1.08)', opacity: 1, offset: .65 }, { transform: 'scale(1)', opacity: 1 }], { duration: 700, easing: 'cubic-bezier(.2,.8,.2,1)' });
   sfx('magic'); hap('success', 1); emit('confetti', cx, cy, 18, { up: 4, v0: 2, v1: 6, z0: .12, z1: .24 }); emit('magic', cx, cy, 10, { v0: .5, v1: 3, g: 0, life: 70 });
@@ -1524,6 +1602,7 @@ const ICK = [["Tepadagi tugmalar", [['hrt', 'Mrbon balansi'], ['b1', 'Pass'], ['
   ["Chat paneli", [['eb', 'Emoji'], ['fv', 'Video'], ['fm', 'Musiqa'], ['gf', "Sovg'a"], ['snd', 'Yuborish']]],
   ["Menyu (≡)", [['m_msg', 'Xabarlar'], ['m_tab', 'Stollar'], ['m_inv', 'Taklif'], ['m_bon', 'Bonus'], ['m_shop', 'Shop'], ['m_btl', 'Butilka'], ['m_ach', 'Yutuqlar'], ['m_vip', 'VIP'], ['m_rul', 'Qoidalar'], ['m_lock', 'Qulf'], ['m_unl', 'Qulfni ochish'], ['m_bg', 'Fon'], ['m_pan', 'Panel']]],
   ["Sozlamalar", [['s_snd', 'Ovozlar'], ['s_mus', 'Musiqa'], ['s_prof', 'Profil'], ['s_shop', 'Shop'], ['s_day', 'Kunlik bonus'], ['s_hrt', 'Mrbon'], ['s_inv', 'Taklif']]],
+  ["Badge", [['bvip', 'VIP (Premium)']]],
   ["Pleyer", [['pl_vol', 'Ovoz'], ['pl_mute', "Ovoz o'chiq"], ['pl_fav', 'Sevimli'], ['pl_full', 'Katta ekran'], ['pl_next', 'Keyingi'], ['pl_stop', "To'xtatish"]]]];
 const ICOPT = ['h_crown', 'h_wheel', 'h_trophy', 'h_menu', 'h_gear', 'h_refresh', 'h_star', 'musp', 'clap', 'crown', 'star', 'wheel', 'dice', 'trophy', 'menu', 'sliders', 'refresh', 'swap', 'gift', 'heart', 'smile', 'sparkle', 'send', 'plane', 'film', 'music', 'table', 'calendar', 'frame', 'coin', 'shield', 'mail', 'invite', 'search', 'hash', 'help', 'palette', 'lock', 'unlock', 'door', 'bag', 'bottle', 'user', 'vol', 'mute', 'p_vol', 'p_mute', 'p_star', 'p_full', 'p_next', 'p_stop', 'p_play'];
 let icDraft = {}, icK = 'b1';
@@ -1533,7 +1612,7 @@ function iconsUI() {
   modal(`<button class="bk" onclick="panel()">‹</button><p class="mt" style="margin-top:-26px">🎛 Ikonlar</p><p class="hint2">Joyni tanlang, so'ng ikon, emoji yoki o'z rasmingizni qo'ying. «Saqlash» — barcha o'yinchilarda o'zgaradi.</p>
   ${ICK.map(([g, l]) => `<div class="icgh">${g}</div><div class="ick">${l.map(([k, t]) => `<button data-k="${k}" class="${k === icK ? 'on' : ''}" onclick="icSel(this)"><span class="b3 ${icPic(icDraft[k] || ICDEF[k]) ? 'pic' : ''}">${icHtml(icDraft[k] || ICDEF[k])}</span><small>${t}</small></button>`).join('')}</div>`).join('')}
   <div class="icsel"><b id="icsn">${esc(icName(icK))}</b><button class="pill3 gy sbtn" onclick="icOne()">Asl holiga</button></div>
-  <div class="icg">${ICOPT.map(n => `<button onclick="icSet('${n}')">${I(n, '')}</button>`).join('')}</div>
+  <div class="icg"><button class="icw" onclick="icSet('u:img/ui/vip_crown.svg')" title="Oq toj"><img src="img/ui/vip_crown.svg" alt=""></button><button class="icw" onclick="icSet('u:img/ui/vip_star.svg')" title="Oq yulduz"><img src="img/ui/vip_star.svg" alt=""></button>${ICOPT.map(n => `<button onclick="icSet('${n}')">${I(n, '')}</button>`).join('')}</div>
   <div class="ice"><input id="icem" maxlength="8" placeholder="yoki emoji, masalan 🎁" autocomplete="off"><button class="pill3 bl sbtn" onclick="icSet('e:'+$('icem').value.trim())">Qo'yish</button>
   <label class="pill3 pk sbtn icup">🖼 Rasm<input type="file" accept="image/png,image/webp,image/jpeg" onchange="icUp(this)"></label></div>
   <div style="display:flex;gap:8px"><button class="ob pill3 gy" onclick="icReset()">Hammasini asl holiga</button><button class="ob pill3 gr" onclick="icSave()">Saqlash</button></div><div id="out"></div>`, 'icm');
@@ -1545,6 +1624,16 @@ function icSet(v) { if (!v || v === 'e:') return; if (v.startsWith('e:') && !has
 function icOne() { delete icDraft[icK]; icPrev(icK); hap('light'); }
 function icReset() { icDraft = {}; document.querySelectorAll('.ick button').forEach(b => icPrev(b.dataset.k)); }
 async function icSave() { const r = await api('panel', { action: 'icons', icons: icDraft }); out(r); if (r.ok) applyIcons(r.icons); }
+// admin badge: ko'rinishi va ikon yuklash
+function bdgPrev() { const v = ($('pf_badge') || {}).value || '', e = $('bdgpv'); if (e) e.innerHTML = v ? bdg([{ t: v.trim(), c: ($('pf_color') || {}).value || '#2ea8ff' }]) : ''; }
+async function icFile(f) {
+  const img = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = URL.createObjectURL(f); });
+  const c = document.createElement('canvas'); c.width = c.height = 128; const k = Math.min(128 / img.width, 128 / img.height), w = img.width * k, h = img.height * k;
+  c.getContext('2d').drawImage(img, (128 - w) / 2, (128 - h) / 2, w, h);
+  const blob = await new Promise(ok => c.toBlob(ok, 'image/png'));
+  return (await fetch('/api/icupload', { method: 'POST', headers: { 'x-init': initData, 'Content-Type': 'image/png' }, body: blob })).json();
+}
+async function bdgUp(inp) { const f = inp.files && inp.files[0]; inp.value = ''; if (!f) return; try { toast('⏳ Yuklanmoqda...'); const r = await icFile(f); if (!r.ok) return toast(r.msg || 'Xato'); $('pf_badge').value = 'u:' + r.url; bdgPrev(); toast('✅ Ikon qo\'yildi — «Bajarish»ni bosing'); } catch (e) { toast("Rasmni o'qib bo'lmadi"); } }
 // o'z rasmingiz: 128×128 ga kichraytiriladi (shaffoflik saqlanadi) va yuklanadi
 async function icUp(inp) {
   const f = inp.files && inp.files[0]; inp.value = ''; if (!f) return;
@@ -1742,13 +1831,15 @@ const PT = [
   { k: 'banned', p: 'ban', i: '📋', t: 'Bloklanganlar', f: [] },
   { k: 'hearts', p: 'hearts', i: '❤️', t: 'Mrbon ±', f: [['id', 'Foydalanuvchi ID'], ['amount', 'Miqdor (50 yoki -20)']] },
   { k: 'stats', p: 'stats', i: '📊', t: 'Statistika', f: [] },
-  { k: 'addAdmin', cr: 1, i: '👮', t: "Admin qo'shish", f: [['id', 'Foydalanuvchi ID'], ['badge', 'Badge yozuvi (masalan MODER)'], ['color', 'Badge rangi']] },
+  { k: 'addAdmin', cr: 1, i: '👮', t: "Admin qo'shish", f: [['id', 'Foydalanuvchi ID'], ['badge', 'Badge: yozuv (MODER), emoji yoki ikon'], ['color', 'Badge rangi']] },
   { k: 'removeAdmin', cr: 1, i: '➖', t: 'Adminni ayirish', f: [['id', 'Admin ID']] },
   { k: 'perms', cr: 1, i: '🔐', t: 'Ruxsatlar', f: [] },
   { k: 'ceo', cr: 1, i: '👑', t: 'CEO berish', f: [['id', 'Foydalanuvchi ID'], ['on', 'Amal'], ['text', "Badge nomi (bo'sh = CEO)"], ['color', 'Badge rangi']] },
   { k: 'cbadge', cr: 1, co: 1, i: '🏷', t: 'Mening yozuvim', f: [['text', 'Yozuv (masalan CREATOR)'], ['ccolor', 'Rangi']] },
   { k: 'daily', cr: 1, co: 1, i: '📅', t: 'Kunlik bonus', f: [['d', '5 kunlik bonus (1…5-kun), masalan: 100 200 300 400 500']] },
   { k: 'icons', cr: 1, co: 1, i: '🎛', t: 'Ikonlar', f: [] },
+  { k: 'season', cr: 1, co: 1, i: '🌸', t: 'Fasl mavzusi', f: [] },
+  { k: 'ceoroom', cr: 1, co: 1, i: '🛋', t: 'CEO xonasi nomi', f: [['text', 'Xona nomi (doimiy CEO uchun maxfiy xona)']] },
   { k: 'items', cr: 1, co: 1, i: '🛠', t: 'Rasm va narxlar', f: [] },
   { k: 'sub', cr: 1, co: 1, i: '📢', t: 'Kanal obunasi', f: [] },
   { k: 'gw', cr: 1, co: 1, i: '💝', t: 'Kanalda mrbon', f: [] },
@@ -1765,10 +1856,12 @@ function panel() {
   <p style="text-align:center;color:var(--t2);font-size:11px;font-weight:700;margin:10px 0 0">Stol qulfi va foni: ☰ menyuda</p>`);
 }
 function pForm(k) {
-  if (k === 'perms') return permsUI(); if (k === 'icons') return iconsUI(); if (k === 'items') return itemsUI(); if (k === 'sub') return subUI(); if (k === 'gw') return gwUI(); if (k === 'gprice') return gpriceUI(); if (k === 'bprice') return bpriceUI(); const x = PT.find(q => q.k === k);
+  if (k === 'perms') return permsUI(); if (k === 'icons') return iconsUI(); if (k === 'season') return seasonUI();
+  if (k === 'ceoroom') api('panel', { action: 'ceoroomGet' }).then(r => { if (r.ok && $('pf_text')) $('pf_text').value = r.name; }); if (k === 'items') return itemsUI(); if (k === 'sub') return subUI(); if (k === 'gw') return gwUI(); if (k === 'gprice') return gpriceUI(); if (k === 'bprice') return bpriceUI(); const x = PT.find(q => q.k === k);
   const fld = ([n, ph]) => n === 'color' || n === 'ccolor' ? `<label class="pl">${ph}<input id="pf_${n}" type="color" value="${n === 'ccolor' ? '#ff3b6b' : k === 'ceo' ? '#ffb300' : '#2ea8ff'}" style="height:42px;padding:2px"></label>`
     : n === 'on' ? `<label class="pl">${ph}<select id="pf_on"><option value="1">Berish</option><option value="">Olish</option></select></label>`
-    : `<label class="pl">${ph}<input id="pf_${n}" ${['id', 'min', 'days', 'n', 'p', 'b'].includes(n) ? 'inputmode="numeric"' : ''} ${n === 'badge' || ((k === 'cbadge' || k === 'ceo') && n === 'text') ? 'maxlength="14"' : ''}></label>`;
+    : n === 'badge' ? `<label class="pl">${ph}<span class="bdrow"><input id="pf_badge" maxlength="60" placeholder="MODER yoki 😎" oninput="bdgPrev()"><label class="pill3 pk sbtn icup">🖼 Ikon<input type="file" accept="image/png,image/webp,image/jpeg" onchange="bdgUp(this)"></label></span><span id="bdgpv" class="bdpv"></span></label>`
+    : `<label class="pl">${ph}<input id="pf_${n}" ${['id', 'min', 'days', 'n', 'p', 'b'].includes(n) ? 'inputmode="numeric"' : ''} ${(k === 'cbadge' || k === 'ceo') && n === 'text' ? 'maxlength="14"' : ''}></label>`;
   modal(`<button class="bk" onclick="panel()">‹</button><p class="mt" style="margin-top:-26px">${x.i} ${x.t}</p>${x.f.map(fld).join('')}${x.f.length ? `<button class="ob pill3 gr" onclick="pa('${k}')">Bajarish</button>` : ''}<div id="out"></div>`);
   if (k === 'cbadge') { const b = (me.badges || [])[0]; if (b) { $('pf_text').value = b.t; $('pf_ccolor').value = b.c; } }
   if (k === 'refcfg') api('ref').then(r => { if (r.ok && $('pf_n')) { $('pf_n').value = r.n; $('pf_p').value = r.p; $('pf_b').value = r.b; } });
@@ -1784,7 +1877,7 @@ const PN = { ban: '🚫 Ban', hearts: '❤ Mrbon', stats: '📊 Statistika', bg:
 async function permsUI() {
   const r = await api('panel', { action: 'adminList' }); if (!r.ok) return out(r);
   modal(`<button class="bk" onclick="panel()">‹</button><p class="mt" style="margin-top:-26px">🔐 Admin ruxsatlari</p>
-  ${r.list.length ? r.list.map(a => `<div class="ar2"><div style="font-weight:700;font-size:13px;margin-bottom:5px"><span class="bd" style="background:${esc(a.color)}">${esc(a.badge)}</span>${esc(a.name)} <small style="color:var(--t2)">${esc(a.id)}</small></div><div class="chips">${Object.keys(PN).map(p => `<button class="chip ${a.perms.includes(p) ? 'on' : ''}" data-p="${p}" onclick="togP('${esc(a.id)}',this)">${PN[p]}</button>`).join('')}</div></div>`).join('') : '<p style="text-align:center;color:var(--t2);font-size:13px">Adminlar yo\'q</p>'}
+  ${r.list.length ? r.list.map(a => `<div class="ar2"><div style="font-weight:700;font-size:13px;margin-bottom:5px">${bdg([{ t: a.badge, c: a.color }])}${esc(a.name)} <small style="color:var(--t2)">${esc(a.id)}</small></div><div class="chips">${Object.keys(PN).map(p => `<button class="chip ${a.perms.includes(p) ? 'on' : ''}" data-p="${p}" onclick="togP('${esc(a.id)}',this)">${PN[p]}</button>`).join('')}</div></div>`).join('') : '<p style="text-align:center;color:var(--t2);font-size:13px">Adminlar yo\'q</p>'}
   ${r.ceo.length ? `<div class="sec">CEO (barcha ruxsatlar)</div>${r.ceo.map(c => `<div style="font-size:13px;font-weight:600">👑 ${esc(c.name)} <small style="color:var(--t2)">${esc(c.id)}</small></div>`).join('')}` : ''}<div id="out"></div>`);
 }
 async function togP(id, el) { el.classList.toggle('on'); const ps = [...el.parentNode.querySelectorAll('.chip.on')].map(c => c.dataset.p); const r = await api('panel', { action: 'setPerms', id, perms: ps }); if (!r.ok) { el.classList.toggle('on'); out(r); } }

@@ -37,12 +37,15 @@ function needG(r) {
 }
 function roomState(r) {
   return { t: 'room', media: mview(r), id: r.id, state: r.state, turn: r.turn, target: r.target, need: r.state === 'wait' ? needG(r) : '',
+    name: r.id === core.CEO_ROOM ? core.ceoRoomName() : undefined, hid: r.id === core.CEO_ROOM ? 1 : 0,
     seats: r.seats.map(u => u ? card(u) : null), chat: r.chat.slice(-30), locked: r.locked, theme: r.theme, img: r.img || '', bottle: r.bottle || 'green', btBy: r.btBy ? { name: r.btBy.name, left: Math.max(0, r.btBy.until - Date.now()) } : null, deco: r.deco, lips: r.lips, kc: r.kc, kicks: kview(r), owner: ownerOf(r.id) };
 }
 function ownerOf(id) { const t = db.tables[id]; if (!t || !t.owner) return null; const u = db.users[t.owner]; return u ? { id: u.id, name: u.name } : null; }
 const banLeft = (uid, id) => { const b = bans.get(id + ':' + uid); if (!b) return 0; if (b <= Date.now()) { bans.delete(id + ':' + uid); return 0; } return b - Date.now(); };
 function access(uid, id) {
-  id = +id; const staff = core.isAdmin(uid), sp = core.SPECIAL.includes(id);
+  id = +id;
+  if (id === core.CEO_ROOM) { if (core.isSuper(uid)) return ''; const r = rooms.get(id); return r && r.inv && r.inv.has(String(uid)) ? '' : "Stol raqami noto'g'ri"; }   // borligi ham bilinmaydi
+  const staff = core.isAdmin(uid), sp = core.SPECIAL.includes(id);
   const bl = core.isCreator(uid) ? 0 : banLeft(uid, id);
   if (bl) return `⛔ Siz ${id}-stoldan haydalgansiz. ${Math.ceil(bl / 60000)} daqiqadan keyin kira olasiz`;
   if (id === 7) return staff || core.hasVip(user(uid)) ? '' : '👑 7-stol faqat VIP foydalanuvchilar uchun';
@@ -59,15 +62,15 @@ function bestSeat(r) {
 }
 function join(ws, want, skip) {   // want: stol raqami (raqam orqali kirish — bo'lmasa ochiladi)
   let r = null; want = +want || 0;
-  if (want && !access(ws.uid, want)) { r = rooms.get(want) || (core.SPECIAL.includes(want) || (want >= 1 && want <= 999999) ? newRoom(want) : null); if (r && members(r).length >= SEATS) { notice(ws, "Stol to'lgan"); r = null; } }
+  if (want && !access(ws.uid, want)) { r = rooms.get(want) || (core.SPECIAL.includes(want) || (want >= 1 && want <= 999999) || (want === core.CEO_ROOM && core.isSuper(ws.uid)) ? newRoom(want) : null); if (r && members(r).length >= SEATS) { notice(ws, "Stol to'lgan"); r = null; } }
   if (!r) {
-    const ok = x => x.id !== skip && !core.SPECIAL.includes(x.id) && !x.locked && !banLeft(ws.uid, x.id) && members(x).length < SEATS && members(x).length >= 1;
+    const ok = x => x.id !== skip && !core.SPECIAL.includes(x.id) && x.id !== core.CEO_ROOM && !x.locked && !banLeft(ws.uid, x.id) && members(x).length < SEATS && members(x).length >= 1;
     const g = user(ws.uid).gender, list = [...rooms.values()].filter(ok);
     // avval qarama-qarshi jins kutayotgan stolni tanlaymiz
     r = list.find(x => x.state === 'wait' && needG(x) === g) || list[0] || newRoom();
   }
   const uid = ws.uid, seat = bestSeat(r); r.seats[seat] = uid; ws.room = r.id;
-  { const u = user(uid); u.rt = [r.id, ...(u.rt || []).filter(x => x !== r.id)].slice(0, 10); }   // so'nggi 10 ta stol
+  if (r.id !== core.CEO_ROOM) { const u = user(uid); u.rt = [r.id, ...(u.rt || []).filter(x => x !== r.id)].slice(0, 10); }   // so'nggi 10 ta stol (maxfiy xona yozilmaydi)
   { const u = user(uid); delete u.deco; delete u.lipsT; delete r.deco[uid]; delete r.lips[uid]; r.kc[uid] = 0; }   // stolga har kirishda toza: sovg'alar va o'pich izlari yo'q
   send(ws, roomState(r)); bcast(r, { t: 'join', seat, p: card(uid), deco: r.deco[uid] || null, lips: r.lips[uid] ? 1 : 0 });
   if (r.state === 'wait') nextTurn(r);
@@ -76,11 +79,19 @@ function stopKick(r, uid) { const k = r.kicks.get(uid); if (k) { clearTimeout(k.
 function leave(ws) {
   const r = rooms.get(ws.room); if (!r) return; const uid = ws.uid, seat = seatOf(r, uid);
   if (seat < 0) return; r.seats[seat] = null; delete r.deco[uid]; delete r.lips[uid]; delete r.kc[uid]; ws.room = null; bcast(r, { t: 'leave', seat, uid });
+  if (r.id === core.CEO_ROOM && core.isSuper(uid)) { closeCeo(r); return; }
   stopKick(r, uid); for (const [t, k] of r.kicks) if (k.by === uid) { /* haydovchi ketsa ham haydash davom etadi */ }
   if (!members(r).length) { clearTimeout(r.timer); for (const k of r.kicks.values()) clearTimeout(k.timer); rooms.delete(r.id); return; }
   if (r.state !== 'wait' && (members(r).length < 2 || needG(r))) return toWait(r);
   if (r.turn === uid || ((r.state === 'choose' || r.state === 'spin') && r.target === uid)) nextTurn(r);
 }
+// maxfiy xona: egasi chiqsa — qolganlar oddiy stollarga o'tkaziladi va xona yo'qoladi
+function closeCeo(r) {
+  clearTimeout(r.timer); for (const k of r.kicks.values()) clearTimeout(k.timer);
+  const left = members(r).map(u => online.get(u)).filter(Boolean); r.seats.fill(null); rooms.delete(r.id);
+  for (const w of left) { w.room = null; notice(w, '🚪 Xona yopildi — boshqa stolga o\'tdingiz'); join(w, 0, r.id); }
+}
+function ceoRename(name) { const r = rooms.get(core.CEO_ROOM); if (r) bcast(r, { t: 'rname', name }); }
 function toWait(r) { clearTimeout(r.timer); r.state = 'wait'; r.turn = r.target = null; r.ch = {}; bcast(r, { t: 'wait', need: needG(r) }); }
 function nextTurn(r) {
   clearTimeout(r.timer);
@@ -175,7 +186,7 @@ function itemsGet(uid, ty) {
   const M = imgMaps();
   if (ty === 'gift') return { ok: true, ty, list: loadGifts().map(g => ({ k: g.gk, img: g.e, img0: g.e0 || g.e, ov: !!g.e0, p: g.c, p0: g.c0, m: g.m ? 1 : 0, kind: g.kind || '' })) };
   if (ty === 'bottle') return { ok: true, ty, list: core.BOTTLES.map(b => ({ k: b[0], n: b[1], img: M.bimg[b[0]] || `img/bottles/${b[0]}.webp`, img0: `img/bottles/${b[0]}.webp`, ov: !!M.bimg[b[0]], p: core.btPrice(b), p0: b[2] })) };
-  if (ty === 'frame') return { ok: true, ty, list: core.FRAMES.map(f => ({ k: f[0], n: f[1], c: f[2], v: f[3], img: M.fimg[f[0]] ? M.fimg[f[0]].u : '', ov: !!M.fimg[f[0]], p: core.frPrice(f), p0: f[3] })) };
+  if (ty === 'frame') return { ok: true, ty, list: core.FRAMES.map(f => ({ k: f[0], n: f[1], c: f[2], v: f[3], img: M.fimg[f[0]] ? M.fimg[f[0]].u : '', ov: !!M.fimg[f[0]], p: core.frPrice(f), p0: core.frBase(f) })) };
   if (ty === 'np' || ty === 'nn') return { ok: true, ty, list: core.NAMEPLATES.map(f => ({ k: f[0], n: f[1], img: M.npimg[f[0]] ? M.npimg[f[0]].u : `img/nameplates/${f[0]}.webp`, img0: `img/nameplates/${f[0]}.webp`, ov: !!M.npimg[f[0]], p: ty === 'np' ? core.npC(f) : core.npN(f), p0: f[2] })) };
   return { ok: false, msg: "Noma'lum bo'lim" };
 }
@@ -184,7 +195,7 @@ function itemsSave(uid, b) {
   const ty = String(b.ty || ''); if (!TYPES[ty]) return { ok: false, msg: "Noma'lum bo'lim" };
   const imgs = b.imgs && typeof b.imgs === 'object' && !Array.isArray(b.imgs) ? b.imgs : {}, meta = b.meta && typeof b.meta === 'object' ? b.meta : {};
   const keys = new Set(ty === 'gift' ? loadGifts().map(g => g.gk) : ty === 'bottle' ? core.BOTTLES.map(x => x[0]) : ty === 'frame' ? core.FRAMES.map(x => x[0]) : core.NAMEPLATES.map(x => x[0]));
-  const pkeys = ty === 'frame' ? new Set(core.FRAMES.filter(f => f[2] === 'b').map(f => f[0])) : keys;   // narx faqat sotiladigan ramkalarda
+  const pkeys = ty === 'frame' ? new Set(core.FRAMES.filter(core.frSell).map(f => f[0])) : ty === 'np' || ty === 'nn' ? new Set(core.NAMEPLATES.filter(f => f[3] === undefined).map(f => f[0])) : keys;   // narx faqat sotiladiganlarda
   const store = { gift: 'gprice', bottle: 'bprice', frame: 'fprice', np: 'npprice', nn: 'nnprice' }[ty];
   const ps = priceSet(store, pkeys, b.prices); if (ps.err) return { ok: false, msg: ps.err };
   // rasmlar
@@ -348,11 +359,16 @@ function chat(ws, m) {
   if (men.length) msg.men = men.map(u => ({ id: u, n: user(u).name }));
   r.chat.push(msg); if (r.chat.length > 50) r.chat.shift(); bcast(r, msg);
 }
-dm.setOnline(uid => { const w = online.get(String(uid)); return w && w.readyState === 1 ? { room: w.room || 0 } : null; });
+dm.setOnline(uid => { const w = online.get(String(uid)); return w && w.readyState === 1 ? { room: w.room === core.CEO_ROOM ? 0 : w.room || 0 } : null; });
+dm.setInvHook((from, to, id) => {
+  if (id !== core.CEO_ROOM) return { ok: true };
+  const r = rooms.get(id); if (!core.isSuper(from) || !r || seatOf(r, from) < 0) return { ok: false, msg: "Taklif yuborib bo'lmaydi" };
+  (r.inv = r.inv || new Set()).add(String(to)); return { ok: true, name: core.ceoRoomName() };
+});
 function connect(ws, u, noJoin) {
   const old = online.get(u.id); if (old && old !== ws) { send(old, { t: 'kicked', msg: 'Boshqa qurilmadan kirildi' }); old.close(); }
   ws.uid = u.id; online.set(u.id, ws); core.adminDay(u.id);   // admin: yangi kunda balans 11 000
-  send(ws, Object.assign({ t: 'hello', me: Object.assign(card(u.id), { bd: u.bd || '', tour: u.tour || 0 }), gifts: loadGifts(), gestures: gestList(), levels: core.LEVELS, emoji: core.canEmoji(u.id), icons: db.icons || {}, blk: u.blk || [], dmu: dm.unreadTotal(u.id) }, imgMaps()));
+  send(ws, Object.assign({ t: 'hello', me: Object.assign(card(u.id), { bd: u.bd || '', tour: u.tour || 0 }), gifts: loadGifts(), gestures: gestList(), levels: core.LEVELS, emoji: core.canEmoji(u.id), icons: db.icons || {}, season: core.seasonOf(), blk: u.blk || [], dmu: dm.unreadTotal(u.id) }, imgMaps()));
   if (u.vipMsg) { const on = u.vipMsg === 'on'; delete u.vipMsg; setTimeout(() => notice(ws, on ? '👑 Telegram Premium aniqlandi — siz endi VIPsiz!' : "Telegram Premium tugagan — VIP o'chirildi. Premium pass bilan yana VIP bo'lishingiz mumkin"), 1500); }
   send(ws, costs(u.id));
   if (!noJoin) join(ws);
@@ -360,23 +376,25 @@ function connect(ws, u, noJoin) {
 function disconnect(ws) { if (ws.uid && online.get(ws.uid) === ws) online.delete(ws.uid); leave(ws); }
 core.setHooks(uid => { const ws = online.get(String(uid)); if (ws) { send(ws, { t: 'banned' }); ws.close(); } }, () => online.size, (uid, o) => send(online.get(String(uid)), o),
   icons => { const s = JSON.stringify({ t: 'icons', icons }); for (const w of online.values()) if (w.readyState === 1) w.send(s); },
-  uid => { const w = online.get(String(uid)); const r = w && rooms.get(w.room); if (!r) return; const i = seatOf(r, String(uid)); if (i >= 0) bcast(r, { t: 'card', seat: i, p: card(String(uid)) }); });
+  uid => { const w = online.get(String(uid)); const r = w && rooms.get(w.room); if (!r) return; const i = seatOf(r, String(uid)); if (i >= 0) bcast(r, { t: 'card', seat: i, p: card(String(uid)) }); },
+  s => { const m = JSON.stringify({ t: 'season', s }); for (const w of online.values()) if (w.readyState === 1) w.send(m); });
 function recent(uid) {   // so'nggi stollar + o'yindagi sovg'a yuborganlar
   const u = user(uid);
-  const tables = (u.rt || []).map(id => { const r = rooms.get(id); return { id, n: r ? members(r).length : 0, locked: r ? r.locked : false, ban: !!banLeft(uid, id), cur: online.get(String(uid)) && online.get(String(uid)).room === id }; });
-  const givers = (u.gfr || []).map(gid => { const w = online.get(gid), r = w && rooms.get(w.room); if (!r || seatOf(r, gid) < 0) return null; const x = user(gid);
+  const tables = (u.rt || []).filter(id => id !== core.CEO_ROOM).map(id => { const r = rooms.get(id); return { id, n: r ? members(r).length : 0, locked: r ? r.locked : false, ban: !!banLeft(uid, id), cur: online.get(String(uid)) && online.get(String(uid)).room === id }; });
+  const givers = (u.gfr || []).map(gid => { const w = online.get(gid), r = w && rooms.get(w.room); if (!r || r.id === core.CEO_ROOM || seatOf(r, gid) < 0) return null; const x = user(gid);
     return { id: gid, name: x.name, photo: x.photo || '', gender: x.gender || '', age: x.age || 0, room: r.id, n: members(r).length, locked: r.locked }; }).filter(Boolean);
   return { tables, givers };
 }
 function list(uid) {
   const rs = [...rooms.values()];
-  return { rooms: rs.filter(r => !core.SPECIAL.includes(r.id)).map(r => ({ id: r.id, n: members(r).length, locked: r.locked, ban: !!banLeft(uid, r.id) })).sort((a, b) => a.id - b.id),
+  const cr = core.isSuper(uid) ? rooms.get(core.CEO_ROOM) : null;
+  return { ceo: core.isSuper(uid) ? { id: core.CEO_ROOM, name: core.ceoRoomName(), n: cr ? members(cr).length : 0 } : undefined, rooms: rs.filter(r => !core.SPECIAL.includes(r.id) && r.id !== core.CEO_ROOM).map(r => ({ id: r.id, n: members(r).length, locked: r.locked, ban: !!banLeft(uid, r.id) })).sort((a, b) => a.id - b.id),
     special: core.SPECIAL.filter(id => id === 7 || core.tableFree(id) || core.onSale(id)).map(id => { const r = rooms.get(id), t = db.tables[id] || {}; return { id, vip: id === 7, n: r ? members(r).length : 0, price: id === 7 ? 0 : core.TPRICE[id], owner: t.owner ? (ownerOf(id) || {}).name || 'Egasi' : null, mine: !!(t.owner && String(t.owner) === String(uid)), can: !access(uid, id), locked: r ? r.locked : !!t.locked, sold: id === 7 || core.tableFree(id) }; }) };
 }
 function switchRoom(ws, id) {
   const cur = ws.room; id = +id || 0;
   if (id && id === cur) return;
-  if (id) { const why = access(ws.uid, id); if (why) return notice(ws, why); const r = rooms.get(id); if (r && members(r).length >= SEATS) return notice(ws, "Stol to'lgan"); if (!r && !core.SPECIAL.includes(id) && !(id >= 1 && id <= 999999)) return notice(ws, "Stol raqami noto'g'ri"); }
+  if (id) { const why = access(ws.uid, id); if (why) return notice(ws, why); const r = rooms.get(id); if (r && members(r).length >= SEATS) return notice(ws, "Stol to'lgan"); if (!r && !core.SPECIAL.includes(id) && !(id >= 1 && id <= 999999) && !(id === core.CEO_ROOM && core.isSuper(ws.uid))) return notice(ws, "Stol raqami noto'g'ri"); }
   leave(ws); join(ws, id || 0, cur);
 }
 function canManage(ws, perm) { const r = rooms.get(ws.room); if (!r) return null; const t = db.tables[r.id]; return (core.can(ws.uid, perm) || (t && String(t.owner) === ws.uid)) ? r : null; }
@@ -425,4 +443,4 @@ function bottle(ws, m) {
   r.bottle = b[0]; r.btBy = { id: ws.uid, name: u.name, until: now + BT_LOCK }; persist(r); touch();
   bcast(r, { t: 'bottle', k: b[0], n: b[1], by: u.name, uid: ws.uid, left: BT_LOCK });
 }
-module.exports = { itemsGet, itemsSave, imgMaps, giftPrice, bottlePrice, bottle, recent, media, mediaStop, mediaEnd, gift, gesture, kick, save, list, switchRoom, lock, theme, access, connect, disconnect, spin, choice, chat, send, online, leave, join, rooms };
+module.exports = { ceoRename, itemsGet, itemsSave, imgMaps, giftPrice, bottlePrice, bottle, recent, media, mediaStop, mediaEnd, gift, gesture, kick, save, list, switchRoom, lock, theme, access, connect, disconnect, spin, choice, chat, send, online, leave, join, rooms };

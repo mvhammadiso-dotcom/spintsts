@@ -83,7 +83,7 @@ function dmDrop() {
   const p = dmP; if (!p) return;
   const canInv = !!(inGame && room), inRoom = !!(p.online && p.room), here = inRoom && room && room.id === p.room;
   const d = document.createElement('div'); d.id = 'dmdrop';
-  d.innerHTML = `<button class="${canInv ? '' : 'off'}" onclick="dmDo('inv')"><span class="di bl">📨</span><div><b>O'z stolimga chaqirish</b><small>${canInv ? `${room.id}-stolga taklif` : "Avval o'yinga kiring"}</small></div></button>
+  d.innerHTML = `<button class="${canInv ? '' : 'off'}" onclick="dmDo('inv')"><span class="di bl">📨</span><div><b>O'z stolimga chaqirish</b><small>${canInv ? (room.name ? `${esc(room.name)}ga taklif` : `${room.id}-stolga taklif`) : "Avval o'yinga kiring"}</small></div></button>
     <button class="${inRoom && !here ? '' : 'off'}" onclick="dmDo('go')"><span class="di gr">🍾</span><div><b>Uning stoliga kirish</b><small>${here ? 'Siz shu stoldasiz' : inRoom ? `${p.room}-stol` : "Hozir o'yinda emas"}</small></div></button>
     <button class="dng" onclick="dmDo('blk')"><span class="di rd">${dmBlk ? '✅' : '🚫'}</span><div><b>${dmBlk ? 'Blokdan chiqarish' : 'Bloklash'}</b><small>Faqat chat uchun</small></div></button>`;
   $('dmv').appendChild(d); $('dmk').classList.add('on');
@@ -117,7 +117,7 @@ function bub(m) {
     ${m.rp ? `<div class="rq" onclick="event.stopPropagation();jumpTo('${m.rp.id}')"><b>${m.rp.f === me.id ? TRs('Siz') : esc(dmP ? dmP.name : '')}</b>${emoHtml(esc(m.rp.t))}</div>` : ''}
     ${m.img ? `<img class="dimg" src="${esc(m.img)}" alt="" onload="dmImgL()" onerror="this.outerHTML='<div class=&quot;dimg bad&quot;>🖼 Rasm mavjud emas</div>'" onclick="event.stopPropagation();viewImg('${esc(m.img)}')">` : ''}
     ${m.v ? `<div class="vc" data-src="${esc(m.v)}" data-d="${m.d || 0}" onclick="event.stopPropagation();playVoice(this)"><span class="b3 vpl">${I('play', '')}</span><div class="vbar"><i></i></div><span class="vt">${fmtDur(m.d || 0)}</span><button class="vrp" title="Javob berish" onclick="event.stopPropagation();setReply('${m.id}')">${I('reply', '')}</button></div>` : ''}
-    ${m.inv ? `<div class="dinv">🍾 <b>${m.inv}-stolga</b> taklif ${mine ? '' : `<button class="pill3 gr sbtn" onclick="event.stopPropagation();goTable(${m.inv})">Qo'shilish</button>`}</div>` : ''}
+    ${m.inv ? `<div class="dinv">🍾 <b>${esc(m.invn ? m.invn + 'ga' : m.inv + '-stolga')}</b> taklif ${mine ? '' : `<button class="pill3 gr sbtn" onclick="event.stopPropagation();goTable(${m.inv})">Qo'shilish</button>`}</div>` : ''}
     ${m.t ? `<div class="tx">${emoHtml(esc(m.t))}${meta}</div>` : `<div class="mtr">${meta}</div>`}</div>${reactsHtml(m)}</div>`;
 }
 function dmWire() { $('dmm').querySelectorAll('.dmbb:not([data-w])').forEach(el => { el.dataset.w = 1; const id = el.parentNode.dataset.id; swipeReply(el, () => setReply(id), () => msgAct(id)); }); }
@@ -214,7 +214,7 @@ function dmOn(m) {
     if (m.m.f === me.id) return;
     dmUnread++; dmBadge(); sfx('bell'); hap('light');
     if (document.querySelector('#msgs.on')) { if (!$('msq').classList.contains('on')) openMsgs(); return; }
-    const n = $('dmn'); n.innerHTML = `${av({ id: m.peer, name: m.name || '?' })}<div><b>${esc(m.name || '')}</b><span>${emoHtml(esc(m.m.t || (m.m.v ? '🎤 Ovozli xabar' : m.m.img ? '📷 Rasm' : m.m.inv ? `🍾 ${m.m.inv}-stolga taklif` : '')))}</span></div>`;
+    const n = $('dmn'); n.innerHTML = `${av({ id: m.peer, name: m.name || '?' })}<div><b>${esc(m.name || '')}</b><span>${emoHtml(esc(m.m.t || (m.m.v ? '🎤 Ovozli xabar' : m.m.img ? '📷 Rasm' : m.m.inv ? `🍾 ${m.m.invn ? m.m.invn + 'ga' : m.m.inv + '-stolga'} taklif` : '')))}</span></div>`;
     n.onclick = () => { n.classList.remove('on'); openDM(m.peer); }; n.classList.remove('on'); void n.offsetWidth; n.classList.add('on'); clearTimeout(dmOn.t); dmOn.t = setTimeout(() => n.classList.remove('on'), 4500);
   } else if (m.t === 'dmEdit') { if (dmPeer === m.peer) dmUpsert(m.m); }
   else if (m.t === 'dmReact') { if (dmPeer === m.peer) { const x = dmMsgs.find(y => y.id === m.id); if (x) { x.rc = Object.keys(m.rc).length ? m.rc : undefined; dmUpsert(x); } } }

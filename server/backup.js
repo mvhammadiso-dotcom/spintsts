@@ -1,6 +1,6 @@
 // To'liq zaxira: baza (db.json) + creator yuklagan rasmlar (sovg'a/butilka/ramka/chat ramka), ikonlar va stol fonlari — bitta zip.
 // Tiklash: zip (yoki eski db.json) faylini botga «/restore» izohi bilan yuborish.
-const fs = require('fs'), path = require('path'), D = require('./db'), { zip, unzip } = require('./zip');
+const fs = require('fs'), path = require('path'), zlib = require('zlib'), crypto = require('crypto'), D = require('./db'), { zip, unzip } = require('./zip');
 // papka va ruxsat etilgan fayl nomlari (boshqa narsa yozilmaydi — xavfsizlik)
 const DIRS = [['items', /^[a-z0-9_]{1,48}~[0-9a-f]{12}(_[LMR])?\.(png|webp|jpg)$/], ['icons', /^ic_[0-9a-f]{16}\.(png|webp|jpg)$/], ['media', /^bg_[0-9a-f]{16}\.(png|webp|jpg)$/]];
 const LIM = 19 * 1024 * 1024;   // Telegram bot 20 MB gacha faylni yuklab ola oladi — tiklash ishlashi uchun
@@ -13,19 +13,30 @@ function build() {
   }
   return { buf: zip(files), n, skipped };
 }
-function restore(buf, name) {
+// rasm papkalaridagi fayllar ro'yxati — o'zgarganini bilish uchun (to'liq zaxira faqat shunda qayta yuboriladi)
+function list() { const out = []; for (const [d, rx] of DIRS) { try { for (const f of fs.readdirSync(path.join(D.DIR, d))) if (rx.test(f)) out.push(d + '/' + f); } catch {} } return out.sort(); }
+const sig = () => { const l = list(); return l.length ? crypto.createHash('sha1').update(l.join('|')).digest('hex').slice(0, 16) : ''; };
+// avto-nusxa: faqat baza, siqilgan (kichik — tez-tez yangilanadi)
+function dbGz() { const s = JSON.stringify(D.db); return { buf: zlib.gzipSync(s), hash: crypto.createHash('sha1').update(s).digest('hex') }; }
+// opt.merge — tiklash paytida yangi kirganlar o'chmaydi; opt.filesOnly — faqat rasmlar (baza tegilmaydi)
+function restore(buf, name, opt = {}) {
   let j, files = 0;
-  if (/\.json$/i.test(name || '') || buf[0] === 0x7b) j = JSON.parse(buf.toString('utf8'));   // eski zaxira: faqat db.json
+  if (buf[0] === 0x1f && buf[1] === 0x8b) buf = zlib.gunzipSync(buf);   // avto-nusxa (.json.gz)
+  if (/\.json(\.gz)?$/i.test(name || '') || buf[0] === 0x7b) { if (opt.filesOnly) return { users: 0, files: 0 }; j = JSON.parse(buf.toString('utf8')); }   // eski zaxira: faqat db.json
   else {
     const ents = unzip(buf), dbe = ents.find(e => e.name === 'db.json'); if (!dbe) throw new Error("zip ichida db.json yo'q");
-    j = JSON.parse(dbe.data.toString('utf8')); if (!j || typeof j.users !== 'object') throw new Error('db.json emas');
+    if (!opt.filesOnly) { j = JSON.parse(dbe.data.toString('utf8')); if (!j || typeof j.users !== 'object') throw new Error('db.json emas'); }
     for (const e of ents) {
       const parts = e.name.split('/'); if (parts.length !== 2) continue; const [d, f] = parts, def = DIRS.find(x => x[0] === d);
       if (!def || !def[1].test(f)) continue;
       fs.mkdirSync(path.join(D.DIR, d), { recursive: true }); fs.writeFileSync(path.join(D.DIR, d, f), e.data); files++;
     }
   }
+  if (opt.filesOnly) return { users: 0, files };
   if (!j || typeof j.users !== 'object') throw new Error('db.json emas');
-  D.replaceAll(j); return { users: Object.keys(j.users).length, files };
+  const cur = opt.merge ? D.db.users : null;
+  D.replaceAll(j);
+  if (cur) for (const k of Object.keys(cur)) if (!D.db.users[k]) D.db.users[k] = cur[k];
+  return { users: Object.keys(D.db.users).length, files };
 }
-module.exports = { build, restore };
+module.exports = { build, restore, sig, dbGz };

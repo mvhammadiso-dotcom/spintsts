@@ -230,3 +230,36 @@ Admin/creator menyusi botda: /admin, /creator; o'yinda ☰ → 🛡 panel.
 - MrCoin ikonkasi: `public/img/ui/mrcoin.svg` (o'zimiz chizgan oltin tabassum tanga); 🪙 belgisi ham avtomatik shu ikonkaga almashadi.
 - G'ildirak ekrani telefon balandligiga moslashadi (yopish tugmasi doim ko'rinadi), sonlar hammasi radius bo'ylab — strelkadagi bo'lak to'g'ri o'qiladi.
 - Pastda faqat **bugungi** jekpot g'olibi chiqadi (eski g'oliblar ko'rsatilmaydi); bosilsa profili ochiladi.
+
+## Avto-saqlash va avto-tiklash (Render bepul disk)
+- Render bepul tarifida har deploy / uyqudan keyin disk tozalanadi — baza (o'yinchilar, TOP, mrbon...) o'chib ketardi.
+- Endi baza creator chatidagi **qadalgan (pin)** «♻️ Avto-saqlash» xabarida saqlanadi: har 10 daqiqada (o'zgargan bo'lsa) va server to'xtashidan oldin shu xabar jimgina tahrirlanadi (yangi xabar yuborilmaydi).
+- Server bo'sh diskda ishga tushsa — baza shu xabardan, rasmlar/ikonlar/fonlar oxirgi to'liq zaxiradan avtomatik tiklanadi va creatorga «♻️ … tiklandi» xabari keladi.
+- Yangi rasm/ikon/fon qo'shilsa — to'liq zaxira (zip) ham jim yuboriladi. 6 soatlik zaxira va «/restore» avvalgidek ishlaydi.
+- Qadalgan avto-saqlash xabarini o'chirmang va pindan olmang.
+
+## Ligalar, badge'lar va ramkalar (yangilanish)
+- Ligalar: Yog'och (0⭐), Tosh (10), Temir (25), Po'lat (50), Bronza (100), Brilliand (200). ⭐1 = 2 o'pish.
+- Reyting (toj tugmasi) endi ligalar bilan ochiladi: har ligada TOP 10, burchakdagi «?» — liga haqida (talablar va ochiladigan ramkalar).
+- Har liga o'z profil ramkasi va ism/chat ramkasini ochadi (o'zimiz chizgan: yog'och, tosh, temir, po'lat, bronza, brilliant).
+- TOP badge — o'z ligasidagi eng yaxshi 10 talik; eng yuqori ligada 1-2-3 o'rin oltin/kumush/bronza medal oladi (TOP o'rniga).
+- VIP (Telegram Premium) badge — oq toj ikon (creator «Ikonlar → Badge» bo'limida oq yulduz yoki boshqasiga almashtiradi).
+- Admin badge — yozuv, emoji yoki yuklangan ikon; CEO — yozuv.
+- Yulduz ramkalari endi mrbonga ham sotiladi (yoki yulduz yig'ib bepul ochiladi).
+- Uzun chat xabarlarida ramka bezaklari burchaklarda turadi, hoshiya xabarni to'liq o'raydi.
+
+## Fasl mavzulari (creator panel → «Fasl mavzusi»)
+- Oddiy, Bahor, Yoz, Kuz, Qish, Yangi yil, Qurbon hayiti — tanlansa hammada darhol yoqiladi.
+- Tugmalar ustida qalpoq (qor, gullar, barglar, oy), menyular tepasida gulchambar, chat chetida bezak, ekran burchaklarida bezak, ekranda 3D aylanib tushayotgan zarrachalar.
+- Zarrachalar CSS (GPU) animatsiyasida — o'yinga va bosishlarga xalaqit bermaydi, menyu ochiq bo'lsa to'xtaydi; zaif telefonlarda kamaytiriladi.
+- Kirish ekrani: 3D harflar animatsiyasi va fasl tabrigi.
+
+## Tezlik
+- Ko'p ochiladigan oynalar ma'lumoti o'yinga kirgach oldindan yuklanadi (birinchi ochilish ham darhol), do'kon ramkalari keshda.
+- Zaif telefonlarda (Telegram LOW sinfi) blur va og'ir soyalar o'chadi, o'rtacha telefonlarda blur yengillashadi.
+
+## Doimiy CEO'ning maxfiy xonasi
+- Faqat doimiy CEO (SUPER_CEO) ko'radi: «Stollar» menyusida VIP xona ostida. U kirganda ochiladi, chiqib ketsa (yoki ilovani yopsa) yopiladi — ichidagilar oddiy stollarga o'tkaziladi.
+- Boshqalar uchun xona umuman ko'rinmaydi: ochiq stollar, so'nggi stollar, «uning stoliga kirish», sovg'a yuborganlar ro'yxatida chiqmaydi; raqami bilan kirib bo'lmaydi.
+- Faqat CEO xabarlardan «O'z stolimga chaqirish» orqali taklif qilganlar kira oladi (taklif xona yopilguncha amal qiladi).
+- Nomini creator o'zgartiradi: Panel → «CEO xonasi nomi».

@@ -5,6 +5,13 @@ const AV = '2612021';   // rasmlar versiyasi — rasm almashtirilsa oshiriladi (
 const GOLD = ['#fff1c4', '#c9a052', '#f6dea0', '#9c7a35', '#f3d48c'], SILV = ['#ffffff', '#9aa3ad', '#eef1f4', '#6f7884', '#dfe4ea'];
 const FRD = {
   sevgi: { g: ['#ffd0dd', '#e83a6c', '#ff9cb8', '#b01e4c', '#ff7aa0'], edge: '#ffd0dd', cor: 'gem', cc: ['#ffe0ea', '#e83a6c'], top: 'heart', tc: ['#ff8aa8', '#c2185b'], glow: '#ff4d7988' },
+  // ---- ligalar: har liga o'z ramkasi (ligaga chiqqanda ochiladi) ----
+  lg0: { g: ['#eac48f', '#9a6532', '#c8925a', '#5e3614', '#b07a45'], w: 6, pat: 'grain', edge: '#3a230d', cor: 'dot', cc: ['#f0d2a2', '#5e3614'], top: 'leaf', tc: ['#a6d873', '#3f7a22'] },
+  lg1: { g: ['#ececE6', '#8d8d86', '#c4c4bd', '#5e5e58', '#adada6'], w: 6, pat: 'marble', edge: '#3e3e3a', cor: 'tri', cc: ['#f2f2ec', '#5e5e58'], top: 'dome', tc: ['#dcdcd6', '#5e5e58'] },
+  lg2: { g: ['#c9ced4', '#5e656d', '#9aa1a8', '#353a40', '#7d848b'], w: 6, pat: 'dots', edge: '#e2e6ea', cor: 'dot', cc: ['#eef1f4', '#2b3035'], top: 'spade', tc: ['#c9ced4', '#2b3035'] },
+  lg3: { g: ['#ffffff', '#90a7be', '#e3edf6', '#5a7088', '#c5d4e2'], w: 5.5, pat: 'wave', edge: '#ffffff', cor: 'gem', cc: ['#f2f9ff', '#5a7088'], top: 'star', tc: ['#ffffff', '#5a7088'] },
+  lg4: { g: ['#ffe1b8', '#c46a28', '#f3b27a', '#7f3a10', '#e08a3c'], w: 6, pat: 'pearls', edge: '#ffe1b8', cor: 'fil', cc: ['#ffd3a0', '#7f3a10'], top: 'crown', tc: ['#ffe1b8', '#9a4512'], glow: '#e0843a55' },
+  lg5: { g: ['#ffffff', '#5fd3f3', '#d9c8ff', '#4a6cff', '#a8ecff'], w: 6, pat: 'stars', edge: '#ffffff', cor: 'gem', cc: ['#ffffff', '#4a6cff'], top: 'crown', tc: ['#e9fbff', '#4a6cff'], anim: 'twinkle', glow: '#7fe3ff99' },
   neon: { g: ['#ff4fd8', '#7a3cff', '#36e1ff', '#7a3cff', '#ff4fd8'], w: 4, edge: '#ffffff', cor: 'dot', cc: ['#ffffff', '#36e1ff'], top: 'bolt', tc: ['#ffffff', '#ff4fd8'], glow: '#ff4fd8', anim: 'pulse' },
   // ---- davlatlar: ingichka bayroq chiziqlari + medalyon ----
   uz: { bands: [['#0099b5', 2.6], ['#ce1126', .8], ['#ffffff', 2], ['#ce1126', .8], ['#1eb53a', 2.6]], edge: '#e3c27a', cor: 'gem', cc: GOLD, top: 'em', em: ['#0099b5', 'uz', '#fff'], glow: '#0099b555' },
@@ -86,7 +93,7 @@ function frameSvg(k, cls = '', name = '') {
     const P = { dots: rr(o, 1.4, d.edge, 'stroke-dasharray="0 6" stroke-linecap="round" opacity=".9"'), stars: rr(o, 1.6, '#fff', 'stroke-dasharray="0 9" stroke-linecap="round"', d.anim === 'twinkle' ? TW : ''),
       candy: rr(o, T, '#ffffff', 'stroke-dasharray="3 4" opacity=".75"'), chain: rr(o, T * .55, '#5f6873', 'stroke-dasharray="6 2.5" opacity=".55"'),
       checker: rr(o, T * .5, '#fff', 'stroke-dasharray="3.5 3.5" opacity=".9"'), wave: rr(o, 1.3, '#ffffffcc', 'stroke-dasharray="2.5 4" stroke-linecap="round"'),
-      marble: rr(o, .9, '#b9a57a', 'stroke-dasharray="14 5 3 9" opacity=".8"'), pearls: rr(o, T * .9, '#ffffff', 'stroke-dasharray="0 6.5" stroke-linecap="round"') };
+      marble: rr(o, .9, '#b9a57a', 'stroke-dasharray="14 5 3 9" opacity=".8"'), grain: rr(o, T * .32, '#5e3614', 'stroke-dasharray="12 3 5 4" opacity=".5"') + rr(o + T * .3, .6, '#3a230d', 'stroke-dasharray="20 6 8 5" opacity=".45"'), pearls: rr(o, T * .9, '#ffffff', 'stroke-dasharray="0 6.5" stroke-linecap="round"') };
     if (d.pat && P[d.pat]) b += P[d.pat];
   }
   // ikki qavat ingichka chiziq — zargarlik ko'rinishi

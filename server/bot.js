@@ -127,15 +127,81 @@ async function invoiceLink(uid, item, p) {
 async function onPre(q) { const [uid, item] = String(q.invoice_payload).split('|'); const ok = String(q.from.id) === uid && !!core.product(item); return tg('answerPreCheckoutQuery', { pre_checkout_query_id: q.id, ok, error_message: ok ? undefined : 'Mahsulot mavjud emas' }); }
 // Zaxira: Render bepul diskida fayllar qayta ishga tushganda o'chadi — creatorga har 6 soatda to'liq zaxira (zip) yuboriladi:
 // baza (narxlar, o'yinchilar, sozlamalar) + yuklangan rasmlar, ikonlar va stol fonlari
-async function backup(manual) {
+async function backup(manual, quiet) {
   if (!core.CREATOR) return;
   try {
-    const B = require('./backup').build(), d = new Date().toISOString().slice(0, 16).replace('T', ' '), fd = new FormData();
-    fd.append('chat_id', core.CREATOR);
+    const BK = require('./backup'), sg = BK.sig(), B = BK.build(), d = new Date().toISOString().slice(0, 16).replace('T', ' '), fd = new FormData();
+    fd.append('chat_id', core.CREATOR); if (quiet) fd.append('disable_notification', 'true');
     fd.append('caption', `💾 To'liq zaxira ${d}\nIchida: baza + ${B.n} ta rasm/ikon/fon` + (B.skipped ? `\n⚠️ ${B.skipped} ta katta fayl sig'madi` : '') + "\nTiklash: shu faylni «/restore» izohi bilan qayta yuboring");
     fd.append('document', new Blob([B.buf], { type: 'application/zip' }), `spinbot-zaxira-${d.slice(0, 10)}.zip`);
     const r = await (await fetch(API + 'sendDocument', { method: 'POST', body: fd })).json(); if (!r.ok && manual) say(core.CREATOR, 'Zaxira xato: ' + r.description);
+    // oxirgi to'liq zaxira (rasmlar bilan) — server qayta ishga tushsa rasmlar shundan tiklanadi
+    if (r.ok && r.result && r.result.document) { db.lastFull = { f: r.result.document.file_id, sig: sg, at: Date.now() }; D.touch(); }
   } catch (e) { console.error('backup:', e.message); if (manual) say(core.CREATOR, 'Zaxira xato: ' + e.message); }
+}
+// ===== Avto-saqlash / avto-tiklash =====
+// Render bepul diskida baza har deploy/uyquda o'chadi. Shuning uchun baza creator chatidagi QADALGAN (pin) xabarda saqlanadi:
+// har 10 daqiqada (o'zgargan bo'lsa) va server to'xtashidan oldin shu xabar jimgina yangilanadi (yangi xabar emas — tahrir).
+// Server yangi diskda ishga tushsa — qadalgan nusxadan baza, oxirgi to'liq zaxiradan rasmlar avtomatik tiklanadi.
+const AUTO_NAME = 'spinbot-auto.json.gz';
+let autoId = 0, autoReady = false, autoHash = '', autoBusy = null, BOTID = 0;
+async function tgForm(method, fields, file) {
+  const fd = new FormData(); for (const [k, v] of Object.entries(fields)) fd.append(k, typeof v === 'object' ? JSON.stringify(v) : String(v));
+  if (file) fd.append(file.field, new Blob([file.buf], { type: 'application/gzip' }), AUTO_NAME);
+  try { return await (await fetch(API + method, { method: 'POST', body: fd })).json(); } catch (e) { return { ok: false, description: e.message }; }
+}
+async function tgDownload(file_id) {
+  const f = await tg('getFile', { file_id }); if (!f.ok) throw new Error(f.description);
+  const r = await fetch(`${process.env.TG_API || 'https://api.telegram.org'}/file/bot${TOKEN}/${f.result.file_path}`); if (!r.ok) throw new Error('HTTP ' + r.status);
+  return Buffer.from(await r.arrayBuffer());
+}
+function autoSave() {
+  if (!core.CREATOR || !autoReady) return Promise.resolve();
+  if (autoBusy) return autoBusy.then(() => autoSave());
+  autoBusy = (async () => {
+    try {
+      const BK = require('./backup'), n = Object.keys(db.users).length; if (!n) return;
+      const sg = BK.sig(); if (sg && sg !== ((db.lastFull || {}).sig || '')) await backup(false, true);   // yangi rasm/ikon/fon qo'shilgan — to'liq zaxira ham (jim)
+      const g = BK.dbGz(); if (g.hash === autoHash) return;
+      const d = new Date().toISOString().slice(0, 16).replace('T', ' ');
+      const cap = `♻️ Avto-saqlash · ${d} UTC\n👥 ${n} o'yinchi\nServer qayta ishga tushsa, baza shu xabardan o'zi tiklanadi. Bu xabarni o'chirmang va pindan olmang.`;
+      let ok = false;
+      if (autoId) { const r = await tgForm('editMessageMedia', { chat_id: core.CREATOR, message_id: autoId, media: { type: 'document', media: 'attach://f', caption: cap } }, { field: 'f', buf: g.buf }); ok = r.ok; if (!ok) { console.error('autosave edit:', r.description); autoId = 0; } }
+      if (!ok) {
+        const r = await tgForm('sendDocument', { chat_id: core.CREATOR, caption: cap, disable_notification: true }, { field: 'document', buf: g.buf });
+        if (r.ok) { autoId = r.result.message_id; ok = true; await tg('pinChatMessage', { chat_id: core.CREATOR, message_id: autoId, disable_notification: true }); }
+        else console.error('autosave:', r.description);
+      }
+      if (ok) autoHash = g.hash;
+    } catch (e) { console.error('autosave:', e.message); }
+  })().finally(() => { autoBusy = null; });
+  return autoBusy;
+}
+async function autoBoot() {
+  const BK = require('./backup');
+  for (let i = 0; i < 4; i++) {
+    try {
+      const c = await tg('getChat', { chat_id: core.CREATOR });
+      if (!c.ok) { if (/not found|blocked|deactivated/i.test(c.description || '')) break; throw new Error(c.description); }
+      const pm = c.result && c.result.pinned_message, doc = pm && pm.document;
+      if (!doc || doc.file_name !== AUTO_NAME || (pm.from && BOTID && pm.from.id !== BOTID)) break;   // avto-nusxa hali yo'q
+      autoId = pm.message_id;
+      if (!D.fresh) break;   // disk saqlangan (o'sha server) — tiklash shart emas
+      const r = BK.restore(await tgDownload(doc.file_id), AUTO_NAME, { merge: true }); let files = 0;
+      const lf = db.lastFull;
+      if (lf && lf.f && !BK.sig()) { try { files = BK.restore(await tgDownload(lf.f), 'full.zip', { filesOnly: true }).files; } catch (e) { console.error('autoboot files:', e.message); } }
+      console.log(`♻️ Avto-tiklandi: ${r.users} o'yinchi, ${files} fayl`);
+      tg('sendMessage', { chat_id: core.CREATOR, text: `♻️ Server qayta ishga tushdi — baza avtomatik tiklandi: ${r.users} o'yinchi` + (files ? `, ${files} ta rasm/ikon/fon` : '') + '.', disable_notification: true });
+      break;
+    } catch (e) {
+      console.error('autoboot:', e.message);
+      if (!D.fresh) break;   // disk joyida — kutish shart emas
+      // tiklab bo'lmadi (tarmoq): qadalgan nusxa ustiga bo'sh baza yozilmasin — 2 daqiqadan keyin yana urinamiz
+      if (i === 3) { setTimeout(autoBoot, 120000).unref(); return; }
+      await new Promise(s => setTimeout(s, 4000 * (i + 1)));
+    }
+  }
+  autoReady = true;
 }
 async function restore(m) {
   if (!core.isCreator(m.from.id)) return say(m.chat.id, 'Faqat creator');
@@ -143,7 +209,7 @@ async function restore(m) {
     if ((m.document.file_size || 0) > 20 * 1024 * 1024) throw new Error('fayl 20 MB dan katta');
     const f = await tg('getFile', { file_id: m.document.file_id }); if (!f.ok) throw new Error(f.description);
     const buf = Buffer.from(await (await fetch(`${process.env.TG_API || 'https://api.telegram.org'}/file/bot${TOKEN}/${f.result.file_path}`)).arrayBuffer());
-    const r = require('./backup').restore(buf, m.document.file_name);
+    const r = require('./backup').restore(buf, m.document.file_name); autoReady = true; setTimeout(autoSave, 3000);
     return say(m.chat.id, `✅ Tiklandi: ${r.users} foydalanuvchi` + (r.files ? `, ${r.files} ta rasm/ikon/fon` : '') + '. Narxlar va sozlamalar ham qaytdi.');
   } catch (e) { return say(m.chat.id, '❗ Tiklab bo\'lmadi: ' + e.message); }
 }
@@ -158,7 +224,8 @@ function handleUpdate(up) {
 const ALLOWED = ['message', 'callback_query', 'pre_checkout_query', 'channel_post'];
 async function start() {
   const me = await tg('getMe'); if (!me.ok) return console.error('BOT_TOKEN xato:', me.description);
-  console.log('Bot: @' + me.result.username); BOTNAME = me.result.username;
+  console.log('Bot: @' + me.result.username); BOTNAME = me.result.username; BOTID = me.result.id;
+  if (core.CREATOR) { await autoBoot(); D.exitHooks.push(autoSave); setInterval(autoSave, 10 * 60 * 1000).unref(); setTimeout(autoSave, 60 * 1000).unref(); }
   await setMenu();
   tg('setMyCommands', { commands: [{ command: 'start', description: "O'yinni boshlash" }, { command: 'admin', description: 'Admin menyu' }, { command: 'creator', description: 'Creator menyu' }] });
   setInterval(backup, 6 * 3600 * 1000).unref();

@@ -13,12 +13,14 @@ const blocks = uid => (find(uid) && find(uid).blk) || [];
 const hasBlocked = (by, who) => blocks(by).includes(String(who));
 let onlineOf = () => null;                          // game.js dan: uid -> {room}
 const setOnline = f => { onlineOf = f; };
+let invHook = () => ({ ok: true });   // stolga taklif: maxfiy xona uchun o'yin moduli tekshiradi
+const setInvHook = f => { invHook = f; };
 function peerView(id) {
   const u = find(id); if (!u) return { id: String(id), name: 'Foydalanuvchi', photo: '' };
   const o = onlineOf(id);
   return { id: u.id, name: u.name, photo: u.photo, gender: u.gender || '', age: core.ageOf(u), vip: core.hasVip(u), online: !!o, room: o && o.room ? o.room : 0 };
 }
-const preview = m => m.inv ? `🍾 ${m.inv}-stolga taklif` : m.v ? '🎤 Ovozli xabar' : m.img ? '📷 Rasm' + (m.t ? ': ' + m.t : '') : m.t;
+const preview = m => m.inv ? `🍾 ${m.invn || m.inv + '-stol'}ga taklif` : m.v ? '🎤 Ovozli xabar' : m.img ? '📷 Rasm' + (m.t ? ': ' + m.t : '') : m.t;
 function idx(uid, k) { const u = user(uid); u.dmc = [k, ...(u.dmc || []).filter(x => x !== k)].slice(0, 300); }
 function conv(a, b, create) { const k = key(a, b), D = dms(); if (!D[k] && create) D[k] = { m: [], r: {} }; return [k, D[k]]; }
 
@@ -32,11 +34,12 @@ function send(from, to, p) {
   if (t && !core.canEmoji(from)) t = t.replace(EMO_RE, '').trim();   // emoji — VIP / Premium pass / admin
   const img = MEDIA_RE.test(p.img || '') && /\.(jpg|png|webp)$/.test(p.img) ? p.img : '';
   const v = MEDIA_RE.test(p.voice || '') && !/\.(jpg|png|webp)$/.test(p.voice) ? p.voice : '';
-  const inv = parseInt(p.inv) > 0 ? parseInt(p.inv) : 0;
+  const inv = parseInt(p.inv) > 0 ? parseInt(p.inv) : 0; let invn = '';
+  if (inv) { const h = invHook(String(from), String(to), inv); if (!h.ok) return { ok: false, msg: h.msg || "Taklif yuborib bo'lmaydi" }; invn = h.name || ''; }
   if (!t && !img && !v && !inv) return { ok: false, msg: p.text ? '🔒 Emoji faqat VIP / Premium pass uchun' : "Bo'sh xabar" };
   const [k, c] = conv(from, to, true);
   const m = { id: nid(), f: from, at: Date.now() };
-  if (t) m.t = t; if (img) m.img = img; if (v) { m.v = v; m.d = Math.min(300, Math.max(1, parseInt(p.d) || 1)); } if (inv) m.inv = inv;
+  if (t) m.t = t; if (img) m.img = img; if (v) { m.v = v; m.d = Math.min(300, Math.max(1, parseInt(p.d) || 1)); } if (inv) { m.inv = inv; if (invn) m.invn = invn; }
   if (p.reply) { const q = c.m.find(x => x.id === String(p.reply)); if (q) m.rp = { id: q.id, f: q.f, t: String(preview(q) || '').slice(0, 80) }; }
   c.m.push(m); if (c.m.length > MAXM) c.m.splice(0, c.m.length - MAXM);
   c.r[from] = m.at; idx(from, k); idx(to, k); touch();
@@ -90,4 +93,4 @@ function block(uid, peer, on) {
   u.blk = (u.blk || []).filter(x => x !== peer); if (on) u.blk.push(peer); touch();
   return { ok: true, msg: on ? `🚫 ${find(peer).name} bloklandi — sizga yoza olmaydi, chatda xabarlari ko'rinmaydi` : `✅ ${find(peer).name} blokdan chiqarildi`, blk: u.blk };
 }
-module.exports = { send, edit, react, read, list, history, search, block, unreadTotal, preview, setOnline, REACTS, hasBlocked };
+module.exports = { send, edit, react, read, list, history, search, block, unreadTotal, preview, setOnline, setInvHook, REACTS, hasBlocked };

@@ -8,6 +8,7 @@
 <link rel="preconnect" href="https://cdn.jsdelivr.net">
 <link rel="stylesheet" href="css/app.css">
 <script>/* til: tanlangan (localStorage) yoki Telegram tili; o'zbekchadan boshqasida lug'at ulanadi */(function(){var L='';try{L=localStorage.getItem('lang')||''}catch(e){}if(!/^(uz|ru|en)$/.test(L)){L='uz';try{var d=new URLSearchParams(location.hash.slice(1)).get('tgWebAppData'),u=d&&new URLSearchParams(d).get('user'),c=u?String(JSON.parse(u).language_code||''):'';L=/^(ru|uk|be|kk|ky|tg)/.test(c)?'ru':(!c||/^uz/.test(c))?'uz':'en'}catch(e){}}document.documentElement.lang=L;var F={ru:'js/i18n-ru.js',en:'js/i18n-en.js'}[L];if(F)document.write('<script src="'+F+'"><\/script>')})()</script>
+<script>/* zaif telefon: Telegram Android unumdorlik sinfi (LOW/AVERAGE) yoki 4 yadrogacha — og'ir effektlar (blur, soyalar) o'chadi */(function(){try{var u=navigator.userAgent||'',c=navigator.hardwareConcurrency||8,m=navigator.deviceMemory||8,f=localStorage.getItem('lite');var R=document.documentElement;if(f==='1'||(f!=='0'&&(/Telegram-Android\/[^)]*\bLOW\)/.test(u)||c<=2||m<=2)))R.classList.add('lite');else if(/Telegram-Android\/[^)]*\bAVERAGE\)/.test(u)||c<=4)R.classList.add('mid');R.dataset.season=localStorage.getItem('season')||'none'}catch(e){}})()</script>
 <script src="https://telegram.org/js/telegram-web-app.js" defer></script>
 </head><body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="g3d" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset=".55" stop-color="#fdfbf8"/><stop offset="1" stop-color="#ddd4cb"/></linearGradient></defs></svg>
@@ -56,7 +57,7 @@
       <button class="b3 cb" id="b3" aria-label="rating"><img src="img/ui/h_league.png" alt=""><i class="pill" id="rk"></i></button>
       <button class="b3 cb" id="b4" aria-label="menu"><img src="img/ui/h_menu.png" alt=""><i class="nb" id="mdot"></i></button>
       <button class="b3 cb" id="b5" aria-label="settings"><img src="img/ui/h_gear.png" alt=""></button>
-      <button id="tbn"><span id="tlk"></span>#<span id="tn">-</span></button>
+      <button id="tbn"><span id="tlk"></span><span class="th">#</span><span id="tn">-</span></button>
       <button class="b3 cb" id="rf" aria-label="refresh"><img src="img/ui/h_refresh.png" alt=""></button></div>
     <div class="pop" id="pop"></div>
   </div>
@@ -90,6 +91,7 @@
 <canvas id="fx"></canvas><div id="md"><div id="mw"><button class="b3 wh" id="mx" aria-label="close">×</button><div id="mb"></div></div></div><div id="toast"></div>
 <script src="js/emoji.js" defer></script>
 <script src="js/frames.js" defer></script>
+<script src="js/season.js" defer></script>
 <script src="js/app.js" defer></script>
 <script src="js/dm.js" defer></script>
 </body></html>

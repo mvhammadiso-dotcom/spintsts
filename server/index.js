@@ -62,6 +62,7 @@ const server = http.createServer(async (req, res) => {
     return require('./media').bgUpload(req, res, json);
   }
   if (req.method === 'GET' && url.pathname.startsWith('/media/t/')) return require('./media').serve(req, res, url.pathname.slice(9));
+  if (req.method === 'GET' && url.pathname.startsWith('/media/th/')) return require('./media').thumb(req, res, url.pathname.slice(10));
   if (req.method === 'POST' && url.pathname === '/api/upload') {   // telefondan musiqa yuklash (tana = fayl)
     const u = login(String(req.headers['x-init'] || '')); if (!u) { req.resume(); return json(res, { ok: false, msg: 'Avtorizatsiya xato' }, 401); }
     if (core.isBanned(u) && !core.isAdmin(u.id)) { req.resume(); return json(res, { ok: false, msg: banMsg(u) }, 403); }
@@ -73,7 +74,7 @@ const server = http.createServer(async (req, res) => {
     if (core.isBanned(u) && !core.isAdmin(u.id)) return json(res, { ok: false, msg: banMsg(u), banned: true }, 403);
     const id = u.id, a = core.A;
     switch (url.pathname) {
-      case '/api/me': core.adminDay(id); return json(res, { ok: true, season: core.seasonOf(), me: Object.assign(core.pub(id), { bd: u.bd || '', tour: u.tour || 0 }) });
+      case '/api/me': core.adminDay(id); return json(res, { ok: true, season: core.seasonOf(), sbg: require('./db').db.seasonBg || {}, me: Object.assign(core.pub(id), { bd: u.bd || '', tour: u.tour || 0 }) });
       case '/api/profile': {
         const D = require('./db'), tu = D.find(String(b.id)); if (!tu) return json(res, { ok: false });
         const U = Object.values(D.db.users), rk = f => U.filter(x => (x[f] || 0) > (tu[f] || 0)).length + 1;
@@ -87,12 +88,13 @@ const server = http.createServer(async (req, res) => {
         if (b.tab === 'pop') { let cur = []; try { cur = JSON.parse(fs.readFileSync(path.join(require('./db').DIR, 'popular.json'), 'utf8')); } catch {}
           const top = Object.values(D.db.plays || {}).sort((p, q) => q.n - p.n).slice(0, 20), seen = new Set();
           list = [...cur, ...top].filter(x => x && x.id && !seen.has(x.id) && seen.add(x.id)).slice(0, 24); }
-        else if (b.tab === 'fav') list = u.favs || []; else list = u.rec || [];
+        else if (b.tab === 'ch') { const M = require('./media'); list = M.mch().vlist.map(M.vview).filter(Boolean); }   // kanal videolari
+        else if (b.tab === 'fav') list = u.favs || []; else list = (u.rec || []).slice(0, 10);   // tarix — so'nggi 10 ta
         return json(res, { ok: true, list, fav: (u.favs || []).map(x => x.id) });
       }
       case '/api/mfav': {
-        const mid = String(b.id || ''); if (!/^[\w-]{11}$/.test(mid)) return json(res, { ok: false });
-        u.favs = (u.favs || []).filter(x => x.id !== mid); if (b.on) u.favs.unshift({ id: mid, title: String(b.title || '').slice(0, 120) }); u.favs = u.favs.slice(0, 50);
+        const mid = String(b.id || ''), tgv = /^[0-9a-f]{12}$/.test(mid); if (!/^[\w-]{11}$/.test(mid) && !tgv) return json(res, { ok: false });
+        u.favs = (u.favs || []).filter(x => x.id !== mid); if (b.on) u.favs.unshift(Object.assign({ id: mid, title: String(b.title || '').slice(0, 120) }, tgv ? { tg: 1 } : {})); u.favs = u.favs.slice(0, 50);
         require('./db').touch(); return json(res, { ok: true });
       }
       case '/api/mfind': {
@@ -128,7 +130,8 @@ const server = http.createServer(async (req, res) => {
       case '/api/tracks': {
         const M = require('./media');
         if (b.src === 'up') return json(res, { ok: true, list: M.listOf(u, 'ups') });
-        if (b.src === 'ch') { const d = M.mch(); return json(res, { ok: true, ch: d.ch, list: d.list.map(M.view).filter(Boolean) }); }
+        if (b.src === 'ch') { const d = M.mch(); return json(res, { ok: true, ch: d.ch, list: d.list.map(M.view).filter(Boolean), scan: core.isCreator(id) ? 1 : 0 }); }
+        if (b.src === 'pop') return json(res, { ok: true, list: M.apop() });
         let prof = [], msg = '';
         if (process.env.BOT_TOKEN) { const r = await require('./bot').profileAudios(id); if (r.ok) prof = r.list.map(a => M.view(M.fromTg(a))).filter(Boolean); else msg = "Telegram profil musiqalarini o'qib bo'lmadi (" + r.msg + ')'; }
         else msg = 'BOT_TOKEN sozlanmagan';
@@ -162,7 +165,7 @@ const server = http.createServer(async (req, res) => {
         if (f === 'ban') r = a.ban(id, b.id); else if (f === 'temp') r = a.temp(id, b.id, b.min);
         else if (f === 'unban') r = a.unban(id, b.id); else if (f === 'banned') r = a.banned(id);
         else if (f === 'hearts') r = a.hearts(id, b.id, b.amount); else if (f === 'stats') r = a.stats(id); else if (f === 'addAdmin') r = a.addAdmin(id, b.id, b.badge, b.color);
-        else if (f === 'removeAdmin') r = a.removeAdmin(id, b.id); else if (f === 'cbadge') r = a.cbadge(id, b.text, b.color); else if (f === 'refcfg') r = a.refcfg(id, b.n, b.p, b.b); else if (f === 'passcfg') r = a.passcfg(id, b.n); else if (f === 'season') r = a.season(id, b.s); else if (f === 'ceoroom') { r = a.ceoRoom(id, b.text); if (r.ok) game.ceoRename(r.name); } else if (f === 'ceoroomGet') r = core.isCreator(id) ? { ok: true, name: core.ceoRoomName() } : { ok: false, msg: 'Faqat creator' }; else if (f === 'setPerms') r = a.setPerms(id, b.id, b.perms); else if (f === 'adminList') r = a.adminList(id); else if (f === 'ceo') r = a.ceo(id, b.id, b.on, b.text, b.color); else if (f === 'icons') r = a.icons(id, b.icons); else if (f === 'daily') r = a.daily(id, b.d);
+        else if (f === 'removeAdmin') r = a.removeAdmin(id, b.id); else if (f === 'cbadge') r = a.cbadge(id, b.text, b.color); else if (f === 'refcfg') r = a.refcfg(id, b.n, b.p, b.b); else if (f === 'passcfg') r = a.passcfg(id, b.n); else if (f === 'season') r = a.season(id, b.s); else if (f === 'seasonbg') r = a.seasonBg(id, b.s, b.url); else if (f === 'chscan') r = !core.isCreator(id) ? { ok: false, msg: 'Faqat creator' } : process.env.BOT_TOKEN ? require('./bot').scanChannel() : { ok: false, msg: 'BOT_TOKEN sozlanmagan' }; else if (f === 'ceoroom') { r = a.ceoRoom(id, b.text); if (r.ok) game.ceoRename(r.name); } else if (f === 'ceoroomGet') r = core.isCreator(id) ? { ok: true, name: core.ceoRoomName(), sup: process.env.SUPER_CEO || '6930548908', open: game.ceoOpen(), room: core.CEO_ROOM } : { ok: false, msg: 'Faqat creator' }; else if (f === 'setPerms') r = a.setPerms(id, b.id, b.perms); else if (f === 'adminList') r = a.adminList(id); else if (f === 'ceo') r = a.ceo(id, b.id, b.on, b.text, b.color); else if (f === 'icons') r = a.icons(id, b.icons); else if (f === 'daily') r = a.daily(id, b.d);
         else if (f === 'gprice') r = game.giftPrice(id, b.prices);
         else if (f === 'bprice') r = game.bottlePrice(id, b.prices);
         else if (f === 'itemsGet') r = game.itemsGet(id, String(b.ty || ''));

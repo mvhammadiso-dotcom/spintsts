@@ -7,6 +7,7 @@ try { fs.mkdirSync(MDIR, { recursive: true }); } catch {}
 const MAX = 20 * 1024 * 1024;                                   // Telegram getFile ham 20 MB gacha beradi
 const CAP = (+process.env.MEDIA_CAP_MB || 300) * 1024 * 1024;   // papka hajmi chegarasi
 const EXT = { '.mp3': 'audio/mpeg', '.m4a': 'audio/mp4', '.mp4': 'audio/mp4', '.aac': 'audio/aac', '.ogg': 'audio/ogg', '.oga': 'audio/ogg', '.opus': 'audio/ogg', '.wav': 'audio/wav', '.flac': 'audio/flac', '.webm': 'audio/webm' };
+const VEXT = { '.mp4': 'video/mp4', '.m4v': 'video/mp4', '.mov': 'video/quicktime', '.webm': 'video/webm', '.mkv': 'video/x-matroska' };
 const tracks = () => db.tracks || (db.tracks = {});
 const hid = k => crypto.createHash('sha1').update(k).digest('hex').slice(0, 12);
 function reg(t) {
@@ -19,9 +20,23 @@ const view = id => { const t = tracks()[id]; return t ? { id, title: t.title, pe
 const addTo = (u, key, id) => { u[key] = [id, ...(u[key] || []).filter(x => x !== id)].slice(0, 60); touch(); };
 const listOf = (u, key) => (u[key] || []).map(view).filter(Boolean);
 // musiqa kanali (m.): kanalga joylangan musiqalar — bot kanalda admin bo'lsa yangi postlar o'zi qo'shiladi
-const mch = () => { const d = db.mch || (db.mch = {}); d.ch = d.ch || process.env.MUSIC_CHANNEL || '@mrlistm'; d.list = d.list || []; return d; };
+const mch = () => { const d = db.mch || (db.mch = {}); d.ch = d.ch || process.env.MUSIC_CHANNEL || '@mrlistm'; d.list = d.list || []; d.vlist = d.vlist || []; d.pos = d.pos || {}; return d; };
 const chMatch = chat => { if (!chat) return false; const c = mch().ch; return /^@/.test(c) ? String(chat.username || '').toLowerCase() === c.slice(1).toLowerCase() : String(chat.id) === c; };
-function chAdd(a) { const id = fromTg(a), d = mch(); d.list = [id, ...d.list.filter(x => x !== id)].slice(0, 1000); touch(); return id; }
+function chAdd(a, mid) { const id = fromTg(a), d = mch(); d.list = [id, ...d.list.filter(x => x !== id)].slice(0, 1000); if (mid) { d.pos[id] = mid; d.maxId = Math.max(d.maxId || 0, mid); } touch(); return id; }
+// kanal videolari (20 MB gacha — bot yuklab bera oladi): video bo'limidagi «Kanal»ga
+function chAddV(v, cap, mid) {
+  if (!v || (v.file_size || 0) > MAX) return null; const d = mch();
+  const title = String(cap || v.file_name || 'Video').split('\n')[0].replace(/\.[^.]+$/, '').trim().slice(0, 120) || 'Video';
+  const id = reg({ key: 'tgv:' + (v.file_unique_id || v.file_id), fid: v.file_id, title, dur: v.duration || 0 }), T = tracks()[id];
+  T.v = 1; const th = v.thumbnail || v.thumb; if (th) T.th = th.file_id;
+  d.vlist = [id, ...d.vlist.filter(x => x !== id)].slice(0, 500); if (mid) { d.pos[id] = mid; d.maxId = Math.max(d.maxId || 0, mid); } touch(); return id;
+}
+// kanal tartibi: yangisi tepada (eski postlar import qilinganda ham)
+function sortCh() { const d = mch(), P = d.pos, k = id => P[id] || 1e12; d.list.sort((a, b) => k(b) - k(a)); d.vlist.sort((a, b) => k(b) - k(a)); touch(); }
+const vview = id => { const t = tracks()[id]; return t && t.v ? { id, title: t.title, dur: t.dur || 0, tg: 1, th: t.th ? 1 : 0 } : null; };
+// musiqa: eng ko'p qo'yilganlar (🔥)
+function aplay(id) { const P = db.aplays || (db.aplays = {}); P[id] = (P[id] || 0) + 1; touch(); }
+const apop = () => Object.entries(db.aplays || {}).sort((a, b) => b[1] - a[1]).slice(0, 30).map(([id, n]) => Object.assign(view(id) || {}, { n })).filter(x => x.id);
 const fromTg = a => reg({ key: 'tg:' + (a.file_unique_id || a.file_id), fid: a.file_id, title: a.title || (a.file_name || 'Audio').replace(/\.[^.]+$/, ''), perf: a.performer || '', dur: a.duration || 0 });
 
 function prune() {
@@ -64,7 +79,7 @@ async function local(id) {
   if (pending.has(id)) return pending.get(id);
   const p = (async () => {
     const link = await require('./bot').fileLink(t.fid); if (!link) return null;
-    const ext = EXT[(path.extname(link.path) || '').toLowerCase()] ? path.extname(link.path).toLowerCase() : '.mp3';
+    const ex0 = (path.extname(link.path) || '').toLowerCase(), ext = t.v ? (VEXT[ex0] ? ex0 : '.mp4') : EXT[ex0] ? ex0 : '.mp3';
     const r = await fetch(link.url, { signal: AbortSignal.timeout(60000) }); if (!r.ok) return null;
     const buf = Buffer.from(await r.arrayBuffer()); if (buf.length > MAX) return null;
     const file = 'tg_' + id + ext; fs.writeFileSync(path.join(MDIR, file), buf); t.file = file; touch(); prune();
@@ -76,7 +91,7 @@ async function serve(req, res, id) {
   const f = /^[0-9a-f]{12}$/.test(id) ? await local(id) : null;
   if (!f) { res.writeHead(404); return res.end(); }
   let st; try { st = fs.statSync(f); } catch { res.writeHead(404); return res.end(); }
-  const type = EXT[path.extname(f).toLowerCase()] || 'audio/mpeg', m = /bytes=(\d*)-(\d*)/.exec(req.headers.range || '');
+  const t0 = tracks()[id], ex = path.extname(f).toLowerCase(), type = (t0 && t0.v ? VEXT[ex] || 'video/mp4' : EXT[ex]) || 'audio/mpeg', m = /bytes=(\d*)-(\d*)/.exec(req.headers.range || '');
   const head = { 'Content-Type': type, 'Accept-Ranges': 'bytes', 'Cache-Control': 'public, max-age=3600' };
   if (m) {
     let s = m[1] ? +m[1] : st.size - (+m[2] || 0), e = m[1] && m[2] ? Math.min(+m[2], st.size - 1) : st.size - 1;
@@ -152,4 +167,14 @@ function dmServe(req, res, name) {
   if (!/^dm_[0-9a-f]{16}\.(jpg|png|webp|webm|ogg|m4a|mp3|aac)$/.test(name)) { res.writeHead(404); return res.end(); }
   rangeSend(req, res, path.join(MDIR, name), DMT[path.extname(name)]);
 }
-module.exports = { mch, chMatch, chAdd, icUpload, icServe, dmUpload, dmServe, bgOk, bgUpload, bgServe, upload, serve, fromTg, addTo, listOf, view, tracks, MAX };
+// video muqovasi (Telegram'dagi kichik rasm) — bir marta yuklab olinadi
+const thPend = new Map();
+async function thumb(req, res, id) {
+  const t = /^[0-9a-f]{12}$/.test(id) && tracks()[id], file = path.join(MDIR, 'th_' + id + '.jpg');
+  const send = () => { res.writeHead(200, { 'Content-Type': 'image/jpeg', 'Cache-Control': 'public, max-age=604800' }); fs.createReadStream(file).pipe(res); };
+  if (t && fs.existsSync(file)) return send();
+  if (!t || !t.th || !process.env.BOT_TOKEN) { res.writeHead(404); return res.end(); }
+  if (!thPend.has(id)) thPend.set(id, (async () => { const l = await require('./bot').fileLink(t.th); if (!l) return false; const r = await fetch(l.url, { signal: AbortSignal.timeout(15000) }); if (!r.ok) return false; const b = Buffer.from(await r.arrayBuffer()); if (b.length > 512 * 1024) return false; fs.writeFileSync(file, b); return true; })().catch(() => false).finally(() => thPend.delete(id)));
+  const ok = await thPend.get(id); if (ok) return send(); res.writeHead(404); res.end();
+}
+module.exports = { chAddV, sortCh, vview, aplay, apop, thumb, mch, chMatch, chAdd, icUpload, icServe, dmUpload, dmServe, bgOk, bgUpload, bgServe, upload, serve, fromTg, addTo, listOf, view, tracks, MAX };

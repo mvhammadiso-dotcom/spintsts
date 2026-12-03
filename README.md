@@ -250,7 +250,9 @@ Admin/creator menyusi botda: /admin, /creator; o'yinda ☰ → 🛡 panel.
 
 ## Fasl mavzulari (creator panel → «Fasl mavzusi»)
 - Oddiy, Bahor, Yoz, Kuz, Qish, Yangi yil, Qurbon hayiti — tanlansa hammada darhol yoqiladi.
-- Tugmalar ustida qalpoq (qor, gullar, barglar, oy), menyular tepasida gulchambar, chat chetida bezak, ekran burchaklarida bezak, ekranda 3D aylanib tushayotgan zarrachalar.
+- Bezaklar realistik: qishda tugma va menyular tepasida haqiqiydek qor uyumi, bahorda gullar, yozda kungaboqar/gullar, kuzda barglar, Qurbon hayitida oy va yulduzlar; chat chetida ham shu bezak. Qish va Yangi yilda stol chetida qirov (eski burchak bezaklari olib tashlandi).
+- Har faslning 4K o'yin foni bor (telefonlarga 1080p nusxasi). Stol mavzusi «🌸 Fasl foni» bo'lsa — fasl foni, boshqa mavzu tanlansa — o'sha. Creator «Fasl mavzusi» oynasida har fasl uchun «🖼 Fon» bilan o'z rasmini qo'ya oladi, «↩️» — asl fonga qaytaradi.
+- Shaxsiy xabarlar (bot ichidagi) ham faslga moslashadi: fon (yorug'/qorong'i), zarrachalar, sarlavha va tugmalar ustida qor/gullar.
 - Zarrachalar CSS (GPU) animatsiyasida — o'yinga va bosishlarga xalaqit bermaydi, menyu ochiq bo'lsa to'xtaydi; zaif telefonlarda kamaytiriladi.
 - Kirish ekrani: 3D harflar animatsiyasi va fasl tabrigi.
 
@@ -258,8 +260,19 @@ Admin/creator menyusi botda: /admin, /creator; o'yinda ☰ → 🛡 panel.
 - Ko'p ochiladigan oynalar ma'lumoti o'yinga kirgach oldindan yuklanadi (birinchi ochilish ham darhol), do'kon ramkalari keshda.
 - Zaif telefonlarda (Telegram LOW sinfi) blur va og'ir soyalar o'chadi, o'rtacha telefonlarda blur yengillashadi.
 
-## Doimiy CEO'ning maxfiy xonasi
-- Faqat doimiy CEO (SUPER_CEO) ko'radi: «Stollar» menyusida VIP xona ostida. U kirganda ochiladi, chiqib ketsa (yoki ilovani yopsa) yopiladi — ichidagilar oddiy stollarga o'tkaziladi.
-- Boshqalar uchun xona umuman ko'rinmaydi: ochiq stollar, so'nggi stollar, «uning stoliga kirish», sovg'a yuborganlar ro'yxatida chiqmaydi; raqami bilan kirib bo'lmaydi.
-- Faqat CEO xabarlardan «O'z stolimga chaqirish» orqali taklif qilganlar kira oladi (taklif xona yopilguncha amal qiladi).
-- Nomini creator o'zgartiradi: Panel → «CEO xonasi nomi».
+## Doimiy CEO'ning xonasi
+- Doimiy CEO (SUPER_CEO) «Stollar» menyusida VIP xona ostida o'z xonasini doim ko'radi. U kirganda xona ochiladi.
+- Ochiq paytda xona hammaning «Stollar» menyusida (VIP ostida) chiqadi va istalgan o'yinchi kira oladi.
+- Egasi chiqib ketsa (yoki ilovani yopsa) xona yopiladi: ichidagilar oddiy stollarga o'tkaziladi, xona hammadan yashirinadi; yopiq paytda raqami bilan ham kirib bo'lmaydi.
+- Creator ham ocha oladi — faqat Panel → «CEO xonasi» ichidagi «Xonani ochish va kirish» tugmasi orqali (u yerda doimiy CEO ID va xona holati ham ko'rinadi). Ikkalasidan biri ichida bo'lsa — xona ochiq turadi.
+- Nomini creator o'zgartiradi (shu bo'limda).
+
+## Media: Kanal, Olov, Sevimli, Tarix, Qidirish
+- Video: Kanal (kanalga tashlangan videolar), Olov (eng ko'p qo'yilganlar), Sevimli, Tarix (oxirgi 10 ta), Qidirish (YouTube).
+- Musiqa: Kanal (kanaldagi musiqalar), Olov (eng ko'p qo'yilganlar), Profil (profil va botga yuborilganlar), Telefon, Qidiruv (kanal musiqalari ichidan qidirish).
+- Bitta kanal (@mrlistm): video tashlansa — video «Kanal»ga, musiqa tashlansa — musiqa «Kanal»ga tushadi.
+- Kanaldagi eski postlar: bot ishga tushgach ~45 soniyada bir marta o'zi tekshiradi (postlarni creator chatiga ovozsiz forward qilib o'qiydi va darhol o'chiradi). Qo'lda: musiqa «Kanal» bo'limidagi «🔄 Eski postlar» (faqat creator). Bot kanalda admin bo'lishi shart.
+- Telegram cheklovi: bot 20 MB dan katta videoni ocholmaydi — bunday videolar ro'yxatga kirmaydi.
+
+## Sovg'a ovozlari
+- Bir xil sovg'a (masalan o'pish) ketma-ket ko'p yuborilganda yetib borganda faqat bitta ovoz chiqadi — barcha ovozli sovg'alar uchun.

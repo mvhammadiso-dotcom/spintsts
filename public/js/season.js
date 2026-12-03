@@ -64,8 +64,8 @@
     lay.innerHTML = h; built = cur;
   }
   function mount() {
-    const lg = document.getElementById('login'), gm = document.getElementById('game');
-    const h = lg && lg.classList.contains('on') ? lg : gm && gm.classList.contains('on') ? document.getElementById('tw') : null;
+    const lg = document.getElementById('login'), gm = document.getElementById('game'), dv = document.getElementById('dmv');
+    const h = dv && dv.classList.contains('on') ? dv : lg && lg.classList.contains('on') ? lg : gm && gm.classList.contains('on') ? document.getElementById('tw') : null;
     if (!lay || !h) { host = h; return; } if (h === host && lay.parentNode === h) return;
     const oh = host && host.clientHeight; host = h; host.insertBefore(lay, host.firstChild); if (Math.abs((host.clientHeight || 0) - (oh || 0)) > 60) build();
   }
@@ -82,18 +82,23 @@
   function decorate() {
     document.querySelectorAll('#hd .cb, #hrt').forEach(b => ADD(b, 'sdec'));
     ADD(document.getElementById('mw'), 'sgar'); ADD(document.getElementById('cp'), 'sedge');
-    for (const id of ['tw', 'login']) { const e = document.getElementById(id); if (e && !e.querySelector(':scope > .scor')) e.insertAdjacentHTML('beforeend', '<i class="scor tl" aria-hidden="true"></i><i class="scor tr" aria-hidden="true"></i><i class="scor bl" aria-hidden="true"></i><i class="scor br" aria-hidden="true"></i>'); }
+    for (const id of ['tw', 'login']) ADD(document.getElementById(id), 'sfrost');   // qish: oyna chetidagi qirov
     const sub = document.querySelector('#login .lg-sub'); if (sub && !document.getElementById('sgreet')) sub.insertAdjacentHTML('afterend', '<div id="sgreet"></div>');
     const g = document.getElementById('sgreet'); if (g) { g.textContent = GREET[cur] || ''; g.classList.toggle('on', !!GREET[cur]); }
   }
-  function set(s) {
-    s = SEAS.includes(s) ? s : 'none'; const same = s === cur && (s === 'none' || built === s); cur = s; ROOT.dataset.season = s;
+  // creator o'z fonini yuklagan bo'lsa — o'sha (4K yoki boshqa)
+  let custom = {};
+  function bgApply() { const u = custom[cur]; if (u) ROOT.style.setProperty('--sbg', `url(${u})`); else ROOT.style.removeProperty('--sbg'); }
+  function set(s, cbg) {
+    if (cbg && typeof cbg === 'object') custom = cbg;
+    s = SEAS.includes(s) ? s : 'none'; const same = s === cur && (s === 'none' || built === s); cur = s; ROOT.dataset.season = s; bgApply();
     try { localStorage.setItem('season', s); } catch (e) {}
     decorate(); if (!same) { if (s === 'none') stop(); else start(); }
+    if (typeof window.hdr === 'function') try { window.hdr(); } catch (e) {}   // stol: «avto» foni faslga almashadi
   }
   // ekran almashganda zarrachalar qatlami ko'chadi
   const mo = new MutationObserver(() => { if (built) mount(); pz(); });
-  function watch() { for (const id of ['login', 'game', 'md']) { const e = document.getElementById(id); if (e) mo.observe(e, { attributes: true, attributeFilter: ['class'] }); } }
+  function watch() { for (const id of ['login', 'game', 'md', 'dmv']) { const e = document.getElementById(id); if (e) mo.observe(e, { attributes: true, attributeFilter: ['class'] }); } }
   let rT = 0; addEventListener('resize', () => { clearTimeout(rT); rT = setTimeout(() => { if (built && host && lay) lay.style.setProperty('--H', host.clientHeight + 'px'); }, 200); });
   document.addEventListener('visibilitychange', pz);
   window.Season = { set, get: () => cur, list: SEAS, decorate };

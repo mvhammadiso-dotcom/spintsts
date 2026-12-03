@@ -1777,12 +1777,6 @@ html.mid #mb,html.mid .pop{backdrop-filter:blur(16px) saturate(1.7)!important;-w
 html.lite,html.lite[data-ui=dark]{--glassBg:#211c18f2!important}html.lite[data-ui=light]{--glassBg:#fffffff2!important}
 
 /* ===== Fasl mavzulari ===== */
-html[data-season=spring]{--scap:url(../img/season/cap_spring.svg);--sgar:url(../img/season/gar_spring.svg);--scor:url(../img/season/cor_spring.svg)}
-html[data-season=summer]{--scap:url(../img/season/cap_summer.svg);--sgar:url(../img/season/gar_summer.svg);--scor:url(../img/season/cor_summer.svg)}
-html[data-season=autumn]{--scap:url(../img/season/cap_autumn.svg);--sgar:url(../img/season/gar_autumn.svg);--scor:url(../img/season/cor_autumn.svg)}
-html[data-season=winter]{--scap:url(../img/season/cap_winter.svg);--sgar:url(../img/season/gar_winter.svg);--scor:url(../img/season/cor_winter.svg)}
-html[data-season=newyear]{--scap:url(../img/season/cap_newyear.svg);--sgar:url(../img/season/gar_newyear.svg);--scor:url(../img/season/cor_newyear.svg)}
-html[data-season=eid]{--scap:url(../img/season/cap_eid.svg);--sgar:url(../img/season/gar_eid.svg);--scor:url(../img/season/cor_eid.svg)}
 #ssn{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:3;contain:strict}
 #ssn i{display:block;position:absolute}
 #ssn .sp{top:0;will-change:transform;animation:sfall ease-in-out infinite}
@@ -1794,28 +1788,11 @@ html[data-season=eid]{--scap:url(../img/season/cap_eid.svg);--sgar:url(../img/se
 @keyframes srt{to{transform:rotate(360deg)}}
 @keyframes stwk{from{opacity:.35;transform:scale(.7)}to{opacity:1;transform:scale(1.1)}}
 #login>#intro,#login>#bar0,#login>#go,#login>#lmsg{position:relative;z-index:2}
-.sdec,.sgar,.sedge,.scor{display:none;pointer-events:none}
-html[data-season]:not([data-season=none]) :is(.sdec,.sgar,.sedge,.scor.tl,.scor.tr){display:block}
-html[data-season=winter] .scor:is(.bl,.br),html[data-season=newyear] .scor:is(.bl,.br){display:block}
 /* tugmalar ustida (qor qalpoq, gullar, barglar, oy) */
 .cb,#hrt{position:relative}
-.sdec{position:absolute;left:-14%;width:128%;top:-30%;aspect-ratio:124/80;background:var(--scap) center top/100% 100% no-repeat;z-index:2;filter:drop-shadow(0 1px 1.5px #0004)}
-#hrt .sdec{left:-6px;width:46px;top:-13px}
 /* menyu tepasida gulchambar */
-#mw .sgar{position:absolute;left:16px;right:16px;top:-10px;height:26px;background:var(--sgar) repeat-x left top/auto 100%;z-index:6;filter:drop-shadow(0 2px 2px #0005)}
-#mw.wmodal .sgar,#mw.ml .sgar{display:none!important}
 /* chat paneli chetida */
-#cp .sedge{position:absolute;left:0;right:0;top:-11px;height:22px;background:var(--sgar) repeat-x left top/auto 100%;z-index:7;filter:drop-shadow(0 2px 2px #0004)}
 /* ekran burchaklari */
-.scor{position:absolute;width:min(30vw,132px);aspect-ratio:1;background:var(--scor) left top/contain no-repeat;z-index:1}
-.scor.tl{left:0;top:0}.scor.tr{right:0;top:0;transform:scaleX(-1)}.scor.bl{left:0;bottom:0;transform:scaleY(-1)}.scor.br{right:0;bottom:0;transform:scale(-1,-1)}
-#tw .scor{z-index:0;opacity:.95}#tw .scor.tl,#tw .scor.tr{top:30px}
-#login .scor{z-index:1;width:min(38vw,170px)}
-html[data-season=newyear] :is(.sgar,.sedge){animation:stw 1.4s ease-in-out infinite alternate}
-html[data-season=eid] :is(.sgar,.sedge,.sdec){animation:sgl 2.4s ease-in-out infinite alternate}
-@keyframes stw{from{filter:brightness(.85) drop-shadow(0 2px 2px #0005)}to{filter:brightness(1.3) saturate(1.25) drop-shadow(0 0 6px #ffd54a99)}}
-@keyframes sgl{from{filter:drop-shadow(0 1px 1px #0004)}to{filter:drop-shadow(0 0 5px #ffcf4acc)}}
-html.lite :is(.sgar,.sedge,.sdec){animation:none!important}
 /* kirish: 3D harflar, chuqur soya, yengil 3D tebranish */
 #login #ttl{perspective:640px}
 #login #ttl .t2{transform-style:preserve-3d;animation:t3d 6s ease-in-out 1.8s infinite;filter:drop-shadow(0 1px 0 #d58a3a) drop-shadow(0 1px 0 #b86e24) drop-shadow(0 1px 0 #9a5616) drop-shadow(0 1px 0 #7d420c) drop-shadow(0 8px 10px #4a1c04aa)!important}
@@ -1837,12 +1814,74 @@ html.lite #login #ttl .t2{animation:none}
 .sesi img{width:72px;height:auto;margin-top:2px}.sesi .em{width:28px;height:28px;margin-top:9px}
 /* tepadagi tugmalar: hajmli shisha doira (3D) — fasl qalpoqlari ustiga tabiiy o'tiradi */
 html[data-season]:not([data-season=none]):not(.x1):not(.x2) #tw:not(.x3) #hd .b3.cb.cb{border-radius:50%;background:radial-gradient(circle at 34% 26%,#ffffff80 0,#ffffff30 46%,#ffffff12 72%,#00000026 100%)!important;box-shadow:inset 0 1px 1.5px #ffffffb3,inset 0 -2px 4px #00000040,0 3px 7px #00000059!important;border:1px solid #ffffff40!important}
-.sdec{left:-10%;width:120%;top:-24%}
-#hrt .sdec{left:-5px;width:44px;top:-14px}
-.sdec{z-index:0;top:-28%}#hd .b3.cb img,#hd .b3.cb svg{position:relative;z-index:1}#hrt>img,#hrt>span{position:relative;z-index:1}
+#hd .b3.cb img,#hd .b3.cb svg{position:relative;z-index:1}#hrt>img,#hrt>span{position:relative;z-index:1}
 
 /* doimiy CEO'ning maxfiy xonasi */
 .tc.ceo{grid-column:span 2;background:linear-gradient(135deg,#1b1408,#4a3510 55%,#8a6a1e)!important;border:1px solid #e3c27a99!important;box-shadow:0 0 0 1px #e3c27a33,0 6px 16px #0006!important;color:#fff3d6}
 .tc.ceo b{color:#ffe3a3;text-shadow:0 1px 2px #000}.tc.ceo small{display:block;opacity:.85;line-height:1.3;margin-top:2px}
 #tbn.nmd .th{display:none}#tbn.nmd #tn{max-width:30vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:inline-block;vertical-align:middle}
 .tc.ceo small{white-space:normal!important;overflow:visible!important;text-overflow:clip!important;font-size:11px}
+.tc.ceo.open{box-shadow:0 0 0 2px #4ade8099,0 6px 16px #0006!important}
+
+/* kanal videosi pleyeri */
+#tvp{display:none;width:100%;height:100%;object-fit:cover;background:#000;border-radius:inherit}
+#mf.tgv #ymp{display:none}#mf.tgv #tvp{display:block}
+/* musiqa / video tanlash: 5 ta yorliq */
+#mw.mpick{max-width:440px}
+.mtabs{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;margin:0 0 10px;padding:4px;border-radius:16px;background:var(--bg3)}
+.mtabs button{display:flex;flex-direction:column;align-items:center;gap:1px;padding:6px 2px 5px;border-radius:12px;color:var(--t2);font-size:10.5px;font-weight:700;min-width:0}
+.mtabs button i{display:block;font-style:normal;line-height:0}.mtabs button i .em{width:20px;height:20px;margin:0}
+.mtabs button span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mtabs button.on{background:var(--bg1);color:var(--t1);box-shadow:0 2px 6px #0003}
+.mfind{display:flex;gap:6px;margin-bottom:8px}.mfind input{flex:1;min-width:0;background:var(--bg3);border:0;border-radius:12px;padding:10px 12px;outline:0;font-weight:600;color:var(--t1);user-select:text}
+.ytc.tgc .tgph{display:block;width:100%;aspect-ratio:16/9;border-radius:10px;background:radial-gradient(circle at 50% 45%,#ffffff22 0 14%,transparent 15%),linear-gradient(135deg,#2b3a67,#6a3d8f)}
+.ytc .vdur{position:absolute;left:6px;top:6px;z-index:1;background:#000b;color:#fff;font-size:10px;font-weight:700;border-radius:6px;padding:1px 5px}
+.sec .mscan{float:right;padding:3px 8px!important;font-size:11px!important;margin-top:-3px}
+
+/* ===== Fasl mavzulari (realistik): tugmalarda va menyular tepasida haqiqiy qor/gullar/barglar, stol — 4K fasl foni, qish — oyna qirovi ===== */
+html[data-season=winter]{--sbtn:url(../img/season/btn_winter.webp);--smenu:url(../img/season/menu_winter.webp);--sga:1000/140;--sge:0.6;--sbg:url(../img/season/bg_winter.webp);--sbgm:url(../img/season/bg_winter_m.webp)}
+:root[data-season=winter] #dmv,:root[data-season=winter] #msgs{background:url(../img/season/wp_winter_l.svg) 0 0/280px repeat,linear-gradient(160deg,#dcecf9,#b7d3ee)!important}
+:root[data-ui=dark][data-season=winter] #dmv,:root[data-ui=dark][data-season=winter] #msgs{background:url(../img/season/wp_winter_d.svg) 0 0/280px repeat,linear-gradient(160deg,#0f1d2c,#18304a)!important}
+html[data-season=newyear]{--sbtn:url(../img/season/btn_newyear.webp);--smenu:url(../img/season/menu_newyear.webp);--sga:1000/140;--sge:0.6;--sbg:url(../img/season/bg_newyear.webp);--sbgm:url(../img/season/bg_newyear_m.webp)}
+:root[data-season=newyear] #dmv,:root[data-season=newyear] #msgs{background:url(../img/season/wp_newyear_l.svg) 0 0/280px repeat,linear-gradient(160deg,#e6f2e6,#f5dede)!important}
+:root[data-ui=dark][data-season=newyear] #dmv,:root[data-ui=dark][data-season=newyear] #msgs{background:url(../img/season/wp_newyear_d.svg) 0 0/280px repeat,linear-gradient(160deg,#0e2418,#2a0f14)!important}
+html[data-season=spring]{--sbtn:url(../img/season/btn_spring.webp);--smenu:url(../img/season/menu_spring.webp);--sga:1000/170;--sge:0.84;--sbg:url(../img/season/bg_spring.webp);--sbgm:url(../img/season/bg_spring_m.webp)}
+:root[data-season=spring] #dmv,:root[data-season=spring] #msgs{background:url(../img/season/wp_spring_l.svg) 0 0/280px repeat,linear-gradient(160deg,#fbe6ef,#e3f2d8)!important}
+:root[data-ui=dark][data-season=spring] #dmv,:root[data-ui=dark][data-season=spring] #msgs{background:url(../img/season/wp_spring_d.svg) 0 0/280px repeat,linear-gradient(160deg,#2a1621,#16261a)!important}
+html[data-season=summer]{--sbtn:url(../img/season/btn_summer.webp);--smenu:url(../img/season/menu_summer.webp);--sga:1000/170;--sge:0.86;--sbg:url(../img/season/bg_summer.webp);--sbgm:url(../img/season/bg_summer_m.webp)}
+:root[data-season=summer] #dmv,:root[data-season=summer] #msgs{background:url(../img/season/wp_summer_l.svg) 0 0/280px repeat,linear-gradient(160deg,#fff1c4,#d6eff6)!important}
+:root[data-ui=dark][data-season=summer] #dmv,:root[data-ui=dark][data-season=summer] #msgs{background:url(../img/season/wp_summer_d.svg) 0 0/280px repeat,linear-gradient(160deg,#2a2310,#10242a)!important}
+html[data-season=autumn]{--sbtn:url(../img/season/btn_autumn.webp);--smenu:url(../img/season/menu_autumn.webp);--sga:1000/170;--sge:0.66;--sbg:url(../img/season/bg_autumn.webp);--sbgm:url(../img/season/bg_autumn_m.webp)}
+:root[data-season=autumn] #dmv,:root[data-season=autumn] #msgs{background:url(../img/season/wp_autumn_l.svg) 0 0/280px repeat,linear-gradient(160deg,#f8e2c6,#efcaa0)!important}
+:root[data-ui=dark][data-season=autumn] #dmv,:root[data-ui=dark][data-season=autumn] #msgs{background:url(../img/season/wp_autumn_d.svg) 0 0/280px repeat,linear-gradient(160deg,#2a1a0c,#3a1f10)!important}
+html[data-season=eid]{--sbtn:url(../img/season/btn_eid.webp);--smenu:url(../img/season/menu_eid.webp);--sga:1000/190;--sge:0.9;--sbg:url(../img/season/bg_eid.webp);--sbgm:url(../img/season/bg_eid_m.webp)}
+:root[data-season=eid] #dmv,:root[data-season=eid] #msgs{background:url(../img/season/wp_eid_l.svg) 0 0/280px repeat,linear-gradient(160deg,#e6f0ea,#f3e8d0)!important}
+:root[data-ui=dark][data-season=eid] #dmv,:root[data-ui=dark][data-season=eid] #msgs{background:url(../img/season/wp_eid_d.svg) 0 0/280px repeat,linear-gradient(160deg,#0c1f1a,#1f1a0c)!important}
+html.lite[data-season]{--sbg:var(--sbgm)}
+.sdec,.sgar,.sedge,.scor,.sfrost{display:none;pointer-events:none}
+html[data-season]:not([data-season=none]) :is(.sdec,.sgar,.sedge){display:block}
+/* tugma ustida: doiraga mos qor qalpog'i / gul / barg */
+.sdec{position:absolute;left:-10%;width:120%;top:-25%;aspect-ratio:240/140;background:var(--sbtn) center top/100% 100% no-repeat;z-index:0}
+#hrt .sdec{left:-6px;width:42px;top:-9px}
+/* menyu tepasida — xuddi ustida yotgandek (pastki chizig'i menyu chetiga to'g'ri keladi) */
+#mw .sgar{position:absolute;left:-3px;right:-3px;top:0;aspect-ratio:var(--sga);transform:translateY(calc(var(--sge) * -100%));background:var(--smenu) center top/100% 100% no-repeat;z-index:6}
+#mw.wmodal .sgar,#mw.ml .sgar{display:none!important}
+#cp .sedge{position:absolute;left:-2px;right:-2px;top:0;aspect-ratio:var(--sga);max-height:64px;transform:translateY(calc(var(--sge) * -100%));background:var(--smenu) center top/100% 100% no-repeat;z-index:7}
+/* stol: burchak bezaklari yo'q; qish va yangi yilda — oyna chetidagi qirov */
+.scor{display:none!important}
+html[data-season=winter] .sfrost,html[data-season=newyear] .sfrost{display:block;position:absolute;inset:0;z-index:1;border:solid transparent;border-width:min(15vw,64px);border-image:url(../img/season/frost.webp) 150 stretch;opacity:.92}
+#login .sfrost{z-index:1}
+/* 4K fasl foni: stol (avto mavzu) va kirish ekrani */
+html[data-season]:not([data-season=none]) #tw[data-th=season]{background:#4a2e1c var(--sbg) center/cover!important}
+html[data-season]:not([data-season=none]) #login{background:#4a2e1c var(--sbg) center/cover!important}
+/* shaxsiy xabarlar: sarlavha va tugmalar ustida ham fasl (qor, gullar...) */
+#dmv #dmh,#dmv .dmc{position:relative}
+html[data-season]:not([data-season=none]) #dmv #dmh::before{content:'';position:absolute;left:4px;right:4px;top:0;aspect-ratio:var(--sga);max-height:46px;transform:translateY(calc(var(--sge) * -100%));background:var(--smenu) center top/100% 100% no-repeat;pointer-events:none;z-index:2}
+html[data-season]:not([data-season=none]) #dmv .dmc::after{content:'';position:absolute;left:-10%;width:120%;top:-25%;aspect-ratio:240/140;background:var(--sbtn) center top/100% 100% no-repeat;pointer-events:none}
+html[data-season]:not([data-season=none]) #msgs .dmhd{position:relative}
+html[data-season]:not([data-season=none]) #msgs .dmhd::after{content:'';position:absolute;left:0;right:0;bottom:0;aspect-ratio:var(--sga);max-height:56px;transform:translateY(calc((1 - var(--sge)) * 100%));background:var(--smenu) center top/100% 100% no-repeat;pointer-events:none;z-index:3}
+#dmv #dmm{position:relative;z-index:1}#dmv>#ssn{z-index:0}
+#dmv .dmpill{position:relative}
+html[data-season]:not([data-season=none]) #dmv .dmpill::before{content:'';position:absolute;left:6px;right:6px;top:0;aspect-ratio:var(--sga);max-height:40px;transform:translateY(calc(var(--sge) * -100%));background:var(--smenu) center top/100% 100% no-repeat;pointer-events:none;z-index:2}
+.sesc{cursor:pointer}.sesi{background-size:cover!important;background-position:center!important;width:100%!important;height:58px!important;align-items:flex-start!important}
+.sesi img{width:64px!important;margin-top:4px}.sesb{display:flex;gap:6px;margin-top:6px}.sesb .sbtn{padding:4px 9px!important;font-size:11px!important;position:relative;overflow:hidden}.sesb input{position:absolute;inset:0;opacity:0}

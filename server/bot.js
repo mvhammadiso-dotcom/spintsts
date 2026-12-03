@@ -68,10 +68,12 @@ async function onMessage(m) {
   if (au && m.chat.type === 'private') {   // botga yuborilgan musiqa -> o'yindagi "Telegram" bo'limiga
     if ((au.file_size || 0) > 20 * 1024 * 1024) return say(chat, '❗ Fayl 20 MB dan katta — Telegram bot uni yuklay olmaydi');
     const M = require('./media'), fwd = (m.forward_origin && m.forward_origin.chat) || m.forward_from_chat;
-    if (fwd && M.chMatch(fwd) && core.isAdmin(id)) { const t = M.chAdd(au); return say(chat, `🎵 «${M.view(t).title}» — m. (${M.mch().ch}) ro'yxatiga qo'shildi.`); }   // kanaldagi eski musiqalarni import
+    if (fwd && M.chMatch(fwd) && core.isAdmin(id)) { const t = M.chAdd(au, m.forward_origin && m.forward_origin.message_id); return say(chat, `🎵 «${M.view(t).title}» — m. (${M.mch().ch}) ro'yxatiga qo'shildi.`); }   // kanaldagi eski musiqalarni import
     const tid = M.fromTg(au); M.addTo(user(id), 'tgm', tid);
     return say(chat, `✅ «${M.view(tid).title}» qo'shildi.\nO'yinda 🎵 → Telegram bo'limidan stolga qo'ying.`, playKb());
   }
+  { const vd = m.video || (m.document && /^video\//.test(m.document.mime_type || '') ? m.document : null), M = require('./media'), fwd = (m.forward_origin && m.forward_origin.chat) || m.forward_from_chat;
+    if (vd && m.chat.type === 'private' && fwd && M.chMatch(fwd) && core.isAdmin(id)) { const t = M.chAddV(vd, m.caption, m.forward_origin && m.forward_origin.message_id); return say(chat, t ? `🎬 «${M.vview(t).title}» — kanal videolariga qo'shildi.` : '❗ Video 20 MB dan katta — bot uni yuklay olmaydi'); } }
   const existed = require('./db').find(id), eligible = !existed || (!existed.gender && !existed.refBy);
   const u = user(id); if (!u.name || u.name.startsWith('Foydalanuvchi')) u.name = [m.from.first_name, m.from.last_name].filter(Boolean).join(' ') || u.name;
   core.setPremium(u, m.from.is_premium === true);   // Telegram maydonni faqat Premium bo'lganda yuboradi
@@ -111,7 +113,7 @@ async function onCallback(q) {
   }
 }
 let BOTNAME = '';
-async function fileLink(fid) { const r = await tg('getFile', { file_id: fid }); return r.ok && r.result.file_path ? { url: `https://api.telegram.org/file/bot${TOKEN}/${r.result.file_path}`, path: r.result.file_path } : null; }
+async function fileLink(fid) { const r = await tg('getFile', { file_id: fid }); return r.ok && r.result.file_path ? { url: `${process.env.TG_API || 'https://api.telegram.org'}/file/bot${TOKEN}/${r.result.file_path}`, path: r.result.file_path } : null; }
 // Telegram profilidagi musiqalar (Bot API: getUserProfileAudios)
 async function profileAudios(uid) { const r = await tg('getUserProfileAudios', { user_id: +uid, limit: 50 }); return r.ok ? { ok: true, list: (r.result && r.result.audios) || [] } : { ok: false, msg: r.description || 'xato' }; }
 async function setMenu() {
@@ -213,10 +215,40 @@ async function restore(m) {
     return say(m.chat.id, `✅ Tiklandi: ${r.users} foydalanuvchi` + (r.files ? `, ${r.files} ta rasm/ikon/fon` : '') + '. Narxlar va sozlamalar ham qaytdi.');
   } catch (e) { return say(m.chat.id, '❗ Tiklab bo\'lmadi: ' + e.message); }
 }
-function onChannel(p) {   // musiqa kanaliga yangi post: audio bo'lsa m. ro'yxatiga
-  const M = require('./media'), au = p.audio || (p.document && /^audio\//.test(p.document.mime_type || '') ? p.document : null);
-  if (au && M.chMatch(p.chat) && (au.file_size || 0) <= 20 * 1024 * 1024) M.chAdd(au);
+function onChannel(p) {   // musiqa kanaliga yangi post: musiqa — musiqa «Kanal»iga, video — video «Kanal»iga
+  const M = require('./media'); if (!M.chMatch(p.chat)) return Promise.resolve();
+  const au = p.audio || (p.document && /^audio\//.test(p.document.mime_type || '') ? p.document : null), vd = p.video || (p.document && /^video\//.test(p.document.mime_type || '') ? p.document : null);
+  if (au && (au.file_size || 0) <= 20 * 1024 * 1024) M.chAdd(au, p.message_id); else if (vd) M.chAddV(vd, p.caption, p.message_id);
+  else { const d = M.mch(); d.maxId = Math.max(d.maxId || 0, p.message_id || 0); }
   return Promise.resolve();
+}
+// Kanal tarixi: Bot API eski postlarni o'qiy olmaydi — har postni creator chatiga jimgina forward qilib o'qiymiz va darhol o'chiramiz.
+// Natija: kanal tepasidagi (eski) musiqa va videolar ham ro'yxatga tushadi. Bir marta o'zi ishlaydi, keyin paneldan qayta ishga tushirish mumkin.
+let scanning = null;
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+function scanChannel() {
+  if (scanning) return { ok: false, msg: '⏳ Kanal hozir tekshirilmoqda' };
+  if (!core.CREATOR) return { ok: false, msg: 'CREATOR_ID sozlanmagan' };
+  const M = require('./media'), d = M.mch(), MAXB = 20 * 1024 * 1024;
+  scanning = (async () => {
+    let id = 1, miss = 0, a = 0, v = 0, err = '', junk = []; const top = d.maxId || 0;
+    const flush = async () => { while (junk.length) { const ids = junk.splice(0, 100); const r = await tg('deleteMessages', { chat_id: core.CREATOR, message_ids: ids }); if (!r.ok) for (const x of ids) await tg('deleteMessage', { chat_id: core.CREATOR, message_id: x }); } };
+    while ((miss < 60 || id <= top) && id < 200000) {
+      const r = await tg('forwardMessage', { chat_id: core.CREATOR, from_chat_id: d.ch, message_id: id, disable_notification: true });
+      if (r.ok) {
+        miss = 0; const m = r.result; junk.push(m.message_id);
+        const au = m.audio || (m.document && /^audio\//.test(m.document.mime_type || '') ? m.document : null), vd = m.video || (m.document && /^video\//.test(m.document.mime_type || '') ? m.document : null);
+        if (au && (au.file_size || 0) <= MAXB) { M.chAdd(au, id); a++; } else if (vd && M.chAddV(vd, m.caption, id)) v++;
+        if (junk.length >= 40) await flush();
+      } else if (r.error_code === 429) { await sleep(((r.parameters && r.parameters.retry_after) || 3) * 1000 + 300); continue; }
+      else if (/chat not found|not enough rights|CHAT_ADMIN_REQUIRED|protected|can't be forwarded|bot was blocked/i.test(r.description || '') && id > 3 && !a && !v) { err = r.description; break; }
+      else miss++;
+      id++; await sleep(90);
+    }
+    await flush(); M.sortCh(); d.scanned = Date.now(); D.touch();
+    say(core.CREATOR, err ? `❗ Kanalni o'qib bo'lmadi: ${err}\nBot ${d.ch} kanalida admin bo'lishi kerak.` : `✅ ${d.ch} kanali tekshirildi: ${a} ta musiqa va ${v} ta video topildi.\nJami: ${d.list.length} musiqa, ${d.vlist.length} video.`);
+  })().catch(e => console.error('scan:', e.message)).finally(() => { scanning = null; });
+  return { ok: true, msg: '⏳ Kanal tarixi o\'qilmoqda — tugagach botda xabar keladi (bir necha daqiqa)' };
 }
 function handleUpdate(up) {
   (up.channel_post ? onChannel(up.channel_post) : up.message ? onMessage(up.message) : up.callback_query ? onCallback(up.callback_query) : up.pre_checkout_query ? onPre(up.pre_checkout_query) : Promise.resolve()).catch(e => console.error('bot:', e.message));
@@ -225,7 +257,7 @@ const ALLOWED = ['message', 'callback_query', 'pre_checkout_query', 'channel_pos
 async function start() {
   const me = await tg('getMe'); if (!me.ok) return console.error('BOT_TOKEN xato:', me.description);
   console.log('Bot: @' + me.result.username); BOTNAME = me.result.username; BOTID = me.result.id;
-  if (core.CREATOR) { await autoBoot(); D.exitHooks.push(autoSave); setInterval(autoSave, 10 * 60 * 1000).unref(); setTimeout(autoSave, 60 * 1000).unref(); }
+  if (core.CREATOR) { await autoBoot(); D.exitHooks.push(autoSave); setTimeout(() => { if (!require('./media').mch().scanned) scanChannel(); }, 45000).unref(); setInterval(autoSave, 10 * 60 * 1000).unref(); setTimeout(autoSave, 60 * 1000).unref(); }
   await setMenu();
   tg('setMyCommands', { commands: [{ command: 'start', description: "O'yinni boshlash" }, { command: 'admin', description: 'Admin menyu' }, { command: 'creator', description: 'Creator menyu' }] });
   setInterval(backup, 6 * 3600 * 1000).unref();
@@ -243,4 +275,4 @@ async function start() {
   }
 }
 const tell = (uid, text) => say(uid, text, playKb());
-module.exports = { dmNotify, tell, start, broadcast, invoiceLink, handleUpdate, WH, backup, fileLink, profileAudios, botName: () => BOTNAME };
+module.exports = { scanChannel, dmNotify, tell, start, broadcast, invoiceLink, handleUpdate, WH, backup, fileLink, profileAudios, botName: () => BOTNAME };

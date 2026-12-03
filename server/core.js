@@ -418,6 +418,13 @@ const A = {
     name = String(name || '').replace(/\s+/g, ' ').trim().slice(0, 24); if (!name) return R(false, 'Xona nomini yozing');
     db.ceoRoom = { name }; touch(); return { ok: true, msg: `🛋 Xona nomi: ${name}`, name };
   },
+  seasonBg(actor, s, url) {   // creator fasl fonini o'z rasmiga almashtiradi ('' — asl 4K fon)
+    if (!isCreator(actor)) return R(false, 'Faqat creator');
+    s = String(s || ''); if (!SEASONS.includes(s) || s === 'none') return R(false, "Noma'lum mavzu");
+    url = String(url || ''); if (url && !require('./media').bgOk(url)) return R(false, 'Rasm topilmadi — qayta yuklang');
+    db.seasonBg = Object.assign({}, db.seasonBg); if (url) db.seasonBg[s] = url; else delete db.seasonBg[s]; touch(); seasonHook(seasonOf());
+    return { ok: true, msg: url ? '🖼 Fasl foni almashtirildi' : '↩️ Asl fasl foni qaytarildi', sbg: db.seasonBg };
+  },
   season(actor, s) {
     if (!isCreator(actor)) return R(false, 'Faqat creator');
     s = String(s || ''); if (!SEASONS.includes(s)) return R(false, "Noma'lum mavzu");

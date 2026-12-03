@@ -262,7 +262,7 @@ const T0 = Date.now();   // kirish: ortiqcha kutish yo'q — server javob berish
 (async () => {
   const r = await api('me');
   if (!r.ok) { $('bar0').style.display = 'none'; $('lmsg').textContent = !initData ? "Iltimos, o'yinni Telegram bot orqali oching" : (r.msg || 'Xato'); return; }
-  me = r.me; $('bar0').firstChild.style.width = '100%'; if (window.Season && r.season) Season.set(r.season);
+  me = r.me; $('bar0').firstChild.style.width = '100%'; if (window.Season && r.season) Season.set(r.season, r.sbg);
   setTimeout(() => {
     $('bar0').style.display = 'none';
     if (MODE === 'msgs') { if (!me.gender || !(me.age >= 18)) return onboard(); connect(); openMsgs('msgs'); if (PEER0) setTimeout(() => openDM(PEER0, 'msgs'), 300); return; }
@@ -442,8 +442,8 @@ function selGrp(k) {
   hap('medium'); markSel(); buildTray(); if (!all) toast(`${q[2]}: ${ids.length} kishi belgilandi`);
 }
 function selEnd() { selMode = false; const f = giftSel.map(pl).find(Boolean); giftSel = []; if (f) giftTo = f; markSel(); buildTray(); }
-const WOODS = ['wood', 'oak', 'mahog', 'planks', 'xmas1', 'xmas2', 'wood0', 'birch', 'wood2'];   // yog'och fonlar — The Spin uslubi (o'yma gul, to'q sariq tugmalar)
-function hdr() { if (!room) return; $('tn').textContent = room.name || room.id; $('tbn').classList.toggle('nmd', !!room.name); $('tlk').innerHTML = room.locked ? I('lock') : ''; $('tw').dataset.th = room.theme || 'wood'; $('tw').classList.toggle('wd', WOODS.includes(room.theme || 'wood')); $('tw').style.setProperty('--bgimg', room.theme === 'img' && room.img ? `url("${room.img}")` : 'none'); }
+const WOODS = ['season', 'wood', 'oak', 'mahog', 'planks', 'xmas1', 'xmas2', 'wood0', 'birch', 'wood2'];   // yog'och fonlar — The Spin uslubi (o'yma gul, to'q sariq tugmalar)
+function hdr() { if (!room) return; const th0 = room.theme && room.theme !== 'auto' ? room.theme : document.documentElement.dataset.season && document.documentElement.dataset.season !== 'none' ? 'season' : 'wood'; $('tn').textContent = room.name || room.id; $('tbn').classList.toggle('nmd', !!room.name); $('tlk').innerHTML = room.locked ? I('lock') : ''; $('tw').dataset.th = th0; $('tw').classList.toggle('wd', WOODS.includes(th0)); $('tw').style.setProperty('--bgimg', room.theme === 'img' && room.img ? `url("${room.img}")` : 'none'); }
 function mark() { markSel(); seatEls.forEach((e, i) => { const p = room.seats[i]; e.classList.toggle('turn', !!p && p.id === room.turn && room.state !== 'choose'); e.classList.toggle('tg', !!p && p.id === room.target && room.state === 'spin'); }); }
 let botRot = 0;
 const ctr = el => { const r = el.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
@@ -510,7 +510,7 @@ const waitStatus = need => { const s = $('st'); status(WAITTXT[need || ''] || WA
 
 function on(m) {
   switch (m.t) {
-    case 'hello': setTimeout(ageAsk, 2500); setTimeout(maybeTour, 3200); warmUp(); if (window.Season && m.season) Season.set(m.season); me = m.me; me.blk = m.blk || []; imgMapsSet(m); if (typeof dmBadge === 'function') { dmUnread = m.dmu || 0; dmBadge(); } gifts = m.gifts; gestures = m.gestures || []; levels = m.levels; $('sc').textContent = fmtK(me.hearts); rkSet(); buildTray(); applyIcons(m.icons); if (!dailyCheck.done) { dailyCheck.done = 1; setTimeout(dailyCheck, 1800); }
+    case 'hello': setTimeout(ageAsk, 2500); setTimeout(maybeTour, 3200); warmUp(); if (window.Season && m.season) Season.set(m.season, m.sbg); me = m.me; me.blk = m.blk || []; imgMapsSet(m); if (typeof dmBadge === 'function') { dmUnread = m.dmu || 0; dmBadge(); } gifts = m.gifts; gestures = m.gestures || []; levels = m.levels; $('sc').textContent = fmtK(me.hearts); rkSet(); buildTray(); applyIcons(m.icons); if (!dailyCheck.done) { dailyCheck.done = 1; setTimeout(dailyCheck, 1800); }
       api('mlist', { tab: 'fav' }).then(r => { if (r.ok) mfav = r.fav; }); api('wheel').then(r => { if (r.ok) $('wdot').classList.toggle('on', !!r.free); }); break;
     case 'costs': { const n = Date.now(); cost = { k: m.k, s: m.s, min: m.min, kAt: n + (m.kf || 0), sAt: n + (m.sf || 0) }; kickTick(); break; }
     case 'profile': ws.final = 1; onboard(); break;
@@ -574,7 +574,7 @@ function on(m) {
     case 'saved': sfx('sparkle'); delete kicks[m.uid]; sys(`🛡 ${m.byName} ${m.name} ni saqlab qoldi!`, 'save'); drawSeats(); { const [x, y] = seatXY(m.uid); emit('star', x, y, 10, { v0: 1, v1: 3, g: 0, life: 60 }); } break;
     case 'chat': addMsg(m); break;
     case 'icons': applyIcons(m.icons); break;
-    case 'season': if (window.Season) { Season.set(m.s); if (m.s !== 'none') toast(SEAS_N[m.s] ? SEAS_N[m.s][0] + ' ' + TRf(SEAS_N[m.s][1]) : '🎨'); } break;
+    case 'season': if (window.Season) { const was = Season.get(); Season.set(m.s, m.sbg); if (was === m.s) break; if (m.s !== 'none') toast(SEAS_N[m.s] ? SEAS_N[m.s][0] + ' ' + TRf(SEAS_N[m.s][1]) : '🎨'); } break;
     case 'gifts': if (Array.isArray(m.gifts)) { gifts = m.gifts; buildTray(); } break;   // creator narxni o'zgartirdi
     case 'bottles': if (m.bimg) { imgMapsSet({ bimg: m.bimg }); setBtl(); } if (Array.isArray(m.list)) { btList = m.list; if (document.querySelector('#mb .btg')) renderBottles(); } break;
     case 'frimg': imgMapsSet({ fimg: m.map || {} }); drawSeats(); break;
@@ -829,6 +829,9 @@ const markHtml = (m, anim) => m.k === 'stick'   // pul va boshqa yopishadigan so
 const marksHtml = uid => { const d = room && room.deco && room.deco[uid]; return d && d.mk ? d.mk.map(m => markHtml(m)).join('') : ''; };
 // ketma-ket yuborilsa tezlashadi: 1-2 ta — sekin, 3..10 — asta tezlashadi, 10 dan ko'p — tez
 const combo = {};
+// sovg'a ovozi: ketma-ket ko'p yuborilsa ham yetib borganda faqat BITTA ovoz (seriya tugaguncha qayta chalinmaydi)
+const gSndT = {};
+const gOnce = m => { const k = m.from + '|' + m.e, t = Date.now(), p = gSndT[k] || 0; gSndT[k] = t; return t - p > 1400; };
 function speedOf(from) { const now = Date.now(), c = combo[from] && now - combo[from].t < 2500 ? combo[from] : { n: 0 }; c.n++; c.t = now; combo[from] = c; return c.n <= 2 ? 1 : c.n <= 10 ? 1 - (c.n - 2) * .055 : .4; }
 function onGift(m) {
   const A = pl(m.from), B = pl(m.to); if (m.from === me.id) setHearts(m.h);
@@ -876,16 +879,17 @@ function onGift(m) {
     if (m.mk) {
       (d.mk = d.mk || []).push(m.mk); if (d.mk.length > 6) d.mk.shift(); f.remove();
       if (s2) { const ph = s2.querySelector('.ph'); const all = ph.querySelectorAll('.mk'); if (all.length >= 6) all[0].remove(); ph.insertAdjacentHTML('beforeend', markHtml(m.mk, 1)); }
-      if (stick) { if (!batch) sfx('stick'); if (m.to === me.id) hap('medium'); }
-      else if (m.fx === 'kiss') { if (!batch) sfx('kiss');
+      const one = !batch && gOnce(m);
+      if (stick) { if (one) sfx('stick'); if (m.to === me.id) hap('medium'); }
+      else if (m.fx === 'kiss') { if (one) sfx('kiss');
         if (s2) { s2.querySelectorAll('.gst.kissfx').forEach(x => x.remove()); const g = document.createElement('div'); g.className = 'gst kissfx'; g.innerHTML = iosEmo('💋', 1); s2.appendChild(g); tgMount(g);   // 💋 Telegram animatsiyasi
           setTimeout(() => g.classList.add('out'), 2600); setTimeout(() => g.remove(), 3100); } }
-      else { if (!batch) sfx('splat'); if (m.to === me.id) hap('heavy'); }
+      else { if (one) sfx('splat'); if (m.to === me.id) hap('heavy'); }
       return;
     }
     f.style.opacity = 0; d[m.slot || 'oth'] = Object.assign({ e: m.e, m: m.mono }, frog ? { w: 1 } : {});
     if (s2) { s2.querySelectorAll('.dc.' + (m.slot || 'oth')).forEach(x => x.remove()); s2.querySelector('.nm').insertAdjacentHTML('beforebegin', `<img class="dc ${m.slot || 'oth'}${m.mono ? ' mono' : ''}" src="${esc(m.e)}" alt="">`); }
-    if (!batch) { const gc = gcat(m.e); if (GS) playF(GS); else if (frog) croak(0, 1); else if (m.magic) sfx('magic'); else if (gc && SFX['g_' + gc]) sfx('g_' + gc); else sfx(drink ? 'clink' : m.slot === 'hat' ? 'sparkle' : 'pop'); }
+    if (!batch && gOnce(m)) { const gc = gcat(m.e); if (GS) playF(GS); else if (frog) croak(0, 1); else if (m.magic) sfx('magic'); else if (gc && SFX['g_' + gc]) sfx('g_' + gc); else sfx(drink ? 'clink' : m.slot === 'hat' ? 'sparkle' : 'pop'); }
     if (frog && m.to === me.id) hap('light');
   }, FLY - 40);
   setTimeout(() => f.remove(), FLY + 300);
@@ -930,7 +934,7 @@ function carDrive(m, v, quiet) {
   const arrive = () => {
     f.remove(); room.deco = room.deco || {}; const d = (room.deco[m.to] = room.deco[m.to] || {}); d.oth = { e: m.e, m: m.mono };
     const s2 = seatEl(m.to); if (s2) { s2.querySelectorAll('.dc.oth').forEach(x => x.remove()); s2.querySelector('.nm').insertAdjacentHTML('beforebegin', `<img class="dc oth car" src="${esc(m.e)}" alt="">`); }
-    if (!quiet) { const g = giftSnd(m.e); if (g) playF(g); else carHorn(v); } if (m.to === me.id) hap('success', 1);   // yetib borganda — bitta ovoz
+    if (!quiet && gOnce(m)) { const g = giftSnd(m.e); if (g) playF(g); else carHorn(v); } if (m.to === me.id) hap('success', 1);   // yetib borganda — bitta ovoz
   };
   const step = now => {
     const t = Math.min(1, (now - t0) / T), e = t < .5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2;
@@ -1092,6 +1096,15 @@ function warmUp() {
   L.forEach(([p, b], i) => setTimeout(() => idle(() => { const k = p + JSON.stringify(b); if (!AC.has(k)) api(p, b).then(r => { if (r && r.ok && !AC.has(k)) AC.set(k, r); }).catch(() => {}); }), 2500 + i * 700));
   for (let i = 0; i < 6; i++) { const im = new Image(); im.src = `img/league/l${i}.svg`; }
 }
+// oyna ichidagi ro'yxatlar uchun: keshdagi darhol, yangisi kelsa qayta chiziladi (yuklash oynasisiz)
+async function apiQ(path, body, again) {
+  const k = path + JSON.stringify(body || {}), c = AC.get(k);
+  if (acFresh === k) { acFresh = null; return c || { ok: false }; }
+  const net = api(path, body).then(r => { if (r && r.ok) AC.set(k, r); return r; });
+  if (!c) return net;
+  const seq = mSeq; net.then(r => { if (!r || !r.ok || !again || mSeq !== seq || JSON.stringify(r) === JSON.stringify(c)) return; acFresh = k; again(); acFresh = null; });
+  return c;
+}
 function modal(h, cls) { mSeq++; $('mw').className = cls || ''; $('md').dataset.k = cls || ''; $('mb').innerHTML = h; $('mb').scrollTop = 0; $('md').classList.add('on'); $('pop').classList.remove('on'); }
 const closeM = () => $('md').classList.remove('on'); $('mx').onclick = closeM; $('md').onclick = e => { if (e.target.id === 'md') closeM(); };
 const out = r => { const o = $('out'); if (!o) return toast(r.msg || ''); o.style.display = 'block'; o.className = r.ok ? 'ok' : 'er'; o.textContent = r.msg || (r.ok ? 'OK' : 'Xato'); };
@@ -1178,7 +1191,7 @@ function settings() {
   </div>
   <div class="sft"><button class="idc" onclick="copyId('${esc(me.id)}')">ID ${esc(me.id)} ${I('copy')}</button><span>⭐ ${me.stars || 0} · ${esc(TRf(me.level || ''))}</span></div>`);
 }
-function setMvol(v) { mvol = Math.max(0, Math.min(100, parseInt(v) || 0)); try { localStorage.setItem('mvol', mvol); } catch {} try { aud.volume = mvol / 100; } catch {} try { if (mp && mp.setVolume) mp.setVolume(mvol); } catch {} const r = document.querySelector('.rng'); if (r) r.style.setProperty('--v', mvol + '%'); }
+function setMvol(v) { mvol = Math.max(0, Math.min(100, parseInt(v) || 0)); try { localStorage.setItem('mvol', mvol); } catch {} try { aud.volume = mvol / 100; tvp.volume = mvol / 100; } catch {} try { if (mp && mp.setVolume) mp.setVolume(mvol); } catch {} const r = document.querySelector('.rng'); if (r) r.style.setProperty('--v', mvol + '%'); }
 
 // ---------- do'stlarni taklif qilish ----------
 async function invite() {
@@ -1424,9 +1437,22 @@ const SEAS_N = { none: ['✨', 'Oddiy', 'Bezaksiz, odatiy ko\'rinish'], spring: 
   autumn: ['🍁', 'Kuz', 'Tugmalarda va ekranda zarg\'aldoq barglar'], winter: ['❄️', 'Qish', 'Tugmalarda qor, ekranda qor yog\'adi'], newyear: ['🎄', 'Yangi yil', 'Qor, archa shoxi, chiroqlar va oltin yulduzlar'], eid: ['🌙', 'Qurbon hayiti', 'Oltin oy, yulduzlar va fonarlar'] };
 function seasonUI() {
   const cur = (window.Season && Season.get()) || 'none';
-  modal(`<button class="bk" onclick="panel()">‹</button><p class="mt" style="margin-top:-26px">🌸 Fasl mavzusi</p><p class="hint2">Tanlangan mavzu barcha o'yinchilarda darhol yoqiladi. Bezaklar bosishga xalaqit bermaydi; zaif telefonlarda yengillashtiriladi.</p>
-  <div class="sesg">${Object.entries(SEAS_N).map(([k, [e, n, d]]) => `<button class="sesc${k === cur ? ' on' : ''}" data-s="${k}" onclick="seasonSet('${k}')"><span class="sesi">${k === 'none' ? emoImg(e) : `<img src="img/season/cap_${k}.svg" alt="">`}</span><b>${e} ${n}</b><small>${d}</small></button>`).join('')}</div><div id="out"></div>`, 'sesm');
+  modal(`<button class="bk" onclick="panel()">‹</button><p class="mt" style="margin-top:-26px">🌸 Fasl mavzusi</p><p class="hint2">Tanlangan mavzu barcha o'yinchilarda darhol yoqiladi: tugmalar va menyular ustida bezak, ekranda tushayotgan zarrachalar, stol va shaxsiy xabarlarda fasl foni. Bezaklar bosishga xalaqit bermaydi.</p>
+  <div class="sesg">${Object.entries(SEAS_N).map(([k, [e, n, d]]) => `<div class="sesc${k === cur ? ' on' : ''}" data-s="${k}" role="button" onclick="seasonSet('${k}')"><span class="sesi"${k === 'none' ? '' : ` style="background-image:url(img/season/bg_${k}_m.webp)"`}>${k === 'none' ? emoImg(e) : `<img src="img/season/btn_${k}.webp" alt="">`}</span><b>${e} ${n}</b><small>${d}</small>${k === 'none' ? '' : `<span class="sesb"><label class="pill3 gy sbtn" onclick="event.stopPropagation()">🖼 Fon<input type="file" accept="image/*" onchange="seasonBgUp('${k}',this)"></label><button class="pill3 gy sbtn" onclick="event.stopPropagation();seasonBgSet('${k}','')">↩️</button></span>`}</div>`).join('')}</div><div id="out"></div>`, 'sesm');
 }
+// creator: fasl fonini o'z rasmiga almashtirish (4K gacha, telefonda siqiladi)
+async function seasonBgUp(k, inp) {
+  const f = inp.files && inp.files[0]; inp.value = ''; if (!f) return;
+  try {
+    const img = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = URL.createObjectURL(f); });
+    const sc = Math.min(1, 3840 / Math.max(img.width, img.height)), c = document.createElement('canvas'); c.width = Math.round(img.width * sc); c.height = Math.round(img.height * sc);
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); toast('⏳ Yuklanmoqda...');
+    let q = .86, blob; do { blob = await new Promise(ok => c.toBlob(ok, 'image/jpeg', q)); q -= .08; } while (blob && blob.size > 3.8 * 1024 * 1024 && q > .4);
+    const r = await (await fetch('/api/bgupload', { method: 'POST', headers: { 'x-init': initData, 'Content-Type': 'image/jpeg' }, body: blob })).json();
+    if (!r.ok) return toast(r.msg || 'Xato'); seasonBgSet(k, r.url);
+  } catch (e) { toast("Rasmni o'qib bo'lmadi"); }
+}
+async function seasonBgSet(k, url) { const r = await api('panel', { action: 'seasonbg', s: k, url }); out(r); if (r.ok && window.Season) Season.set(Season.get(), r.sbg); }
 async function seasonSet(k) { const r = await api('panel', { action: 'season', s: k }); out(r); if (r.ok) { if (window.Season) Season.set(r.season); document.querySelectorAll('.sesc').forEach(b => b.classList.toggle('on', b.dataset.s === r.season)); hap('success', 1); } }
 
 // ---------- stollar: 7 (VIP), 77, 777, 7777, 77777 ----------
@@ -1446,13 +1472,13 @@ async function tables() {
   <div class="sec">Ochiq stollar</div>` + (r.list.map(x => `<div class="lr" onclick="enterT(${x.id},${x.ban ? 0 : 1})" style="cursor:pointer"><div class="ph" style="background:var(--bg3)"><img src="img/ui/ui_chat_icon_bottle.webp" style="width:62%;height:auto"></div><div class="n">#${x.id} ${x.locked ? I('lock') : ''}${x.ban ? ' ⛔' : ''}</div><div class="v" style="color:var(--t2)">${I('user')} ${x.n}/12</div></div>`).join('') || '<p style="text-align:center;color:var(--t2);font-size:12px">—</p>'));
 }
 // doimiy CEO'ning maxfiy xonasi — faqat unga ko'rinadi (VIP xona ostida)
-const ceoTile = c => c ? `<div class="tc ceo" onclick="enterT(${c.id},1)"><div class="tr">${I('user')}${c.n}</div><b>${esc(c.name)}</b><small>🔒 Maxfiy · faqat siz ko'rasiz. Siz kirganda ochiladi, chiqsangiz yopiladi. Do'stlaringizni xabarlardan «O'z stolimga chaqirish» orqali taklif qiling</small></div>` : '';
+const ceoTile = c => c ? `<div class="tc ceo${c.open ? ' open' : ''}" onclick="enterT(${c.id},1)"><div class="tr">${I('user')}${c.n}</div><b>${esc(c.name)}</b><small>${c.own ? (c.open ? "🟢 Ochiq — hamma kira oladi. Siz chiqsangiz xona yopiladi" : "🔒 Yopiq — boshqalar ko'rmaydi. Siz kirgandan keyin hamma kira oladi") : "👑 Doimiy CEO xonasi · 🟢 ochiq"}</small></div>` : '';
 function enterNum() { const n = parseInt(String(($('tnum') || {}).value || '').replace(/\D/g, '')); if (!(n >= 1 && n <= 999999)) return toast('Stol raqamini kiriting'); enterT(n, 1); }
 document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target && e.target.id === 'tnum') enterNum(); });
 function enterT(id, ok) { if (room && room.id === id) return closeM(); S({ t: 'switch', room: id }); closeM(); }
 const canImg = () => staff() || !!(me && me.pass);   // rasm: Premium pass / admin / creator
 function themeDlg() {
-  const T = [['wood', 'url(img/bg/wood.webp?v=2612020) center/cover', "Yog'och"], ['oak', 'url(img/bg/oak.webp?v=2612020) center/cover', "Tabiiy yog'och"], ['mahog', 'url(img/bg/mahog.webp?v=2612020) center/cover', 'Qizil daraxt'], ['planks', 'url(img/bg/planks.webp?v=2612020) center/cover', 'Taxtalar'], ['xmas1', 'url(img/bg/xmas1.webp?v=2612021) center top/cover', 'Yangi yil'], ['xmas2', 'url(img/bg/xmas2.webp?v=2612021) center top/cover', 'Archa'], ['spark', 'url(img/bg/spark.webp?v=2612021) center top/cover', 'Bayram kechasi'], ['grass', 'url(img/bg/grass.webp?v=2612021) center/cover', 'Maysa'], ['wood0', 'url(img/bg/wood0.webp) center/cover', "Och yog'och (eski)"], ['birch', 'url(img/bg/birch.webp) center/cover', 'Qayin'], ['wood2', 'url(img/bg/wood2.webp) center/cover', "Qizil yog'och"], ['walnut', 'radial-gradient(#5a3620,#1c100a)', "Yong'oq"], ['dark', 'radial-gradient(#34323e,#0c0c10)', 'Noir'], ['green', 'radial-gradient(#1d7550,#06140f)', 'Zumrad'], ['blue', 'radial-gradient(#27498c,#060c1a)', 'Safir'], ['purple', 'radial-gradient(#57298c,#0d0716)', 'Ametist'], ['rose', 'radial-gradient(#82214a,#12040a)', 'Bordo'], ['damask', 'url(img/bg/damask.webp) center/cover', 'Damask'], ['deco', 'url(img/bg/deco.webp) center/cover', 'Art-deko'], ['cream', 'url(img/bg/cream.webp) center/cover', 'Krem naqsh']];
+  const T = [['auto', 'var(--sbgm, url(img/bg/wood.webp?v=2612020)) center/cover', '🌸 Fasl foni'], ['wood', 'url(img/bg/wood.webp?v=2612020) center/cover', "Yog'och"], ['oak', 'url(img/bg/oak.webp?v=2612020) center/cover', "Tabiiy yog'och"], ['mahog', 'url(img/bg/mahog.webp?v=2612020) center/cover', 'Qizil daraxt'], ['planks', 'url(img/bg/planks.webp?v=2612020) center/cover', 'Taxtalar'], ['xmas1', 'url(img/bg/xmas1.webp?v=2612021) center top/cover', 'Yangi yil'], ['xmas2', 'url(img/bg/xmas2.webp?v=2612021) center top/cover', 'Archa'], ['spark', 'url(img/bg/spark.webp?v=2612021) center top/cover', 'Bayram kechasi'], ['grass', 'url(img/bg/grass.webp?v=2612021) center/cover', 'Maysa'], ['wood0', 'url(img/bg/wood0.webp) center/cover', "Och yog'och (eski)"], ['birch', 'url(img/bg/birch.webp) center/cover', 'Qayin'], ['wood2', 'url(img/bg/wood2.webp) center/cover', "Qizil yog'och"], ['walnut', 'radial-gradient(#5a3620,#1c100a)', "Yong'oq"], ['dark', 'radial-gradient(#34323e,#0c0c10)', 'Noir'], ['green', 'radial-gradient(#1d7550,#06140f)', 'Zumrad'], ['blue', 'radial-gradient(#27498c,#060c1a)', 'Safir'], ['purple', 'radial-gradient(#57298c,#0d0716)', 'Ametist'], ['rose', 'radial-gradient(#82214a,#12040a)', 'Bordo'], ['damask', 'url(img/bg/damask.webp) center/cover', 'Damask'], ['deco', 'url(img/bg/deco.webp) center/cover', 'Art-deko'], ['cream', 'url(img/bg/cream.webp) center/cover', 'Krem naqsh']];
   modal(`<p class="mt">🎨 Stol foni</p><p style="text-align:center;font-size:11.5px;font-weight:700;color:var(--t2);margin:-6px 0 10px">Stoldagi hamma shu fonni ko'radi</p>
   <div class="sw">${T.map(([k, c, n]) => `<button class="${room && room.theme === k ? 'on' : ''}" style="background:${c}" onclick="S({t:'theme',theme:'${k}'});closeM()">${n}</button>`).join('')}</div>
   ${canImg() ? `<label class="ob pill3 pu bgup" style="margin-top:12px">${I('upload')} Telefondan rasm qo'yish<input type="file" id="bgf" accept="image/*"></label><div class="prg" id="bgp"><i></i></div>`
@@ -1839,7 +1865,7 @@ const PT = [
   { k: 'daily', cr: 1, co: 1, i: '📅', t: 'Kunlik bonus', f: [['d', '5 kunlik bonus (1…5-kun), masalan: 100 200 300 400 500']] },
   { k: 'icons', cr: 1, co: 1, i: '🎛', t: 'Ikonlar', f: [] },
   { k: 'season', cr: 1, co: 1, i: '🌸', t: 'Fasl mavzusi', f: [] },
-  { k: 'ceoroom', cr: 1, co: 1, i: '🛋', t: 'CEO xonasi nomi', f: [['text', 'Xona nomi (doimiy CEO uchun maxfiy xona)']] },
+  { k: 'ceoroom', cr: 1, co: 1, i: '🛋', t: 'CEO xonasi', f: [['text', 'Xona nomi (doimiy CEO uchun maxfiy xona)']] },
   { k: 'items', cr: 1, co: 1, i: '🛠', t: 'Rasm va narxlar', f: [] },
   { k: 'sub', cr: 1, co: 1, i: '📢', t: 'Kanal obunasi', f: [] },
   { k: 'gw', cr: 1, co: 1, i: '💝', t: 'Kanalda mrbon', f: [] },
@@ -1857,7 +1883,8 @@ function panel() {
 }
 function pForm(k) {
   if (k === 'perms') return permsUI(); if (k === 'icons') return iconsUI(); if (k === 'season') return seasonUI();
-  if (k === 'ceoroom') api('panel', { action: 'ceoroomGet' }).then(r => { if (r.ok && $('pf_text')) $('pf_text').value = r.name; }); if (k === 'items') return itemsUI(); if (k === 'sub') return subUI(); if (k === 'gw') return gwUI(); if (k === 'gprice') return gpriceUI(); if (k === 'bprice') return bpriceUI(); const x = PT.find(q => q.k === k);
+  if (k === 'ceoroom') api('panel', { action: 'ceoroomGet' }).then(r => { if (!r.ok || !$('pf_text')) return; $('pf_text').value = r.name;
+    $('out').insertAdjacentHTML('beforebegin', `<p class="hint2" style="margin-top:10px">Doimiy CEO ID: <b>${esc(r.sup)}</b> · Holati: ${r.open ? '🟢 ochiq' : '🔒 yopiq'}</p><button class="ob pill3 pu" onclick="goTable(${r.room | 0})">🚪 Xonani ochish va kirish</button>`); }); if (k === 'items') return itemsUI(); if (k === 'sub') return subUI(); if (k === 'gw') return gwUI(); if (k === 'gprice') return gpriceUI(); if (k === 'bprice') return bpriceUI(); const x = PT.find(q => q.k === k);
   const fld = ([n, ph]) => n === 'color' || n === 'ccolor' ? `<label class="pl">${ph}<input id="pf_${n}" type="color" value="${n === 'ccolor' ? '#ff3b6b' : k === 'ceo' ? '#ffb300' : '#2ea8ff'}" style="height:42px;padding:2px"></label>`
     : n === 'on' ? `<label class="pl">${ph}<select id="pf_on"><option value="1">Berish</option><option value="">Olish</option></select></label>`
     : n === 'badge' ? `<label class="pl">${ph}<span class="bdrow"><input id="pf_badge" maxlength="60" placeholder="MODER yoki 😎" oninput="bdgPrev()"><label class="pill3 pk sbtn icup">🖼 Ikon<input type="file" accept="image/png,image/webp,image/jpeg" onchange="bdgUp(this)"></label></span><span id="bdgpv" class="bdpv"></span></label>`
@@ -1884,20 +1911,27 @@ async function togP(id, el) { el.classList.toggle('on'); const ps = [...el.paren
 
 // ---------- musiqa / video: YouTube, Telegram, telefon ----------
 let mp = null, ytReady = false, mcur = null, mvol = (() => { try { const v = parseInt(localStorage.getItem('mvol')); return v >= 0 && v <= 100 ? v : 85; } catch { return 85; } })(), mmute = false, ml = [], mfav = [];
-const aud = $('aud');
+const aud = $('aud'), tvp = $('tvp');   // tvp — kanal (Telegram) videolari uchun
 (() => { const t = document.createElement('script'); t.src = 'https://www.youtube.com/iframe_api'; t.onerror = () => {}; document.head.appendChild(t); })();
 window.onYouTubeIframeAPIReady = () => { ytReady = true; if (mcur && mcur.kind !== 'audio') loadYT(mcur); };
 const stopYT = () => { try { mp && mp.stopVideo(); } catch {} };
 function playMedia(m) {
-  if (!m || m.stop) { mcur = null; $('mf').className = ''; clearTimeout(mfT); mlockTick(); stopYT(); try { aud.pause(); aud.removeAttribute('src'); aud.load(); } catch {} return; }
-  mcur = m; $('mf').className = 'on ' + m.kind; $('mti').textContent = m.title; $('mby').textContent = '▶ ' + m.name + (m.perf ? ' · ' + m.perf : '');
+  if (!m || m.stop) { mcur = null; $('mf').className = ''; clearTimeout(mfT); mlockTick(); stopYT(); try { aud.pause(); aud.removeAttribute('src'); aud.load(); } catch {} stopTV(); return; }
+  mcur = m; $('mf').className = 'on ' + (m.kind === 'tgv' ? 'video tgv' : m.kind); $('mti').textContent = m.title; $('mby').textContent = '▶ ' + m.name + (m.perf ? ' · ' + m.perf : '');
   m.t0 = Date.now() - (m.off || 0) * 1000; $('mst').style.display = me.id === m.by ? '' : 'none'; $('mfv').style.display = m.kind === 'audio' ? 'none' : ''; updFav(); $('mplay').style.display = 'none'; mlockTick(); mfWake();
-  if (m.kind === 'audio') {
-    stopYT(); aud.src = m.src; aud.volume = mvol / 100; aud.muted = mmute;
+  if (m.kind === 'tgv') {   // kanal videosi: oddiy <video>, hamma bir joydan ko'radi
+    stopYT(); try { aud.pause(); } catch {} tvp.src = m.src; tvp.volume = mvol / 100; tvp.muted = mmute;
+    const go = () => { try { if (m.off && tvp.duration && m.off < tvp.duration) tvp.currentTime = m.off; } catch {} tvp.play().then(() => $('mplay').style.display = 'none').catch(() => $('mplay').style.display = 'block'); };
+    if (tvp.readyState >= 1) go(); else tvp.onloadedmetadata = go;
+  } else if (m.kind === 'audio') {
+    stopTV(); stopYT(); aud.src = m.src; aud.volume = mvol / 100; aud.muted = mmute;
     const go = () => { try { if (m.off && aud.duration && m.off < aud.duration) aud.currentTime = m.off; } catch {} aud.play().then(() => $('mplay').style.display = 'none').catch(() => $('mplay').style.display = 'block'); };
     if (aud.readyState >= 1) go(); else aud.onloadedmetadata = go;
-  } else { try { aud.pause(); } catch {} if (ytReady) loadYT(m); }
+  } else { try { aud.pause(); } catch {} stopTV(); if (ytReady) loadYT(m); }
 }
+function stopTV() { try { tvp.pause(); tvp.removeAttribute('src'); tvp.load(); } catch {} }
+tvp.onended = () => S({ t: 'mediaEnd', id: mcur && mcur.id });
+tvp.onerror = () => { if (mcur && mcur.kind === 'tgv' && tvp.getAttribute('src')) toast("Videoni yuklab bo'lmadi"); };
 aud.onended = () => S({ t: 'mediaEnd', id: mcur && mcur.id });
 aud.onerror = () => { if (mcur && mcur.kind === 'audio') toast("Musiqani yuklab bo'lmadi"); };
 function loadYT(m) {
@@ -1909,7 +1943,7 @@ function loadYT(m) {
 function plIcons() { const set = (id, k) => { const b = $(id); if (!b) return; const old = b.querySelector('.bic'); if (old) old.outerHTML = ic(k); else b.insertAdjacentHTML('afterbegin', ic(k)); b.classList.toggle('pic', icPicK(k)); };
   set('mmu', mmute ? 'pl_mute' : 'pl_vol'); set('mbig', 'pl_full'); set('mch', 'pl_next'); set('mst', 'pl_stop'); set('mfv', 'pl_fav'); }
 plIcons(); $('mplay').innerHTML = `<span class="mpb">${I('p_play', '')}</span>`;
-$('mmu').onclick = () => { mmute = !mmute; aud.muted = mmute; try { mmute ? mp.mute() : mp.unMute(); } catch {} plIcons(); };
+$('mmu').onclick = () => { mmute = !mmute; aud.muted = mmute; tvp.muted = mmute; try { mmute ? mp.mute() : mp.unMute(); } catch {} plIcons(); };
 $('mst').onclick = () => S({ t: 'mediaStop' }); $('mbig').onclick = () => { const x = $('mf').classList.toggle('xl'); if (x) { clearTimeout(mfT); $('mf').classList.remove('mini'); } else mfWake(); };
 // pleyer: xabarlar tepasida bir qatorli panel; 5 soniya tegilmasa burchakka yig'iladi (musiqa — dumaloq, video — kichik oyna, video ko'rinib turadi);
 // yig'ilganiga bir marta tegilsa qayta ochiladi. YouTube oynasi DOM'da ko'chirilmaydi — faqat CSS (qayta yuklanmasin)
@@ -1920,41 +1954,52 @@ $('mf').addEventListener('pointerdown', () => { if (!$('mf').classList.contains(
 // boshqalar musiqani 1 daqiqadan keyin almashtira oladi; o'chirish — faqat qo'ygan odam
 const mLeft = () => !mcur || mcur.by === me.id || staff() ? 0 : Math.max(0, 60 - Math.floor((Date.now() - mcur.t0) / 1000));
 let mlt = 0; function mlockTick() { const l = mLeft(), c = $('mcd'); c.textContent = l; c.classList.toggle('on', l > 0); clearTimeout(mlt); if (l > 0) mlt = setTimeout(mlockTick, 1000); }
-$('mplay').onclick = () => { if (mcur && mcur.kind === 'audio') aud.play().catch(() => {}); else try { mp.playVideo(); } catch {} $('mplay').style.display = 'none'; };
+$('mplay').onclick = () => { if (mcur && mcur.kind === 'tgv') tvp.play().catch(() => {}); else if (mcur && mcur.kind === 'audio') aud.play().catch(() => {}); else try { mp.playVideo(); } catch {} $('mplay').style.display = 'none'; };
 function updFav() { plIcons(); $('mfv').style.opacity = mcur && mfav.includes(mcur.id) ? 1 : .55; }
 $('mfv').onclick = async () => { if (!mcur) return; const on = !mfav.includes(mcur.id); await api('mfav', { id: mcur.id, title: mcur.title, on }); mfav = on ? [...mfav, mcur.id] : mfav.filter(x => x !== mcur.id); updFav(); };
 const mcost = kind => (gifts.find(g => g.kind === (kind === 'video' ? 'video' : 'music')) || { c: kind === 'video' ? 9 : 5 }).c;
-async function pickDlg(kind, src, sub) {
-  showML.kind = kind; if (kind === 'video') src = 'yt'; else if (!src || src === 'yt') src = 'tg';   // musiqa — faqat Telegram/telefon, video — YouTube
-  sub = sub || (src === 'yt' ? 'pop' : 'ch');
+// tanlash oynasi: video — Kanal · Olov · Sevimli · Tarix · Qidirish; musiqa — Kanal · Olov · Profil · Telefon · Qidiruv
+const VTABS = [['ch', '📢', 'Kanal'], ['pop', '🔥', 'Olov'], ['fav', '⭐', 'Sevimli'], ['rec', '🕘', 'Tarix'], ['find', '🔍', 'Qidirish']];
+const MTABS = [['ch', '📢', 'Kanal'], ['pop', '🔥', 'Olov'], ['prof', '👤', 'Profil'], ['ph', '📱', 'Telefon'], ['q', '🔍', 'Qidiruv']];
+let pickT = { video: 'ch', music: 'ch' };
+async function pickDlg(kind, sub) {
+  kind = kind === 'video' ? 'video' : 'music'; showML.kind = kind; if (['tg', 'ph', 'yt'].includes(sub)) sub = sub === 'ph' ? 'ph' : '';   // eski chaqiruvlar
+  const T = kind === 'video' ? VTABS : MTABS; sub = T.some(x => x[0] === sub) ? sub : pickT[kind]; pickT[kind] = sub;
   const cost2 = staff() ? 'bepul' : '❤ ' + mcost(kind); $('mf').classList.remove('xl');
-  const seg = kind === 'video' ? '' : `<div class="seg">${[['tg', 'plane', 'Telegram'], ['ph', 'phone', 'Telefon']].map(([k, i, t]) => `<button class="${k === src ? 'on' : ''}" onclick="pickDlg('music','${k}')">${I(i)}${t}</button>`).join('')}</div>`;
+  const tabs = `<div class="mtabs">${T.map(([k, e, t]) => `<button class="${k === sub ? 'on' : ''}" onclick="pickDlg('${kind}','${k}')"><i>${emoImg(e)}</i><span>${t}</span></button>`).join('')}</div>`;
   let body = '';
-  if (src === 'yt') body = `<div class="tabs" style="margin-bottom:8px">${[['pop', '🔥'], ['fav', '⭐'], ['rec', '🕘'], ['find', '🔍']].map(([k, e]) => `<button style="background:${k === sub ? 'var(--or)' : '#f2efeb'};color:${k === sub ? '#fff' : '#999'};font-size:16px" onclick="pickDlg('${kind}','yt','${k}')">${e}</button>`).join('')}</div>
-    ${sub === 'find' ? `<div style="display:flex;gap:6px;margin-bottom:8px"><input id="mq" placeholder="YouTube havolasi yoki nomi" style="flex:1;min-width:0;background:var(--bg3);border:0;border-radius:10px;padding:9px;outline:0;font-weight:700;user-select:text"><button class="pill3 sbtn" onclick="mfind()">🔍</button></div>` : ''}<div id="mlst" class="ytg"></div>`;
-  else if (src === 'tg') body = `<div class="seg mtab">${[['ch', 'm.'], ['prof', 'Profil'], ['sv', 'Saqlanganlar']].map(([k, t]) => `<button class="${k === sub ? 'on' : ''}" onclick="pickDlg('music','tg','${k}')">${t}</button>`).join('')}</div><div id="tgl"><p style="text-align:center;color:var(--t2);font-weight:600;font-size:12px">Yuklanmoqda...</p></div>`;
-  else body = `<label class="ob pill3 gr upb">${I('upload')} Telefondan musiqa tanlash<input type="file" id="upf" accept="audio/*,.mp3,.m4a,.ogg,.wav,.flac,.aac,.opus"></label><div class="prg" id="upg"><i></i></div>
+  if (kind === 'video') body = sub === 'find' ? `<div class="mfind"><input id="mq" placeholder="YouTube: nomi yoki havolasi" autocomplete="off" onkeydown="if(event.key==='Enter')mfind()"><button class="pill3 sbtn" onclick="mfind()">🔍</button></div><div id="mlst" class="ytg"></div>`
+    : `<div id="mlst" class="ytg"><p class="hintb" style="grid-column:span 2">Yuklanmoqda...</p></div>`;
+  else if (sub === 'ph') body = `<label class="ob pill3 gr upb">${I('upload')} Telefondan musiqa tanlash<input type="file" id="upf" accept="audio/*,.mp3,.m4a,.ogg,.wav,.flac,.aac,.opus"></label><div class="prg" id="upg"><i></i></div>
     <p style="text-align:center;color:var(--t2);font-size:11px;font-weight:700;margin:-4px 0 8px">mp3, m4a, ogg, wav, flac · 20 MB gacha</p><div id="upl"></div>`;
-  modal(`<p class="mt">${kind === 'video' ? '🎬 Video tanlang' : '🎵 Musiqa tanlang'} · ${cost2}</p>${seg}${body}<div id="out"></div>`);
-  if (src === 'yt' && sub !== 'find') { const r = await api('mlist', { tab: sub }); if (r.ok) { mfav = r.fav; showML(r.list, kind); } }
-  if (src === 'tg') tgTracks(sub);
-  if (src === 'ph') { upList(); $('upf').onchange = e => upload(e.target.files[0]); }
+  else if (sub === 'q') body = `<div class="mfind"><input id="mchq" placeholder="Kanaldagi qo'shiq yoki ijrochi" autocomplete="off" oninput="mchFilter(this.value)"></div><div id="mchl"><p class="hintb">Yuklanmoqda...</p></div>`;
+  else body = `<div id="tgl"><p class="hintb">Yuklanmoqda...</p></div>`;
+  modal(`<p class="mt">${kind === 'video' ? '🎬 Video tanlang' : '🎵 Musiqa tanlang'} · ${cost2}</p>${tabs}${body}<div id="out"></div>`, 'mpick');
+  if (kind === 'video') { if (sub !== 'find') { const r = await apiQ('mlist', { tab: sub }, () => pickDlg('video', sub)); if (r.ok) { mfav = r.fav || mfav; showML(r.list, kind, sub); } } else setTimeout(() => $('mq') && $('mq').focus(), 50); return; }
+  if (sub === 'ph') { upList(); $('upf').onchange = e => upload(e.target.files[0]); return; }
+  if (sub === 'q') { const r = await apiQ('tracks', { src: 'ch' }); if (!$('mchl')) return; tgTracks.ch = r.list || []; mchFilter(''); setTimeout(() => $('mchq') && $('mchq').focus(), 50); return; }
+  tgTracks(sub);
 }
 const trkRow = (t, n) => `<div class="trk" style="animation-delay:${n * .03}s" onclick="startTrack('${esc(t.id)}')"><span class="b3 or">${I('music', '')}</span><div><b>${esc(t.title)}</b><small>${esc(t.perf || '')}${t.dur ? ' · ' + Math.floor(t.dur / 60) + ':' + String(t.dur % 60).padStart(2, '0') : ''}</small></div><span class="b3 gr" style="width:30px;height:30px">${I('play', '')}</span></div>`;
 async function tgTracks(sub = 'ch') {
   const el = $('tgl'); if (!el) return;
-  if (sub === 'ch') {   // m. — musiqa kanaliga joylangan musiqalar
-    const r = await api('tracks', { src: 'ch' }); if (!$('tgl')) return; if (!r.ok) { el.innerHTML = ''; return out(r); } tgTracks.ch = r.list;
-    el.innerHTML = `<div class="sec">${esc(r.ch)} kanalidagi musiqalar${r.list.length ? ' · ' + r.list.length : ''}</div>${r.list.length > 6 ? `<input id="mchq" class="mchq" placeholder="🔍 Qo'shiq yoki ijrochi" oninput="mchFilter(this.value)" autocomplete="off">` : ''}
-      <div id="mchl">${r.list.length ? r.list.map(trkRow).join('') : `<p class="hintb">Hozircha bo'sh. Kanalga musiqa joylanganda shu yerda paydo bo'ladi.</p>`}</div>`;
+  if (sub === 'ch') {   // kanalga joylangan musiqalar (eskilari ham)
+    const r = await apiQ('tracks', { src: 'ch' }, () => pickDlg('music', 'ch')); if (!$('tgl')) return; if (!r.ok) { el.innerHTML = ''; return out(r); } tgTracks.ch = r.list;
+    el.innerHTML = `<div class="sec">${esc(r.ch)} kanali${r.list.length ? ' · ' + r.list.length : ''}${r.scan ? `<button class="pill3 gy sbtn mscan" onclick="chScan()">🔄 Eski postlar</button>` : ''}</div>
+      ${r.list.length ? r.list.map(trkRow).join('') : `<p class="hintb">Hozircha bo'sh. Kanalga musiqa joylanganda shu yerda paydo bo'ladi.</p>`}`;
+    return;
+  }
+  if (sub === 'pop') {   // eng ko'p qo'yilganlar
+    const r = await apiQ('tracks', { src: 'pop' }, () => pickDlg('music', 'pop')); if (!$('tgl')) return;
+    el.innerHTML = `<div class="sec">🔥 Eng ko'p qo'yilganlar</div>${(r.list || []).length ? r.list.map((t, n) => trkRow(t, n).replace('</small>', `${t.n ? ` · ▶ ${t.n}` : ''}</small>`)).join('') : `<p class="hintb">Hali hech narsa qo'yilmagan</p>`}`;
     return;
   }
   const r = await api('tracks', { src: 'tg' }); if (!$('tgl')) return; if (!r.ok) { el.innerHTML = ''; return out(r); }
-  el.innerHTML = sub === 'prof'
-    ? `<div class="sec">Telegram profilingizdagi musiqalar</div>${r.prof.length ? r.prof.map(trkRow).join('') : `<p class="hintb">${r.msg ? esc(r.msg) : "Profilingizda musiqa yo'q. Telegram → Profil → Musiqa qo'shish."}</p>`}`
-    : `<div class="sec">Saqlanganlar</div>${r.sent.length ? r.sent.map(trkRow).join('') : ''}<p class="hintb">📩 Istalgan musiqani ${r.bot ? '<b>@' + esc(r.bot) + '</b>' : 'botga'} yuboring (yoki forward qiling) — shu yerda saqlanadi.</p>`;
+  el.innerHTML = `<div class="sec">Telegram profilingizdagi musiqalar</div>${r.prof.length ? r.prof.map(trkRow).join('') : `<p class="hintb">${r.msg ? esc(r.msg) : "Profilingizda musiqa yo'q. Telegram → Profil → Musiqa qo'shish."}</p>`}
+    <div class="sec">Botga yuborilganlar</div>${r.sent.length ? r.sent.map(trkRow).join('') : ''}<p class="hintb">📩 Istalgan musiqani ${r.bot ? '<b>@' + esc(r.bot) + '</b>' : 'botga'} yuboring — shu yerda saqlanadi.</p>`;
 }
-function mchFilter(q) { q = q.trim().toLowerCase(); const l = (tgTracks.ch || []).filter(t => !q || (t.title + ' ' + (t.perf || '')).toLowerCase().includes(q)); $('mchl').innerHTML = l.length ? l.map(trkRow).join('') : '<p class="hintb">Topilmadi</p>'; }
+async function chScan() { const r = await api('panel', { action: 'chscan' }); out(r); }
+function mchFilter(q) { q = q.trim().toLowerCase(); const l = (tgTracks.ch || []).filter(t => !q || (t.title + ' ' + (t.perf || '')).toLowerCase().includes(q)), el = $('mchl'); if (!el) return; el.innerHTML = l.length ? (q ? '' : `<div class="sec">Kanaldagi barcha musiqalar · ${l.length}</div>`) + l.slice(0, 200).map(trkRow).join('') : '<p class="hintb">Topilmadi</p>'; }
 async function upList() { const r = await api('tracks', { src: 'up' }), el = $('upl'); if (el && r.ok) el.innerHTML = r.list.length ? `<div class="sec">Yuklanganlar</div>` + r.list.map(trkRow).join('') : ''; }
 function upload(f) {
   if (!f) return; if (f.size > 20 * 1024 * 1024) return out({ ok: false, msg: 'Fayl 20 MB dan katta' });
@@ -1967,13 +2012,16 @@ function upload(f) {
 }
 function startTrack(id) { if (!staff() && (me.hearts || 0) < mcost('music')) return shop('Mrbon yetarli emas'); S({ t: 'media', kind: 'audio', id }); closeM(); trayOff(); }
 async function mfind() { const q = $('mq').value.trim(); if (!q) return; const r = await api('mfind', { q }); if (!r.ok) return out(r); $('out').style.display = 'none'; showML(r.list, showML.kind); }
-function showML(list, kind) {
+const mdur = d => d ? Math.floor(d / 60) + ':' + String(d % 60).padStart(2, '0') : '';
+const VEMPTY = { ch: "Kanalga video joylanganda shu yerda paydo bo'ladi", pop: "Hali hech narsa qo'yilmagan", fav: "Videodagi ⭐ tugmasi bilan sevimlilarga qo'shing", rec: "Siz qo'ygan oxirgi 10 ta video shu yerda bo'ladi", find: "YouTube'dan qidiring yoki havolani yopishtiring" };
+function showML(list, kind, sub) {
   ml = list; showML.kind = kind; const el = $('mlst'); if (!el) return;
-  el.innerHTML = list.length ? list.map((x, i) => `<div class="ytc" onclick="startM(${i})"><img loading="lazy" src="https://i.ytimg.com/vi/${esc(x.id)}/mqdefault.jpg" alt=""><button class="fs" onclick="event.stopPropagation();favM(${i},this)">${mfav.includes(x.id) ? '★' : '☆'}</button><b>${esc(x.title)}</b></div>`).join('') : '<p style="grid-column:span 2;text-align:center;color:var(--t2);font-size:12px;font-weight:700">Hozircha bo\'sh. 🔍 bo\'limida YouTube havolasini yopishtiring</p>';
+  el.innerHTML = list.length ? list.map((x, i) => `<div class="ytc${x.tg ? ' tgc' : ''}" onclick="startM(${i})">${x.tg ? (x.th ? `<img loading="lazy" src="media/th/${esc(x.id)}" alt="" onerror="this.replaceWith(Object.assign(document.createElement('i'),{className:'tgph'}))">` : '<i class="tgph"></i>') : `<img loading="lazy" src="https://i.ytimg.com/vi/${esc(x.id)}/mqdefault.jpg" alt="">`}${x.tg && x.dur ? `<span class="vdur">${mdur(x.dur)}</span>` : ''}<button class="fs" onclick="event.stopPropagation();favM(${i},this)">${mfav.includes(x.id) ? '★' : '☆'}</button><b>${esc(x.title)}</b></div>`).join('')
+    : `<p class="hintb" style="grid-column:span 2">${VEMPTY[sub] || VEMPTY.find}</p>`;
 }
-function startM(i) { const x = ml[i], kind = showML.kind || 'music'; if (!staff() && (me.hearts || 0) < mcost(kind)) return shop('Mrbon yetarli emas'); S({ t: 'media', kind, id: x.id, title: x.title }); closeM(); trayOff(); }
+function startM(i) { const x = ml[i], kind = showML.kind || 'music'; if (!staff() && (me.hearts || 0) < mcost(kind)) return shop('Mrbon yetarli emas'); S({ t: 'media', kind: x.tg ? 'tgv' : kind, id: x.id, title: x.title }); closeM(); trayOff(); }
 async function favM(i, el) { const x = ml[i], on = !mfav.includes(x.id); await api('mfav', { id: x.id, title: x.title, on }); mfav = on ? [...mfav, x.id] : mfav.filter(y => y !== x.id); el.textContent = on ? '★' : '☆'; }
-$('mch').onclick = () => { const l = mLeft(); if (l) return toast(`🎵 Musiqani ${l} soniyadan keyin almashtirish mumkin`); pickDlg(mcur && mcur.kind === 'video' ? 'video' : 'music', mcur && mcur.kind === 'audio' ? 'tg' : 'yt'); }; $('fv').onclick = () => { const l = mLeft(); if (l) return toast(`🎵 ${l} soniyadan keyin almashtirish mumkin`); pickDlg('video'); }; $('fm').onclick = () => { const l = mLeft(); if (l) return toast(`🎵 ${l} soniyadan keyin almashtirish mumkin`); pickDlg('music'); };
+$('mch').onclick = () => { const l = mLeft(); if (l) return toast(`🎵 Musiqani ${l} soniyadan keyin almashtirish mumkin`); pickDlg(mcur && (mcur.kind === 'video' || mcur.kind === 'tgv') ? 'video' : 'music'); }; $('fv').onclick = () => { const l = mLeft(); if (l) return toast(`🎵 ${l} soniyadan keyin almashtirish mumkin`); pickDlg('video'); }; $('fm').onclick = () => { const l = mLeft(); if (l) return toast(`🎵 ${l} soniyadan keyin almashtirish mumkin`); pickDlg('music'); };
 
 // ---------- zarracha effektlari: yulduz, konfetti, sehrli uchqun — kod bilan chiziladi (rasm yuklanmaydi) ----------
 const fxc = $('fx'), fx = fxc.getContext('2d'); let atl = null, spr = {}, parts = [], raf = 0;

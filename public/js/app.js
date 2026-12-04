@@ -527,7 +527,7 @@ const waitStatus = need => { const s = $('st'); status(WAITTXT[need || ''] || WA
 
 function on(m) {
   switch (m.t) {
-    case 'hello': promoList = m.promos || []; setTimeout(promoShowAll, 4500); setTimeout(ageAsk, 2500); setTimeout(maybeTour, 3200); warmUp(); if (window.Season && m.season) Season.set(m.season, m.sbg); me = m.me; me.blk = m.blk || []; imgMapsSet(m); if (typeof dmBadge === 'function') { dmUnread = m.dmu || 0; dmBadge(); } gifts = m.gifts; gestures = m.gestures || []; levels = m.levels; $('sc').textContent = fmtK(me.hearts); rkSet(); buildTray(); applyIcons(m.icons); if (!dailyCheck.done) { dailyCheck.done = 1; setTimeout(dailyCheck, 1800); }
+    case 'hello': mbotName = m.mbot || ''; promoList = m.promos || []; setTimeout(promoShowAll, 4500); setTimeout(ageAsk, 2500); setTimeout(maybeTour, 3200); warmUp(); if (window.Season && m.season) Season.set(m.season, m.sbg); me = m.me; me.blk = m.blk || []; imgMapsSet(m); if (typeof dmBadge === 'function') { dmUnread = m.dmu || 0; dmBadge(); } gifts = m.gifts; gestures = m.gestures || []; levels = m.levels; $('sc').textContent = fmtK(me.hearts); rkSet(); buildTray(); applyIcons(m.icons); if (!dailyCheck.done) { dailyCheck.done = 1; setTimeout(dailyCheck, 1800); }
       api('mlist', { tab: 'fav' }).then(r => { if (r.ok) mfav = r.fav; }); api('wheel').then(r => { if (r.ok) $('wdot').classList.toggle('on', !!r.free); }); break;
     case 'costs': { const n = Date.now(); cost = { k: m.k, s: m.s, min: m.min, kAt: n + (m.kf || 0), sAt: n + (m.sf || 0) }; kickTick(); break; }
     case 'profile': ws.final = 1; onboard(); break;
@@ -1915,7 +1915,7 @@ async function supUI(msg) {
 }
 async function supSet(on) { const r = await api('panel', { action: 'supceo', on: on ? 1 : '' }); if (!r.ok) { toast(r.msg || 'Xato'); return supUI(); } supUI(r.msg); }
 // ---------- reklama: o'yin chatlarida va «Xabarlar» tepasida (matn + havola, yoki kanalga obuna — mrbon) ----------
-let promoList = []; const promoShown = new Set(), promoGot = new Set();
+let promoList = [], mbotName = ''; const promoShown = new Set(), promoGot = new Set();
 function promoCard(p) {
   const got = p.got || promoGot.has(p.id), title = p.k === 'sub' ? `🎁 Obuna bo'ling — +${p.bonus} mrbon` : '📢 Reklama';
   const bt = p.k === 'sub'
@@ -2057,13 +2057,17 @@ async function pickDlg(kind, sub) {
   let body = '';
   if (kind === 'video') body = sub === 'find' ? `<div class="mfind"><input id="mq" placeholder="YouTube: nomi yoki havolasi" autocomplete="off" onkeydown="if(event.key==='Enter')mfind()"><button class="pill3 sbtn" onclick="mfind()">🔍</button></div><div id="mlst" class="ytg"></div>`
     : `<div id="mlst" class="ytg"><p class="hintb" style="grid-column:span 2">Yuklanmoqda...</p></div>`;
+  else if (sub === 'ph' && mbotName) body = `<div class="mbotc"><div class="mbi">${emoImg('📤')}</div><b>Telefoningizdagi musiqani botga yuboring</b>
+    <p>@${esc(mbotName)} ga musiqa yuborsangiz — u kanalga joylanadi va shu yerda «📢 Kanal» bo'limida chiqadi.</p>
+    <button class="ob pill3 gr" onclick="subOpen('https://t.me/${esc(mbotName)}')">📤 @${esc(mbotName)} ga yuborish</button>
+    <button class="ob pill3 gy" onclick="pickDlg('music','ch')">📢 Kanaldagi musiqalar</button></div>`;
   else if (sub === 'ph') body = `<label class="ob pill3 gr upb">${I('upload')} Telefondan musiqa tanlash<input type="file" id="upf" accept="audio/*,.mp3,.m4a,.ogg,.wav,.flac,.aac,.opus"></label><div class="prg" id="upg"><i></i></div>
     <p style="text-align:center;color:var(--t2);font-size:11px;font-weight:700;margin:-4px 0 8px">mp3, m4a, ogg, wav, flac · 20 MB gacha</p><div id="upl"></div>`;
   else if (sub === 'q') body = `<div class="mfind"><input id="mchq" placeholder="Kanaldagi qo'shiq yoki ijrochi" autocomplete="off" oninput="mchFilter(this.value)"></div><div id="mchl"><p class="hintb">Yuklanmoqda...</p></div>`;
   else body = `<div id="tgl"><p class="hintb">Yuklanmoqda...</p></div>`;
   modal(`<p class="mt">${kind === 'video' ? '🎬 Video tanlang' : '🎵 Musiqa tanlang'} · ${cost2}</p>${tabs}${body}<div id="out"></div>`, 'mpick');
   if (kind === 'video') { if (sub !== 'find') { const r = await apiQ('mlist', { tab: sub }, () => pickDlg('video', sub)); if (r.ok) { mfav = r.fav || mfav; showML(r.list, kind, sub); } } else setTimeout(() => $('mq') && $('mq').focus(), 50); return; }
-  if (sub === 'ph') { upList(); $('upf').onchange = e => upload(e.target.files[0]); return; }
+  if (sub === 'ph') { if (mbotName) return; upList(); $('upf').onchange = e => upload(e.target.files[0]); return; }
   if (sub === 'q') { const r = await apiQ('tracks', { src: 'ch' }); if (!$('mchl')) return; tgTracks.ch = r.list || []; mchFilter(''); setTimeout(() => $('mchq') && $('mchq').focus(), 50); return; }
   tgTracks(sub);
 }

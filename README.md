@@ -305,3 +305,16 @@ Admin/creator menyusi botda: /admin, /creator; o'yinda ☰ → 🛡 panel.
 ## Yangi ramkalar (500 mrbon)
 - Ametist kristall, Farishta, Karamel, Kino, Olmos toshi, Sharq, Misr, Zumrad toshi, Marmelad, Oltin barokko, Tikanli yurak, Muz — o'zimiz chizgan, do'konda har biri 500 mrbon.
 
+## 🎵 Musiqa boti (Spin bilan bitta serverda)
+- Ikkinchi bot Spin bilan **bitta jarayonda** ishga tushadi (`node server/index.js`) — alohida server shart emas. Token: `MUSIC_BOT_TOKEN` (.env va Render → Environment).
+- **Kim yuborsa ham** musiqa kanalga tushadi:
+  - artist — siz qo'ygan nom, rasm (muqova) — siz qo'ygan rasm, nomi — fayl nomi bilan bir xil (kengaytmasiz);
+  - MP3 faylning ichidagi teglar ham yangilanadi (eski artist, albom, eski rasm o'chiriladi) — yuklab olinganda ham yangi ma'lumot ko'rinadi;
+  - bir xil musiqa ikki marta joylanmaydi; 20 MB dan katta fayl — Telegram cheklovi (yuboruvchiga tushuntiriladi).
+- **Video** — hech narsa o'zgartirilmaydi, o'zi qanday bo'lsa kanalga shunday (forward yozuvisiz) joylanadi.
+- Sozlash faqat creator (CREATOR_ID) uchun, botning o'zida: `/artist Nomi`, rasm yuborish (yoki `/rasm`), `/kanal @kanal` (standart — Spin musiqa kanali @mrlistm), `/izoh matn` (o'chirish: `/izoh -`), `/sozlama`.
+- Musiqa boti kanalga **admin** bo'lishi kerak («Post yuborish» huquqi bilan).
+- Kanal Spin musiqa kanali bo'lsa — joylangan musiqa/video Spin o'yinidagi «📢 Kanal» bo'limiga darhol qo'shiladi.
+- Spin o'yinidagi musiqa «📱 Telefon» bo'limi endi musiqa botiga yo'naltiradi («@bot ga yuborish» tugmasi).
+- Oddiy foydalanuvchiga: soatiga 30 tagacha fayl.
+

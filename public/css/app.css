@@ -1936,4 +1936,8 @@ html[data-season]:not([data-season=none]) #mf.on:not(.xl):not(.mini){padding-top
 .prow .prt2{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.prow .prt2 b{font-size:13px}.prow .prt2 small{font-size:11px;color:var(--t2);overflow:hidden;text-overflow:ellipsis}
 .prow .prc{display:flex;align-items:center;gap:5px;flex:none}.prow .prc .pill3{padding:5px 8px;font-size:13px}
 #pr_text{width:100%;box-sizing:border-box;border-radius:12px;padding:8px 10px;font:inherit;resize:vertical}
+/* musiqa «Telefon» bo'limi: musiqa botiga yo'naltirish */
+.mbotc{display:flex;flex-direction:column;align-items:center;text-align:center;gap:8px;padding:12px 6px 4px}
+.mbotc .mbi{font-size:44px;line-height:1}.mbotc .mbi img{width:52px;height:52px}
+.mbotc b{font-size:15px}.mbotc p{margin:0 4px 4px;font-size:12.5px;color:var(--t2);line-height:1.4}.mbotc .pill3{width:100%;max-width:300px}
 

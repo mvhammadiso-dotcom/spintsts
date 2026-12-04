@@ -21,6 +21,11 @@ const banMsg = u => { const m = core.banLeft(u); return m === -1 ? 'Siz abadiy b
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://x');
   if (url.pathname === '/health') { res.writeHead(200, { 'Content-Type': 'text/plain' }); return res.end('ok'); }
+  if (req.method === 'POST' && process.env.MUSIC_BOT_TOKEN && url.pathname === '/tg2/' + require('./musicbot').WH) {   // 🎵 musiqa boti
+    const upd = await body(req); res.writeHead(200); res.end('ok');
+    if (req.headers['x-telegram-bot-api-secret-token'] === require('./musicbot').WH) require('./musicbot').handleUpdate(upd);
+    return;
+  }
   if (req.method === 'POST' && process.env.BOT_TOKEN && url.pathname === '/tg/' + require('./bot').WH) {
     const upd = await body(req); res.writeHead(200); res.end('ok');
     if (req.headers['x-telegram-bot-api-secret-token'] === require('./bot').WH) require('./bot').handleUpdate(upd);
@@ -231,6 +236,7 @@ server.listen(PORT, '0.0.0.0', () => { console.log('Server: http://localhost:' +
 setInterval(() => { try { require('./promo').tick(game.bcastAll); } catch (e) { console.error('promo', e.message); } }, 30000).unref();
 if (process.env.RENDER_EXTERNAL_URL) setInterval(() => { fetch(process.env.RENDER_EXTERNAL_URL + '/health').catch(() => {}); }, 9 * 60 * 1000).unref();   // Render bepul rejada uxlab qolmasin
 if (process.env.BOT_TOKEN) require('./bot').start();
+if (process.env.MUSIC_BOT_TOKEN) require('./musicbot').start().catch(e => console.error('musicbot:', e.message));   // 🎵 ikkinchi bot — shu jarayonda
 else console.log('BOT_TOKEN yo\'q — faqat webapp ishlayapti');
 process.on('uncaughtException', e => console.error('xato:', e.message));
 process.on('unhandledRejection', e => console.error('rad:', e && e.message));

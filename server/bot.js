@@ -250,6 +250,21 @@ function scanChannel() {
   })().catch(e => console.error('scan:', e.message)).finally(() => { scanning = null; });
   return { ok: true, msg: '⏳ Kanal tarixi o\'qilmoqda — tugagach botda xabar keladi (bir necha daqiqa)' };
 }
+// bitta kanal postini o'yindagi «Kanal» bo'limiga qo'shish (masalan, musiqa boti joylagan musiqa) — forward → o'qish → o'chirish
+async function importPost(mid) {
+  if (!core.CREATOR || !mid) return false; const M = require('./media'), d = M.mch();
+  for (let i = 0; i < 3; i++) {
+    const r = await tg('forwardMessage', { chat_id: core.CREATOR, from_chat_id: d.ch, message_id: mid, disable_notification: true });
+    if (r.ok) {
+      const m = r.result, au = m.audio || (m.document && /^audio\//.test(m.document.mime_type || '') ? m.document : null), vd = m.video || (m.document && /^video\//.test(m.document.mime_type || '') ? m.document : null);
+      let ok = false; if (au && (au.file_size || 0) <= 20 * 1024 * 1024) { M.chAdd(au, mid); M.sortCh(); ok = true; } else if (vd && M.chAddV(vd, m.caption, mid)) { M.sortCh(); ok = true; }
+      await tg('deleteMessage', { chat_id: core.CREATOR, message_id: m.message_id }); return ok;
+    }
+    if (r.error_code === 429) { await sleep(((r.parameters && r.parameters.retry_after) || 3) * 1000 + 300); continue; }
+    return false;
+  }
+  return false;
+}
 function handleUpdate(up) {
   (up.channel_post ? onChannel(up.channel_post) : up.message ? onMessage(up.message) : up.callback_query ? onCallback(up.callback_query) : up.pre_checkout_query ? onPre(up.pre_checkout_query) : Promise.resolve()).catch(e => console.error('bot:', e.message));
 }
@@ -275,4 +290,4 @@ async function start() {
   }
 }
 const tell = (uid, text) => say(uid, text, playKb());
-module.exports = { scanChannel, dmNotify, tell, start, broadcast, invoiceLink, handleUpdate, WH, backup, fileLink, profileAudios, botName: () => BOTNAME };
+module.exports = { importPost, scanChannel, dmNotify, tell, start, broadcast, invoiceLink, handleUpdate, WH, backup, fileLink, profileAudios, botName: () => BOTNAME };

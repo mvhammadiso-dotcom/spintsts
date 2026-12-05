@@ -181,7 +181,7 @@ const hasEmo = s => { EMO_RX.lastIndex = 0; const r = EMO_RX.test(s); EMO_RX.las
 
 // ---------- yordamchilar ----------
 // badge ichidagi ikon: VIP — creator Ikonlardan tanlagan (asli oq toj), admin — emoji yoki yuklangan rasm
-const LGN = ["Yog'och", 'Tosh', 'Temir', "Po'lat", 'Bronza', 'Brilliand'], lgName = i => (typeof TRf === 'function' ? TRf(LGN[i | 0]) : LGN[i | 0]) || LGN[0], lgImg = (i, c = 'lgi') => `<img class="${c}" src="img/league/l${Math.max(0, Math.min(5, i | 0))}.svg" alt="" draggable="false">`;
+const LGN = ["Yog'och", 'Tosh', 'Temir', "Po'lat", 'Bronza', 'Brilliand'], lgName = i => (typeof TRf === 'function' ? TRf(LGN[i | 0]) : LGN[i | 0]) || LGN[0], lgImg = (i, c = 'lgi') => `<img class="${c}" src="img/league/l${Math.max(0, Math.min(5, i | 0))}.webp?v=${AV}" alt="" draggable="false">`;
 const medImg = (n, c = 'medi') => `<img class="${c}" src="img/league/m${n}.svg" alt="${n}" draggable="false">`;
 const emoOnly = t => !!t && hasEmo(t) && !/[0-9A-Za-zА-Яа-яЁё]/.test(t);
 function bdgIcon(b) {
@@ -671,7 +671,7 @@ function buildTray() {
     const lk = x.kind ? '' : lockMsg(x), b = document.createElement('button'); b.style.animationDelay = Math.min(n, 20) * .015 + 's';
     if (lk) b.className = 'lk'; if (x.magic) b.classList.add('mg'); if (n > 24) b.style.animation = 'none';
     const lab = x.magic && !lk ? `<span class="h">❤</span><span id="mqc">${staff() ? 'BEPUL' : x.c * mq}</span>` : x.kind ? (staff() ? '<span style="color:var(--gr2)">BEPUL</span>' : `<span class="h">❤</span>${x.c}`)
-      : lk ? `<span class="lb">${I('lock')}${x.magic ? esc(levels.length ? levels[levels.length - 1][0] : '') : x.s ? '⭐' + x.s : '💋' + x.k}</span>`
+      : lk ? `<span class="lb">${I('lock')}${x.magic ? esc(levels.length ? levels[levels.length - 1][0] : '') : x.s ? '⭐' + fmtK(x.s) : '💋' + fmtK(x.k)}</span>`
       : staff() ? '<span style="color:var(--gr2)">BEPUL</span>' : `<span class="h">❤</span>${x.c}`;
     if (x.give) b.classList.add('gv');
     b.innerHTML = `${GI(x.e, x.m)}${x.give ? `<em class="gvb">+${fmtK(x.give)} ❤</em>` : ''}<small>${lab}</small>` + (x.magic && !lk ? `<div class="mqr"><span class="b3 rd" data-d="-1">−</span><b id="mqn">×${mq}</b><span class="b3 gr" data-d="1">+</span></div>` : '');
@@ -1113,7 +1113,7 @@ function warmUp() {
   if (warmed++) return; const L = [['top', { by: 'league' }], ['wheel', {}], ['shop', {}], ['frames', {}], ['nameplates', {}], ['pass', {}]];
   const idle = f => (window.requestIdleCallback ? requestIdleCallback(f, { timeout: 4000 }) : setTimeout(f, 300));
   L.forEach(([p, b], i) => setTimeout(() => idle(() => { const k = p + JSON.stringify(b); if (!AC.has(k)) api(p, b).then(r => { if (r && r.ok && !AC.has(k)) AC.set(k, r); }).catch(() => {}); }), 2500 + i * 700));
-  for (let i = 0; i < 6; i++) { const im = new Image(); im.src = `img/league/l${i}.svg`; }
+  for (let i = 0; i < 6; i++) { const im = new Image(); im.src = `img/league/l${i}.webp?v=${AV}`; }
 }
 // oyna ichidagi ro'yxatlar uchun: keshdagi darhol, yangisi kelsa qayta chiziladi (yuklash oynasisiz)
 async function apiQ(path, body, again) {
@@ -1439,7 +1439,7 @@ function rtLeague(r) {
 }
 // liga haqida: talablar, ochiladigan profil va ism ramkalari, mening yo'lim
 function lgInfo(focus) {
-  const st = (me && me.stars) || 0, my = (me && me.lvl) | 0, NEED = [0, 10, 25, 50, 100, 200], nx = NEED[my + 1];
+  const st = (me && me.stars) || 0, my = (me && me.lvl) | 0, NEED = levels.length === 6 ? levels.map(l => l[1]) : [0, 500, 2000, 4000, 6000, 8000], nx = NEED[my + 1];
   const card = i => { const ok = my >= i, left = Math.max(0, NEED[i] - st);
     return `<div class="lgc${ok ? ' ok' : ''}${i === my ? ' cur' : ''}" id="lgc${i}" style="--c1:${LGC[i][0]};--c2:${LGC[i][1]}"><div class="lgch">${lgImg(i, 'lgm')}<div><b>${esc(lgName(i))}</b><small>⭐ ${NEED[i]}+ yulduz</small></div><span class="lgst">${ok ? (i === my ? 'Siz shu yerdasiz' : '✓ Ochildi') : `🔒 yana ${left} ⭐`}</span></div>
       <div class="lgrw"><div class="lgr1"><div class="frp lgfp"><div class="ph" style="background:${avBg(me)}">${me.photo ? `<img src="${esc(me.photo)}" referrerpolicy="no-referrer" onerror="this.remove()">` : esc((me.name || '?')[0].toUpperCase())}</div>${frameSvg('lg' + i)}</div><small>Profil ramkasi</small></div>

@@ -79,7 +79,9 @@ Admin/creator menyusi botda: /admin, /creator; o'yinda ☰ → 🛡 panel.
   O'sha kuni kamida **50 ball** yig'ilsa (sizni o'pishsa +5, o'zaro o'pishda yana +5) — shu kunning sovg'asi ochiladi.
   Kelajakdagi kunlarni oldindan olib bo'lmaydi; o'tkazib yuborilgan kun yopiq qoladi. 30 kundan keyin yangi mavsum boshlanadi.
   Kunlik ball miqdorini creator o'zgartiradi: Panel → 📆 Mavsumiy pass.
-- ⭐ yulduz = o'pishlar/2. Darajalar: Yog'och, Tosh, Temir, Po'lat, Bronza, Brilliand (`BRILLIANT_STARS`).
+- ⭐ yulduz = o'pishlar/2. Ligalar: Yog'och 0, Tosh 500, Temir 2000, Po'lat 4000, Bronza 6000, Brilliand 8000 yulduz (faol o'yinchi uchun taxminan 1 hafta, 1, 2, 3 va 4 oy). O'zgartirish: `LEAGUE_STARS=500,2000,4000,6000,8000`.
+- Liga belgilari — kuboklar (img/league/l0–l5.webp); qo'shimcha 11 ta kubok img/league/more/ papkasida (ligalar ko'paytirilsa).
+- Sovg'a ochilish shartlari (⭐ yoki 💋) kamida 10 000 dan, keyingi pog'onalar +2 000 dan (eng yuqorisi ~92 000). O'zgartirish: `GIFT_COND_MIN`, `GIFT_COND_STEP`.
 - Sovg'alar `public/img/gifts` dagi rasmlar (fayl nomi qoidalari shu papkadagi README.txt da):
   `_hat` — bosh kiyim (avatarning o'ng tepasi), `_drk` — ichimlik (o'ng past), boshqalari chap past.
 - 🎡 Omad g'ildiragi ("Spin the Bottle" uslubi): 16 bo'lak — mrbon, mrcoin (😊) va qo'shimcha urinish (🎲). Har kuni 1 bepul urinish; "Urinishlar do'koni": 1/5/15/50/300 urinish — ❤5/20/45/150/900. **Jekpot ❤1000 kuniga faqat 1 kishiga** tushadi (Toshkent vaqti bo'yicha); g'olib g'ildirak ostida ko'rsatiladi. Sozlash: `WHEEL_JACKPOT`, `WHEEL_JACK_W` (ehtimollik og'irligi).
@@ -317,4 +319,15 @@ Admin/creator menyusi botda: /admin, /creator; o'yinda ☰ → 🛡 panel.
 - Kanal Spin musiqa kanali bo'lsa — joylangan musiqa/video Spin o'yinidagi «📢 Kanal» bo'limiga darhol qo'shiladi.
 - Spin o'yinidagi musiqa «📱 Telefon» bo'limi endi musiqa botiga yo'naltiradi («@bot ga yuborish» tugmasi).
 - Oddiy foydalanuvchiga: soatiga 30 tagacha fayl.
+
+## Sovg'alar, butilkalar va liga kuboklari (2026-12)
+- Sovg'alar: 124 tasi yangi rasmga almashtirildi, 99 tasi yangi (g163–g261). Eski nom → yangi nom: server/gifts_renamed.json.
+- Butilkalar: Coca-Cola, Sprite, Klassik, Konyak yangi rasmda; 23 ta yangi butilka (Shampan, Aroq, Viski, Vermut, Limonad, Sut, Chortoq, Ketchup, Chaqaloq shishasi, Sehrli iksir, Sakura, Zarang bargi, To'qilgan, Ayoz, Qorli shar, Yangi yil 2026, Disko, Qaroqchi, Kema, Yaxta, Skelet, Shashlik, VIP).
+
+## Botni almashtirish (yangi BotFather boti)
+- Render → Environment: `BOT_TOKEN` = yangi bot tokeni, `OLD_BOT_TOKEN` = eski bot tokeni (bir nechta bo'lsa vergul bilan).
+- Server ishga tushganda eski bot chatidagi qadalgan avto-nusxadan baza (o'yinchilar, mrbon, sozlamalar) va rasmlar **bir marta** avtomatik ko'chiriladi; creatorga xabar boradi. Keyin zaxira yangi bot chatida saqlanadi.
+- Eski botning musiqa/video fayllari (file_id) `OLD_BOT_TOKEN` orqali ishlashda davom etadi; eski botdan o'yinni ochganlar ham o'sha akkaunt bilan kiradi.
+- Eski bot o'chirilgan bo'lsa: eski bot chatidagi (u Telegram'da qoladi) `spinbot-zaxira-….zip` (rasmlar bilan) va keyin qadalgan `spinbot-auto.json.gz` faylini yangi botga **forward** qiling — baza va rasmlar tiklanadi (yangi botda paydo bo'lgan o'yinchilar ham saqlanadi). Kanal musiqalari yangi bot bilan avtomatik qayta o'qiladi; o'yinchilarning eski botga yuborgan musiqalarini qayta yuborish kerak.
+- Yangi bot @mrlistm kanalida admin bo'lishi kerak (kanal musiqalari uchun); creator yangi botda /start bosgan bo'lishi kerak (zaxira yuborish uchun).
 

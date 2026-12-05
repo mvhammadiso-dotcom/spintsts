@@ -153,6 +153,11 @@ function migrateGk() {
   for (const k of ['gprice', 'gimg']) { const o = db[k]; if (!o) continue; for (const [a, b] of Object.entries(GK_REN)) if (o[a] !== undefined) { if (o[b] === undefined) o[b] = o[a]; delete o[a]; n++; } }
   if (n) touch();
 }
+// sovg'a ochilish shartlari: fayl nomidagi s/k (asl o'yin pog'onalari: s4,s6..s86 / k12,k20..k332) shu pog'ona tartibida
+// kamida 10 000 dan boshlanadigan qilib cho'ziladi: pog'ona 0 → 10 000, har keyingisi +2 000 (eng yuqorisi ~90 000).
+// ⭐ — yulduz (o'pishlar/2), 💋 — o'pilgan marta. O'zgartirish: .env GIFT_COND_MIN, GIFT_COND_STEP
+const GC_MIN = +process.env.GIFT_COND_MIN || 10000, GC_STEP = +process.env.GIFT_COND_STEP || 2000, r500 = v => Math.round(v / 500) * 500;
+const condS = s => r500(GC_MIN + Math.max(0, (s - 4) / 2) * GC_STEP), condK = k => r500(GC_MIN + Math.max(0, (k - 12) / 8) * GC_STEP);
 function loadGifts() {
   if (giftCache.list && Date.now() - giftCache.t < 10000) return giftCache.list;
   migrateGk();
@@ -165,6 +170,7 @@ function loadGifts() {
   if (f.length) list = f.map(x => {
     const g = { e: 'img/gifts/' + encodeURIComponent(x) + ver(x), gk: x, c: 1, s: 0, k: 0 };
     for (const t of x.replace(/\.[^.]+$/, '').split('_')) { let m; if (t === 'm') g.m = 1; else if (t === 'hat' || t === 'drk') g.slot = t; else if (t === 'kis') g.fx = 'kiss'; else if (t === 'spl') g.fx = 'splat'; else if (t === 'egg') g.fx = 'egg'; else if (t === 'stk') g.fx = 'stick'; else if (t === 'vid') g.kind = 'video'; else if (t === 'mus') g.kind = 'music'; else if (/^\d+$/.test(t)) g.c = Math.min(+t, 100000); else if ((m = t.match(/^s(\d+)$/i))) g.s = +m[1]; else if ((m = t.match(/^k(\d+)$/i))) g.k = +m[1]; else if ((m = t.match(/^car(\d+)$/))) g.car = +m[1]; else if ((m = t.match(/^h(\d+)$/))) g.give = Math.min(+m[1], 100000); }
+    if (g.s) g.s = condS(g.s); if (g.k) g.k = condK(g.k);   // ochilish shartlari kattalashtirilgan (pastda)
     return g;
   });
   list = list.concat([{ e: 'img/special/magic.webp?v=' + MAGIC_V, gk: 'magic', c: core.MAGIC_COST, magic: 1, s: 0, k: 0, slot: 'drk' }]);

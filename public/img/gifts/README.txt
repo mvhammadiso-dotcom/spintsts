@@ -9,7 +9,7 @@ Ochilish shartlari (ixtiyoriy), fayl nomiga qo'shiladi:
   mashina_9_k10.webp   -> 9 yurak, 10 marta o'pilgandan keyin ochiladi
   gul_1.png            -> shartsiz, hamma uchun ochiq
 Sehrli ichimlik (public/img/special/magic.webp — siz bergan sehrli suv rasmi) avtomatik qo'shiladi: faqat Brilliand darajada ochiladi.
-.env:  BRILLIANT_STARS=200 (Brilliand uchun yulduz)   MAGIC_COST=1 (bitta ichimlik narxi, 0 = bepul)
+.env:  LEAGUE_STARS=500,2000,4000,6000,8000 (liga chegaralari)   MAGIC_COST=1 (bitta ichimlik narxi, 0 = bepul)
 
 Bu papkada 80 ta sovg'a (siz bergan rasmlardan qirqilgan, webp). Nomi: b014_2_drk.webp -> tartib b014, narx 2 yurak, ichimlik.
 Mashinalar: b067_100_car1.webp — "_car1".."_car8" = motor ovozi turi; mashina stol bo'ylab yurib boradi, tutun chiqaradi.
@@ -33,4 +33,5 @@ sakrab-sakrab boradi, har sakrashda "vaq" ovozi (g070_2_s4_hop.png). Avatarda bi
 2026-12: 35 ta sovg'a rasmi yangi webp rasmlarga almashtirildi (fayl nomidagi narx/shart/effekt o'zgarmadi; "_m" kulrang rasmlar rangli bo'ldi),
 13 ta yangi sovg'a qo'shildi: g163–g175 (pingvin, shampan, grog, konfet, vanna, dengizchi furajkasi, quloqlar, olimpiya shapkasi, xokkey dubulg'alari, kubok, medal).
 Eski nom -> yangi nom: server/gifts_renamed.json (creator o'rnatgan narx va rasmlar avtomatik yangi nomga ko'chadi).
-
+2026-12 (2-qism): yana 89 ta sovg'a almashtirildi, 86 ta yangi (g176–g261). Ochilish shartlari kodda cho'ziladi: fayl nomidagi s/k pog'onasi
+  → kamida 10 000 (+2 000 har pog'ona). Masalan k12 → 💋10 000, s4 → ⭐10 000, k332 → 💋90 000.

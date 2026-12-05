@@ -45,7 +45,12 @@ function badges(id) {
   return b;
 }
 // Darajalar: yulduz = o'pishgan marta / 2. Eng yuqorisi Brilliand
-const LEVELS = [["Yog'och", 0], ['Tosh', 10], ['Temir', 25], ["Po'lat", 50], ['Bronza', 100], ['Brilliand', +process.env.BRILLIANT_STARS || 200]];
+// liga chegaralari (⭐ yulduz = o'pishlar / 2). Ko'tarilish sekin: faol o'yinchi (kuniga ~130 o'pish) uchun
+// Tosh ≈ 1 hafta, Temir ≈ 1 oy, Po'lat ≈ 2 oy, Bronza ≈ 3 oy, Brilliand ≈ 4 oy. O'zgartirish: .env LEAGUE_STARS=500,2000,4000,6000,8000
+const LG_DEF = [500, 2000, 4000, 6000, 8000];
+const LG_ENV = String(process.env.LEAGUE_STARS || '').split(',').map(Number).filter(n => Number.isInteger(n) && n > 0);
+const LG_NEED = LG_ENV.length === 5 && LG_ENV.every((n, i) => !i || n > LG_ENV[i - 1]) ? LG_ENV : LG_DEF;
+const LEVELS = [["Yog'och", 0], ['Tosh', LG_NEED[0]], ['Temir', LG_NEED[1]], ["Po'lat", LG_NEED[2]], ['Bronza', LG_NEED[3]], ['Brilliand', LG_NEED[4]]];
 const starsOf = u => Math.floor(((u && u.kisses) || 0) / 2);
 const lvlOf = u => { const s = starsOf(u); let i = 0; LEVELS.forEach((l, j) => { if (s >= l[1]) i = j; }); return i; };
 const LG_MAX = LEVELS.length - 1;
@@ -136,7 +141,12 @@ function nameplates(id, act) {
 const BOTTLES = [['green', 'Klassik', 0], ['white', 'Oq', +process.env.BOTTLE_PRICE_1 || 300], ['wave', 'Qizil vino', +process.env.BOTTLE_PRICE_2 || 500],
   ['gold', 'Oltin shampan', +process.env.BOTTLE_PRICE_3 || 1000], ['xante', 'Konyak', +process.env.BOTTLE_PRICE_3 || 1000], ['decanter', 'Billur grafin', +process.env.BOTTLE_PRICE_4 || 2000],
   ['coca', 'Coca-Cola', 200], ['pepsi', 'Pepsi', 200], ['fanta', 'Fanta', 200], ['sprite', 'Sprite', 200], ['nestea', 'Nestea', 200], ['redbull', 'Red Bull', 250],
-  ['monster', 'Monster', 250], ['evian', 'Evian', 200], ['bonaqua', 'BonAqua', 200], ['perrier', 'Perrier', 300], ['pellegrino', 'San Pellegrino', 300], ['voss', 'Voss', 300], ['jaguar', 'Jaguar', 250], ['jaguar_red', 'Jaguar Strong', 250]];
+  ['monster', 'Monster', 250], ['evian', 'Evian', 200], ['bonaqua', 'BonAqua', 200], ['perrier', 'Perrier', 300], ['pellegrino', 'San Pellegrino', 300], ['voss', 'Voss', 300], ['jaguar', 'Jaguar', 250], ['jaguar_red', 'Jaguar Strong', 250],
+  // 2026-12: yangi butilkalar
+  ['champ', 'Shampan', 1000], ['vodka', 'Aroq', 500], ['whiskey', 'Viski', 1000], ['vermut', 'Vermut', 500], ['lemonade', 'Limonad', 300], ['milk', 'Sut', 300],
+  ['chortoq', 'Chortoq', 300], ['ketchup', 'Ketchup', 300], ['baby', 'Chaqaloq shishasi', 300], ['potion', 'Sehrli iksir', 1000], ['sakura', 'Sakura', 1000],
+  ['maple', 'Zarang bargi', 500], ['knit', "To'qilgan", 500], ['frost', 'Ayoz', 1000], ['globe', 'Qorli shar', 1000], ['ny2026', 'Yangi yil 2026', 2026],
+  ['disco', 'Disko', 1000], ['pirate', 'Qaroqchi', 1000], ['ship', 'Kema', 1500], ['yacht', 'Yaxta', 2000], ['skeleton', 'Skelet', 1000], ['skewer', 'Shashlik', 500], ['vipb', 'VIP', 3000]];
 // butilkalar endi stolga tegishli (game.bottle) — bu yerda faqat ro'yxat va narxlar
 // narx: creator o'rnatgan bo'lsa (db.bprice) — o'sha, aks holda standart
 const btPrice = b => db.bprice && db.bprice[b[0]] !== undefined ? db.bprice[b[0]] : b[2];

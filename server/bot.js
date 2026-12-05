@@ -229,19 +229,25 @@ async function migrateOld() {
       const buf = Buffer.from(await (await fetch(fileUrl(tok, f.result.file_path))).arrayBuffer());
       const BK = require('./backup'), r = BK.restore(buf, AUTO_NAME, { merge: true }); let files = 0;
       const lf = db.lastFull; if (lf && lf.f) { try { files = BK.restore(await tgDownload(lf.f), 'full.zip', { filesOnly: true }).files; } catch (e) { console.error('migrate files:', e.message); } }
-      (db.migFrom = db.migFrom || []).push(oid); db.lastFull = null; D.touch(); autoHash = ''; setTimeout(autoSave, 4000);   // yangi bot chatida ham darhol avto-nusxa
+      (db.migFrom = db.migFrom || []).push(oid); db.lastFull = null; D.touch(); autoHash = ''; setTimeout(autoSave, 4000); rescanIfNewBot(8000);   // yangi bot chatida ham darhol avto-nusxa
       console.log(`♻️ Eski botdan (${oid}) ko'chirildi: ${r.users} o'yinchi, ${files} fayl`);
       tg('sendMessage', { chat_id: core.CREATOR, text: `♻️ Eski botdagi baza ko'chirildi: ${r.users} o'yinchi` + (files ? `, ${files} ta rasm/ikon/fon` : '') + '. Endi zaxira shu botda saqlanadi.' });
     } catch (e) { console.error('migrate:', oid, e.message); }
   }
 }
+// kanal tarixini o'qish: hali o'qilmagan bo'lsa yoki boshqa (eski) bot o'qigan bo'lsa — eski botning file_id lari bu botda ishlamaydi
+function rescanIfNewBot(ms) { setTimeout(() => { const d = require('./media').mch(); if (!d.scanned || (BOTID && d.scanBot !== BOTID)) scanChannel(); }, ms).unref(); }
 async function restore(m) {
   if (!core.isCreator(m.from.id)) return say(m.chat.id, 'Faqat creator');
   try {
     if ((m.document.file_size || 0) > 20 * 1024 * 1024) throw new Error('fayl 20 MB dan katta');
     const buf = await tgDownload(m.document.file_id);
-    const r = require('./backup').restore(buf, m.document.file_name); autoReady = true; setTimeout(autoSave, 3000);
-    return say(m.chat.id, `✅ Tiklandi: ${r.users} foydalanuvchi` + (r.files ? `, ${r.files} ta rasm/ikon/fon` : '') + '. Narxlar va sozlamalar ham qaytdi.');
+    // merge: zaxirada yo'q (keyin qo'shilgan) o'yinchilar saqlanib qoladi; eski botning to'liq zaxirasi endi yuklanmasligi mumkin — yangisini shu bot yaratadi
+    const r = require('./backup').restore(buf, m.document.file_name, { merge: true }); db.lastFull = null; D.touch(); autoReady = true; autoHash = ''; setTimeout(autoSave, 3000);
+    rescanIfNewBot(5000);
+    const isAuto = /\.json(\.gz)?$/i.test(m.document.file_name || '');
+    return say(m.chat.id, `✅ Tiklandi: ${r.users} foydalanuvchi` + (r.files ? `, ${r.files} ta rasm/ikon/fon` : '') + '. Narxlar va sozlamalar ham qaytdi.'
+      + (isAuto && !r.files ? '\n🖼 Rasmlar (sovg\'a/butilka rasmlari, ikonlar, fonlar) uchun «spinbot-zaxira-….zip» faylini ham yuboring, keyin yana shu avto-nusxani.' : ''));
   } catch (e) { return say(m.chat.id, '❗ Tiklab bo\'lmadi: ' + e.message); }
 }
 function onChannel(p) {   // musiqa kanaliga yangi post: musiqa — musiqa «Kanal»iga, video — video «Kanal»iga
@@ -274,7 +280,7 @@ function scanChannel() {
       else miss++;
       id++; await sleep(90);
     }
-    await flush(); M.sortCh(); d.scanned = Date.now(); D.touch();
+    await flush(); M.sortCh(); d.scanned = Date.now(); d.scanBot = BOTID; D.touch();
     say(core.CREATOR, err ? `❗ Kanalni o'qib bo'lmadi: ${err}\nBot ${d.ch} kanalida admin bo'lishi kerak.` : `✅ ${d.ch} kanali tekshirildi: ${a} ta musiqa va ${v} ta video topildi.\nJami: ${d.list.length} musiqa, ${d.vlist.length} video.`);
   })().catch(e => console.error('scan:', e.message)).finally(() => { scanning = null; });
   return { ok: true, msg: '⏳ Kanal tarixi o\'qilmoqda — tugagach botda xabar keladi (bir necha daqiqa)' };
@@ -301,7 +307,7 @@ const ALLOWED = ['message', 'callback_query', 'pre_checkout_query', 'channel_pos
 async function start() {
   const me = await tg('getMe'); if (!me.ok) return console.error('BOT_TOKEN xato:', me.description);
   console.log('Bot: @' + me.result.username); BOTNAME = me.result.username; BOTID = me.result.id;
-  if (core.CREATOR) { await autoBoot(); D.exitHooks.push(autoSave); setTimeout(() => { if (!require('./media').mch().scanned) scanChannel(); }, 45000).unref(); setInterval(autoSave, 10 * 60 * 1000).unref(); setTimeout(autoSave, 60 * 1000).unref(); }
+  if (core.CREATOR) { await autoBoot(); D.exitHooks.push(autoSave); rescanIfNewBot(45000); setInterval(autoSave, 10 * 60 * 1000).unref(); setTimeout(autoSave, 60 * 1000).unref(); }
   await setMenu();
   tg('setMyCommands', { commands: [{ command: 'start', description: "O'yinni boshlash" }, { command: 'admin', description: 'Admin menyu' }, { command: 'creator', description: 'Creator menyu' }] });
   setInterval(backup, 6 * 3600 * 1000).unref();

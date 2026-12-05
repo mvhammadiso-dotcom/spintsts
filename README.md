@@ -328,6 +328,6 @@ Admin/creator menyusi botda: /admin, /creator; o'yinda ☰ → 🛡 panel.
 - Render → Environment: `BOT_TOKEN` = yangi bot tokeni, `OLD_BOT_TOKEN` = eski bot tokeni (bir nechta bo'lsa vergul bilan).
 - Server ishga tushganda eski bot chatidagi qadalgan avto-nusxadan baza (o'yinchilar, mrbon, sozlamalar) va rasmlar **bir marta** avtomatik ko'chiriladi; creatorga xabar boradi. Keyin zaxira yangi bot chatida saqlanadi.
 - Eski botning musiqa/video fayllari (file_id) `OLD_BOT_TOKEN` orqali ishlashda davom etadi; eski botdan o'yinni ochganlar ham o'sha akkaunt bilan kiradi.
-- Qo'lda: eski bot chatidagi `spinbot-auto.json.gz` (yoki `spinbot…zip`) faylini yangi botga forward qilsangiz ham baza tiklanadi.
+- Eski bot o'chirilgan bo'lsa: eski bot chatidagi (u Telegram'da qoladi) `spinbot-zaxira-….zip` (rasmlar bilan) va keyin qadalgan `spinbot-auto.json.gz` faylini yangi botga **forward** qiling — baza va rasmlar tiklanadi (yangi botda paydo bo'lgan o'yinchilar ham saqlanadi). Kanal musiqalari yangi bot bilan avtomatik qayta o'qiladi; o'yinchilarning eski botga yuborgan musiqalarini qayta yuborish kerak.
 - Yangi bot @mrlistm kanalida admin bo'lishi kerak (kanal musiqalari uchun); creator yangi botda /start bosgan bo'lishi kerak (zaxira yuborish uchun).
 

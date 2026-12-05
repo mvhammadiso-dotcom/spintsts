@@ -324,3 +324,10 @@ Admin/creator menyusi botda: /admin, /creator; o'yinda ☰ → 🛡 panel.
 - Sovg'alar: 124 tasi yangi rasmga almashtirildi, 99 tasi yangi (g163–g261). Eski nom → yangi nom: server/gifts_renamed.json.
 - Butilkalar: Coca-Cola, Sprite, Klassik, Konyak yangi rasmda; 23 ta yangi butilka (Shampan, Aroq, Viski, Vermut, Limonad, Sut, Chortoq, Ketchup, Chaqaloq shishasi, Sehrli iksir, Sakura, Zarang bargi, To'qilgan, Ayoz, Qorli shar, Yangi yil 2026, Disko, Qaroqchi, Kema, Yaxta, Skelet, Shashlik, VIP).
 
+## Botni almashtirish (yangi BotFather boti)
+- Render → Environment: `BOT_TOKEN` = yangi bot tokeni, `OLD_BOT_TOKEN` = eski bot tokeni (bir nechta bo'lsa vergul bilan).
+- Server ishga tushganda eski bot chatidagi qadalgan avto-nusxadan baza (o'yinchilar, mrbon, sozlamalar) va rasmlar **bir marta** avtomatik ko'chiriladi; creatorga xabar boradi. Keyin zaxira yangi bot chatida saqlanadi.
+- Eski botning musiqa/video fayllari (file_id) `OLD_BOT_TOKEN` orqali ishlashda davom etadi; eski botdan o'yinni ochganlar ham o'sha akkaunt bilan kiradi.
+- Qo'lda: eski bot chatidagi `spinbot-auto.json.gz` (yoki `spinbot…zip`) faylini yangi botga forward qilsangiz ham baza tiklanadi.
+- Yangi bot @mrlistm kanalida admin bo'lishi kerak (kanal musiqalari uchun); creator yangi botda /start bosgan bo'lishi kerak (zaxira yuborish uchun).
+

@@ -3,6 +3,16 @@ const fs = require('fs'), path = require('path');
 const core = require('./core'), { db, user } = require('./db');
 const TOKEN = process.env.BOT_TOKEN, API = `${process.env.TG_API || 'https://api.telegram.org'}/bot${TOKEN}/`;
 const D = require('./db');
+// ESKI BOT(LAR): bot almashtirilganda (yangi BotFather boti) — OLD_BOT_TOKEN=eski_token[,yana_biri]
+// • eski bot chatidagi avto-nusxadan baza bir marta avtomatik ko'chiriladi; • eski bot file_id'lari (musiqa, video, rasm) shu token bilan yuklanadi
+const OLD_TOKENS = String(process.env.OLD_BOT_TOKEN || '').split(',').map(x => x.trim()).filter(x => /^\d+:[\w-]{20,}$/.test(x) && x !== TOKEN);
+const tgAs = async (tok, method, p = {}) => { try { const r = await fetch(`${process.env.TG_API || 'https://api.telegram.org'}/bot${tok}/${method}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(p) }); return await r.json(); } catch (e) { return { ok: false, description: e.message }; } };
+const fileUrl = (tok, fp) => `${process.env.TG_API || 'https://api.telegram.org'}/file/bot${tok}/${fp}`;
+// file_id qaysi botniki bo'lsa — o'sha token bilan (avval hozirgi bot, keyin eskilari)
+async function getFileAny(file_id) {
+  for (const tok of [TOKEN, ...OLD_TOKENS]) { const r = await tgAs(tok, 'getFile', { file_id }); if (r.ok && r.result && r.result.file_path) return { url: fileUrl(tok, r.result.file_path), path: r.result.file_path }; }
+  return null;
+}
 const WH = require('crypto').createHash('sha256').update(String(TOKEN)).digest('hex').slice(0, 32);   // webhook yo'li va maxfiy kalit
 const webUrl = () => (process.env.PUBLIC_URL || process.env.RENDER_EXTERNAL_URL || '').replace(/\/+$/, '');
 async function tg(method, p = {}) {
@@ -63,7 +73,7 @@ async function broadcast(text) {
 async function onMessage(m) {
   const id = String(m.from.id), chat = m.chat.id, text = (m.text || m.caption || '').trim();
   if (m.successful_payment) { const p = m.successful_payment, [uid, item] = String(p.invoice_payload).split('|'); const r = core.credit(uid, item, p.telegram_payment_charge_id); return say(chat, r.ok ? '✅ To\'lov qabul qilindi. ' + (r.msg || '') : '❗ ' + r.msg); }
-  if (m.document && text.startsWith('/restore')) return restore(m);
+  if (m.document && (text.startsWith('/restore') || (core.isCreator(id) && (m.document.file_name === AUTO_NAME || /^spinbot[\w .-]*\.zip$/i.test(m.document.file_name || ''))))) return restore(m);   // zaxira fayli (forward ham bo'ladi)
   const au = m.audio || (m.document && /^audio\//.test(m.document.mime_type || '') ? m.document : null);
   if (au && m.chat.type === 'private') {   // botga yuborilgan musiqa -> o'yindagi "Telegram" bo'limiga
     if ((au.file_size || 0) > 20 * 1024 * 1024) return say(chat, '❗ Fayl 20 MB dan katta — Telegram bot uni yuklay olmaydi');
@@ -113,7 +123,7 @@ async function onCallback(q) {
   }
 }
 let BOTNAME = '';
-async function fileLink(fid) { const r = await tg('getFile', { file_id: fid }); return r.ok && r.result.file_path ? { url: `${process.env.TG_API || 'https://api.telegram.org'}/file/bot${TOKEN}/${r.result.file_path}`, path: r.result.file_path } : null; }
+async function fileLink(fid) { return getFileAny(fid); }
 // Telegram profilidagi musiqalar (Bot API: getUserProfileAudios)
 async function profileAudios(uid) { const r = await tg('getUserProfileAudios', { user_id: +uid, limit: 50 }); return r.ok ? { ok: true, list: (r.result && r.result.audios) || [] } : { ok: false, msg: r.description || 'xato' }; }
 async function setMenu() {
@@ -153,8 +163,8 @@ async function tgForm(method, fields, file) {
   try { return await (await fetch(API + method, { method: 'POST', body: fd })).json(); } catch (e) { return { ok: false, description: e.message }; }
 }
 async function tgDownload(file_id) {
-  const f = await tg('getFile', { file_id }); if (!f.ok) throw new Error(f.description);
-  const r = await fetch(`${process.env.TG_API || 'https://api.telegram.org'}/file/bot${TOKEN}/${f.result.file_path}`); if (!r.ok) throw new Error('HTTP ' + r.status);
+  const f = await getFileAny(file_id); if (!f) throw new Error('fayl topilmadi (getFile)');
+  const r = await fetch(f.url); if (!r.ok) throw new Error('HTTP ' + r.status);
   return Buffer.from(await r.arrayBuffer());
 }
 function autoSave() {
@@ -203,14 +213,33 @@ async function autoBoot() {
       await new Promise(s => setTimeout(s, 4000 * (i + 1)));
     }
   }
+  await migrateOld();
   autoReady = true;
+}
+// eski bot chatidagi qadalgan avto-nusxani (va oxirgi to'liq zaxiradagi rasmlarni) bir marta ko'chirish
+async function migrateOld() {
+  const done = (db.migFrom = db.migFrom || []);
+  for (const tok of OLD_TOKENS) {
+    const oid = tok.split(':')[0]; if (done.includes(oid)) continue;
+    try {
+      const c = await tgAs(tok, 'getChat', { chat_id: core.CREATOR }); if (!c.ok) { console.error('migrate:', oid, c.description); continue; }
+      const pm = c.result && c.result.pinned_message, doc = pm && pm.document;
+      if (!doc || doc.file_name !== AUTO_NAME) { console.error('migrate:', oid, 'eski botda avto-nusxa topilmadi'); continue; }
+      const f = await tgAs(tok, 'getFile', { file_id: doc.file_id }); if (!f.ok) throw new Error(f.description);
+      const buf = Buffer.from(await (await fetch(fileUrl(tok, f.result.file_path))).arrayBuffer());
+      const BK = require('./backup'), r = BK.restore(buf, AUTO_NAME, { merge: true }); let files = 0;
+      const lf = db.lastFull; if (lf && lf.f) { try { files = BK.restore(await tgDownload(lf.f), 'full.zip', { filesOnly: true }).files; } catch (e) { console.error('migrate files:', e.message); } }
+      (db.migFrom = db.migFrom || []).push(oid); db.lastFull = null; D.touch(); autoHash = ''; setTimeout(autoSave, 4000);   // yangi bot chatida ham darhol avto-nusxa
+      console.log(`♻️ Eski botdan (${oid}) ko'chirildi: ${r.users} o'yinchi, ${files} fayl`);
+      tg('sendMessage', { chat_id: core.CREATOR, text: `♻️ Eski botdagi baza ko'chirildi: ${r.users} o'yinchi` + (files ? `, ${files} ta rasm/ikon/fon` : '') + '. Endi zaxira shu botda saqlanadi.' });
+    } catch (e) { console.error('migrate:', oid, e.message); }
+  }
 }
 async function restore(m) {
   if (!core.isCreator(m.from.id)) return say(m.chat.id, 'Faqat creator');
   try {
     if ((m.document.file_size || 0) > 20 * 1024 * 1024) throw new Error('fayl 20 MB dan katta');
-    const f = await tg('getFile', { file_id: m.document.file_id }); if (!f.ok) throw new Error(f.description);
-    const buf = Buffer.from(await (await fetch(`${process.env.TG_API || 'https://api.telegram.org'}/file/bot${TOKEN}/${f.result.file_path}`)).arrayBuffer());
+    const buf = await tgDownload(m.document.file_id);
     const r = require('./backup').restore(buf, m.document.file_name); autoReady = true; setTimeout(autoSave, 3000);
     return say(m.chat.id, `✅ Tiklandi: ${r.users} foydalanuvchi` + (r.files ? `, ${r.files} ta rasm/ikon/fon` : '') + '. Narxlar va sozlamalar ham qaytdi.');
   } catch (e) { return say(m.chat.id, '❗ Tiklab bo\'lmadi: ' + e.message); }

@@ -85,7 +85,8 @@ const server = http.createServer(async (req, res) => {
         const U = Object.values(D.db.users), rk = f => U.filter(x => (x[f] || 0) > (tu[f] || 0)).length + 1;
         let adm = null, au;
         if (tu.adm && (au = D.find(tu.adm.id))) adm = { p: core.pub(au.id), amt: tu.adm.amt, rank: U.filter(x => x.adm && x.adm.amt > tu.adm.amt).length + 1, url: (tu.id === id && au.username) ? 'https://t.me/' + au.username : '' };
-        return json(res, { ok: true, p: core.pub(tu.id), rank: { k: rk('kisses'), s: rk('score') }, adm, min: core.admireMin(tu), mu: core.mutual(id, tu.id), tp: core.isAdmin(id) ? { on: !!tu.premium, at: tu.premAt || 0 } : undefined });   // creator/admin uchun: Telegram Premium holati
+        return json(res, { ok: true, p: core.pub(tu.id), rank: { k: rk('kisses'), s: rk('score') }, adm, min: core.admireMin(tu), mu: core.mutual(id, tu.id), tp: core.isAdmin(id) ? { on: !!tu.premium, at: tu.premAt || 0 } : undefined,
+          dm: core.isCreator(id) && String(tu.id) !== String(id) ? { un: tu.username || '' } : undefined });   // faqat creator: Telegram'da shaxsiy yozish   // creator/admin uchun: Telegram Premium holati
       }
       case '/api/admire': return json(res, a.admire(id, b.to, b.amount));
       case '/api/mlist': {
@@ -159,6 +160,12 @@ const server = http.createServer(async (req, res) => {
       case '/api/coins': return json(res, b.buy !== undefined ? core.coinBuy(id, b.buy) : { ok: true, coins: core.coinsOf(u), hearts: u.hearts || 0, packs: core.COIN_PACKS });
       case '/api/pass': return json(res, core.passApi(id, b.claim));
       case '/api/hb': return json(res, require('./hbonus').info(id));
+      case '/api/tgchat': {   // faqat creator: username bo'lmasa — bot creator'ga "yozish" tugmasini yuboradi (tg://user?id=…)
+        if (!core.isCreator(id)) return json(res, { ok: false, msg: 'Faqat creator uchun' });
+        const tu = require('./db').find(String(b.id || '')); if (!tu) return json(res, { ok: false, msg: 'Foydalanuvchi topilmadi' });
+        if (!process.env.BOT_TOKEN) return json(res, { ok: false, msg: 'Bot ulanmagan' });
+        return json(res, await require('./bot').chatLink(id, tu));
+      }
       case '/api/ach': return json(res, core.achList(id, b.claim));
       case '/api/top': {
         if (b.by === 'league') {   // kunlik liga bellashuvi: bugungi ballar (1 sovg'a = 1 ball), minimal ball, TOP 10 sovg'alari

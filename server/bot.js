@@ -352,4 +352,13 @@ async function start() {
   }
 }
 const tell = (uid, text) => say(uid, text, playKb());
-module.exports = { importPost, scanChannel, dmNotify, tell, start, broadcast, invoiceLink, handleUpdate, WH, backup, fileLink, profileAudios, botName: () => BOTNAME };
+// creator uchun: o'yinchiga Telegram'ning o'zida shaxsiy yozish — "yozish" tugmasi (maxfiylik sozlamasi to'sib qo'ysa — ism-havola, u ham bo'lmasa — ID)
+async function chatLink(to, u) {
+  const uid = Number(u.id), name = String(u.name || u.username || u.id).slice(0, 60), un = u.username ? '\n@' + u.username : '';
+  const head = '💬 ', txt = `${head}${name} — Telegram'da yozish uchun bosing${un}\nID: ${u.id}`;
+  let r = await tg('sendMessage', { chat_id: to, text: txt, reply_markup: { inline_keyboard: [[{ text: '✉️ Shaxsiy chatga o\'tish', url: 'tg://user?id=' + uid }]] } });
+  if (!r.ok) r = await tg('sendMessage', { chat_id: to, text: txt, entities: [{ type: 'text_mention', offset: head.length, length: name.length, user: { id: uid, is_bot: false, first_name: name } }] });
+  if (!r.ok) r = await tg('sendMessage', { chat_id: to, text: txt + "\n\n⚠️ Foydalanuvchining maxfiylik sozlamasi havolani yopgan" });
+  return r.ok ? { ok: true, bot: BOTNAME || '' } : { ok: false, msg: 'Bot xabar yubora olmadi: ' + (r.description || '') };
+}
+module.exports = { importPost, scanChannel, dmNotify, tell, chatLink, start, broadcast, invoiceLink, handleUpdate, WH, backup, fileLink, profileAudios, botName: () => BOTNAME };

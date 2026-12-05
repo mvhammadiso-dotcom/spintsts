@@ -855,7 +855,7 @@ img.npico{flex:none;width:92px;height:auto}
 .nptl .ok{position:absolute;right:6px;top:6px;color:#3ecf8e;width:16px;height:16px;z-index:2}
 /* rasmli stol fonlari */
 #tw[data-th=damask]{background:radial-gradient(ellipse 80% 70% at 50% 50%,#0000 35%,#0009 100%),#2a0d13 url(../img/bg/damask.webp) center/cover}
-#tw[data-th=deco]{background:radial-gradient(ellipse 85% 75% at 50% 54.5%,#0000 50%,#0009 100%),#050505 url(../img/bg/deco.webp) 50% 20%/auto 115% no-repeat}
+#tw[data-th=deco]{background:radial-gradient(ellipse 85% 75% at var(--bcx,50%) var(--bcy,54.5%),#0000 50%,#0009 100%),#050505 url(../img/bg/deco.webp) calc(var(--bcx,50%) - var(--dsz,115vh) / 2) calc(var(--bcy,54.5%) - var(--dsz,115vh) / 2)/var(--dsz,auto 115%) var(--dsz,) no-repeat}
 #tw[data-th=cream]{background:linear-gradient(#1a120bcc,#1a120b00 17%),radial-gradient(ellipse 85% 75% at 50% 50%,#0000 40%,#3a2a1870 100%),#efe6d4 url(../img/bg/cream.webp) center/340px repeat}
 #tw[data-th=cream] #hint,#tw[data-th=cream] #st{color:#2e2010;text-shadow:0 1px 0 #fffb,0 0 8px #fff8}
 #tw[data-th=damask] #wood,#tw[data-th=deco] #wood,#tw[data-th=cream] #wood{display:none}
@@ -2121,7 +2121,12 @@ html[data-season]:not([data-season=none]) #mf.on:not(.xl):not(.mini){padding-top
 #game.tmro #tbl{top:calc(var(--st,0px) + 24px)}#game.tmro.tray #tbl{top:calc(var(--st,0px) + 30px)}
 #tmr>span{display:inline-flex;align-items:center;height:20px;padding:0 8px;margin:0;border-radius:11px;font-size:11.5px;font-weight:800;color:#fff;font-variant-numeric:tabular-nums;white-space:nowrap;letter-spacing:.02em}
 #tmr>span[hidden]{display:none}#tmr>span{contain:layout paint}
-#hbc{background:#0000006b;box-shadow:inset 0 0 0 1px #ffffff2e;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+#hbc{background:#000000a6;box-shadow:inset 0 0 0 1px #ffffff2e}
+/* yuzdan birlar: raqamlar tasmasi transform bilan suriladi (kompozitorda) — har kadrda matn/layout yo'q */
+.cs{display:inline-block;height:1.2em;line-height:1.2em;overflow:hidden;font-style:normal;vertical-align:top}
+.csr{display:block;white-space:pre;font-style:normal;animation:csr 1s steps(100,end) infinite;will-change:transform}
+@keyframes csr{to{transform:translateY(-100%)}}
+.tms{font-weight:inherit}
 #tmr #frc{background:linear-gradient(135deg,#ff7a59,#ff3d77);box-shadow:0 2px 8px -2px #ff3d77aa}
 /* rasmlar: to'liq yuklanmaguncha ko'rinmaydi — yarim chizilgan rasm chiqmaydi */
 img.il{transition:opacity .2s}img.il:not(.ld){opacity:0!important}
@@ -2129,3 +2134,18 @@ img.il{transition:opacity .2s}img.il:not(.ld){opacity:0!important}
 .ph img.pim{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 /* holat yozuvi: o'yinchilar ismi bilan ustma-ust tushmasligi uchun joyi JS'da hisoblanadi */
 #st[data-p]{top:var(--sty)!important;bottom:auto!important;margin:0!important}
+#tmr .tms{margin-left:4px}
+/* klaviatura ochiq: stol o'lchami muzlatilgan, chat+yozish qatori pastki qism ustida */
+#game.kbf #tw{flex:none!important;height:var(--twh)!important;transition:none!important}
+#game.kbo{overflow:hidden}
+#game.kbo #cp{position:absolute;left:0;right:0;bottom:0;height:min(124px,48%);flex:none;z-index:9;padding-bottom:0;transition:none;box-shadow:0 -8px 20px -6px #0008}
+/* butilka har doim stol (likopcha) markazida: quti nisbati qat'iy (1:3.04), rasm o'rtada — har qanday shakldagi butilka markazdan aylanadi */
+#btl,#ibtl{aspect-ratio:1/3.04}
+#btl img,#ibtl img{height:100%;object-fit:contain}
+.big img.pim{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:0}
+.big{position:relative}
+/* creator: Telegram'da shaxsiy chatga o'tish */
+.tgch{margin-top:10px;display:flex;align-items:center;justify-content:center;gap:6px}.tgch small{font-size:10.5px;font-weight:700;opacity:.75}
+/* ❤️ Love fon: qizil, oq «XO» va yuraklar; butilka ostida tinch doira — butilka yaxshi ko'rinsin */
+#tw[data-th=love]{background:radial-gradient(circle at var(--bcx,50%) var(--bcy,54.5%),#b0000fe6 0,#b0000fd0 calc(var(--fwp,200px) * .5),#b0000f00 calc(var(--fwp,200px) * .5 + 18px)),radial-gradient(ellipse 85% 75% at var(--bcx,50%) var(--bcy,54.5%),#0000 55%,#3d00068c 100%),#c8000e url(../img/bg/love.webp?v=2612062) center/cover no-repeat}
+#tw[data-th=love] #wood{display:none}

@@ -376,3 +376,22 @@ Admin/creator menyusi botda: /admin, /creator; o'yinda ☰ → 🛡 panel.
 - Butilka ~15% kattaroq.
 - Animatsiyali emojilar: pastda «suyuq oyna» toifalar — Asosiy, Face, Barmoq, Yurak, Boshqalar (bayroqlar bo'lsa — Bayroq).
   Asosiy: 🧽 😂 😭 😴 🖕, keyin hamma eng ko'p ishlatganlari; har toifa ichida ham ishlatilishiga qarab.
+
+## Liga bellashuvi, admin tarixi, ochib berish, bepul rejim (2026-12, 6-qism)
+- **Kunlik liga bellashuvi** (`server/league.js`): har bir yuborilgan sovg'a = 1 ball. Har kuni 00:00 da (UTC+5) yakun:
+  o'tish balidan (Yog'och 300, Tosh 500, … har ligada +200) o'tganlarning hammasi keyingi ligaga ko'tariladi; ular orasidagi TOP 10:
+  1-o'rin +500 … 10-o'rin +30 mrbon (oxirgi ligada 1-o'rin 5000 gacha), TOP 1-3 — animatsiyali emoji (1x → 5x) va qulflangan sovg'alar (5x / 3x / 2x) ochiladi.
+  Liga endi saqlanadi (eski o'yinchilar hozirgi ligasidan davom etadi). Natija botga va o'yinda ko'rsatiladi.
+- **Qulflar**: har bo'limda (Gifts, MrGifts) eng arzon 30 tasi ochiq, qolganlari 🏆 ligada yoki 💋 1 000 – 10 000 o'pishda ochiladi
+  (`GIFT_OPEN_N`, `GIFT_K_MIN`, `GIFT_K_MAX`). Animatsiyali emojilar: asosiy 45 tasi ochiq, qolganlari ligada yoki o'pishda.
+- **Creator panel**: 📜 Tarix (adminlar/CEOlar va har birining amallari — kimga qancha mrbon/mrcoin, ochib berish, ban…),
+  🪙 Mrcoin ±, 🔓 Ochib berish (ID bo'yicha: sovg'alar, emojilar, profil va ism ramkalari), 🔐 Ruxsatlar — «Adminlar uchun» / «CEOlar uchun»
+  (mrbon berish, mrcoin berish, ochib berish), 🎉 Hamma uchun bepul (sehrli damlamadan tashqari; o'chirilganda hamma o'z ramkasiga qaytadi).
+- Obuna/reklama mukofoti: mrbon, mrcoin yoki ikkalasi — har biri o'z miqdori bilan.
+- Doimiy CEO creator ramkalarini ham kiya oladi.
+- Tezlik: tokcha 4 baravar tez ochiladi, ko'p o'yinchi birdan sovg'a yuborganda chat bitta «+N sovg'a» qatoriga yig'iladi,
+  bir vaqtda 4 tadan ortiq jonli emoji animatsiyasi o'ynamaydi; kirishda emoji rasmlari va eng ko'p ishlatiladigan jonli emojilar oldindan yuklanadi.
+- **⏱ Soat bonusi** (`server/hbonus.js`): stolda o'tirgan vaqt — 1 soat +500, 3 soat +1000, 6 soat +3000 mrbon (creator panel → «⏱ Soat bonusi»da o'zgaradi);
+  oxirgi pog'onaga yetganga bepul vaqt (daqiqa) berish mumkin — yuqori qatorda soat sanaydi. Kirishda oyna o'zi ochiladi; chat qatorida ⏱ tugmasi, sozlamalarda ham bor.
+  Faollik bellashuvi: chatda xabar +10 (15 soniyada bir marta), musiqa +3, video +5, mrcoin ishlatish +3; har kuni 00:00 da TOP 10: +1000 … +100.
+- **Har bir ligada** profil, ism va chat ramkasi (Kumush … Ametist ham — lg6–lg16, lgn6–lgn16).

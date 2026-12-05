@@ -6,7 +6,7 @@ async function tg(method, p = {}) {
   try { const r = await fetch(api() + method, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(p) }); return await r.json(); }
   catch (e) { return { ok: false, description: e.message }; }
 }
-const DEF = { on: true, ch: '@thespln', bonus: 100, lock: false };
+const DEF = { on: true, ch: '@thespln', bonus: 100, bonusC: 0, lock: false };
 const cfg = () => Object.assign({}, DEF, db.sub || {});
 const link = ch => /^@/.test(ch) ? 'https://t.me/' + ch.slice(1) : '';
 const enabled = () => { const c = cfg(); return !!(c.on && c.ch && process.env.BOT_TOKEN); };
@@ -24,8 +24,8 @@ async function isMember(uid, ch, fresh) {
 async function check(uid, fresh) {
   const c = cfg(); if (!enabled()) return { on: false };
   const m = await isMember(String(uid), c.ch, fresh), u = user(uid); u.subB = u.subB || {}; let got = 0;
-  if (m === true && !u.subB[c.ch]) { u.subB[c.ch] = Date.now(); if (c.bonus > 0) { u.hearts = (u.hearts || 0) + c.bonus; got = c.bonus; } touch(); }
-  return { on: true, ch: c.ch, url: link(c.ch), bonus: c.bonus, lock: !!c.lock, member: m === true, unknown: m === null, got, claimed: !!u.subB[c.ch], hearts: u.hearts || 0 };
+  let gotC = 0; if (m === true && !u.subB[c.ch]) { u.subB[c.ch] = Date.now(); if (c.bonus > 0) { u.hearts = (u.hearts || 0) + c.bonus; got = c.bonus; } if (c.bonusC > 0) { u.coins = require('./core').coinsOf(u) + c.bonusC; gotC = c.bonusC; } touch(); }
+  return { on: true, ch: c.ch, url: link(c.ch), bonus: c.bonus, bonusC: c.bonusC || 0, lock: !!c.lock, member: m === true, unknown: m === null, got, gotC, claimed: !!u.subB[c.ch], hearts: u.hearts || 0, coins: u.coins };
 }
 // cheklov: obuna bo'lmaguncha o'yinga kira olmaydi (creator / CEO / adminlarga qo'llanmaydi)
 const locked = uid => { const c = cfg(); return enabled() && !!c.lock && !core.isAdmin(uid); };
@@ -35,8 +35,10 @@ async function setCfg(actor, b) {
   if (ch && !/^@[A-Za-z0-9_]{4,32}$/.test(ch) && !/^-100\d{5,15}$/.test(ch)) return { ok: false, msg: 'Kanal: @username yoki -100… ID' };
   const bonus = b.bonus === undefined || b.bonus === '' ? c.bonus : Number(b.bonus);
   if (!Number.isInteger(bonus) || bonus < 0 || bonus > 1000000) return { ok: false, msg: "Bonus: 0 — 1 000 000" };
+  const bonusC = b.bonusC === undefined || b.bonusC === '' ? (c.bonusC || 0) : Number(b.bonusC);
+  if (!Number.isInteger(bonusC) || bonusC < 0 || bonusC > 1000000) return { ok: false, msg: "Mrcoin bonus: 0 — 1 000 000" };
   if (b.mch !== undefined && String(b.mch).trim()) { const mc = String(b.mch).trim().replace(/^https?:\/\/t\.me\//, '@'); if (!/^@[A-Za-z0-9_]{4,32}$/.test(mc) && !/^-100\d{5,15}$/.test(mc)) return { ok: false, msg: 'Musiqa kanali: @username' }; const M = require('./media').mch(); if (M.ch !== mc) { M.ch = mc; M.list = []; } }
-  db.sub = { on: b.on === undefined ? c.on : !!b.on, ch, bonus, lock: b.lock === undefined ? c.lock : !!b.lock }; touch(); cache.clear();
+  db.sub = { on: b.on === undefined ? c.on : !!b.on, ch, bonus, bonusC, lock: b.lock === undefined ? c.lock : !!b.lock }; touch(); cache.clear();
   return Object.assign({ ok: true, msg: '📢 Kanal sozlamalari saqlandi' }, await info(actor));
 }
 // creator uchun holat: bot kanalda adminmi

@@ -79,7 +79,7 @@ const server = http.createServer(async (req, res) => {
     if (core.isBanned(u) && !core.isAdmin(u.id)) return json(res, { ok: false, msg: banMsg(u), banned: true }, 403);
     const id = u.id, a = core.A;
     switch (url.pathname) {
-      case '/api/me': core.adminDay(id); return json(res, { ok: true, season: core.seasonOf(), sbg: require('./db').db.seasonBg || {}, me: Object.assign(core.pub(id), { bd: u.bd || '', tour: u.tour || 0 }) });
+      case '/api/me': core.adminDay(id); return json(res, { ok: true, season: core.seasonOf(), sbg: require('./db').db.seasonBg || {}, me: Object.assign(core.pub(id), { bd: u.bd || '', tour: u.tour || 0, ug: u.ug || {}, ue: u.ue || {}, lp: require('./league').ptsOf(u), freeUntil: +u.freeUntil || 0 }) });
       case '/api/profile': {
         const D = require('./db'), tu = D.find(String(b.id)); if (!tu) return json(res, { ok: false });
         const U = Object.values(D.db.users), rk = f => U.filter(x => (x[f] || 0) > (tu[f] || 0)).length + 1;
@@ -158,19 +158,20 @@ const server = http.createServer(async (req, res) => {
       case '/api/nameplates': return json(res, core.nameplates(id, b));
       case '/api/coins': return json(res, b.buy !== undefined ? core.coinBuy(id, b.buy) : { ok: true, coins: core.coinsOf(u), hearts: u.hearts || 0, packs: core.COIN_PACKS });
       case '/api/pass': return json(res, core.passApi(id, b.claim));
+      case '/api/hb': return json(res, require('./hbonus').info(id));
       case '/api/ach': return json(res, core.achList(id, b.claim));
       case '/api/top': {
-        if (b.by === 'league') {   // ligalar: har ligada TOP 10 (yulduz = o'pish/2)
-          const L = core.lgTop(), my = core.lvlOf(u), lg = Number.isInteger(+b.lg) && +b.lg >= 0 && +b.lg <= core.LG_MAX ? +b.lg : my;
-          return json(res, { ok: true, by: 'league', lg, my, mine: { rank: core.lgRank(u), v: core.starsOf(u), p: core.pub(id) },
-            leagues: core.LEVELS.map((l, i) => ({ n: l[0], need: l[1], cnt: L.top[i].n })), list: L.top[lg].ids.map(x => Object.assign(core.pub(x), { v: core.starsOf(require('./db').find(x)) })) });
+        if (b.by === 'league') {   // kunlik liga bellashuvi: bugungi ballar (1 sovg'a = 1 ball), minimal ball, TOP 10 sovg'alari
+          return json(res, Object.assign({ by: 'league' }, require('./league').info(id, b.lg)));
         }
         const by = ['kisses', 'score', 'mpM', 'mpV', 'gx'].includes(b.by) ? b.by : 'score'; const U = Object.values(require('./db').db.users); const mine = U.filter(x => (x[by] || 0) > (u[by] || 0)).length + 1; return json(res, { ok: true, by, mine: { rank: mine, v: u[by] || 0, p: core.pub(id) }, list: U.filter(x => (x[by] || 0) > 0).sort((p, q) => (q[by] || 0) - (p[by] || 0)).slice(0, 20).map(x => Object.assign(core.pub(x.id), { v: x[by] || 0 })) }); }
       case '/api/panel': {
         const f = b.action; let r;
         if (f === 'ban') r = a.ban(id, b.id); else if (f === 'temp') r = a.temp(id, b.id, b.min);
         else if (f === 'unban') r = a.unban(id, b.id); else if (f === 'banned') r = a.banned(id);
-        else if (f === 'hearts') r = a.hearts(id, b.id, b.amount); else if (f === 'stats') r = a.stats(id); else if (f === 'addAdmin') r = a.addAdmin(id, b.id, b.badge, b.color);
+        else if (f === 'hearts') r = a.hearts(id, b.id, b.amount); else if (f === 'coins') r = a.coins(id, b.id, b.amount);
+        else if (f === 'hist') r = a.hist(id, b.who, b.k); else if (f === 'freeAll') r = a.freeAll(id, b.on === undefined ? undefined : !!b.on); else if (f === 'hbcfg') r = b.get ? (core.isCreator(id) ? { ok: true, cfg: require('./hbonus').cfg() } : { ok: false, msg: 'Faqat creator' }) : require('./hbonus').setCfg(id, b); else if (f === 'rolePermsGet') r = a.rolePermsGet(id); else if (f === 'rolePerms') r = a.rolePerms(id, b.r, b.p, b.on);
+        else if (f === 'unlockInfo') r = game.unlockInfo(id, b.id); else if (f === 'unlock') r = game.unlock(id, b.id, b.ty, b.keys); else if (f === 'stats') r = a.stats(id); else if (f === 'addAdmin') r = a.addAdmin(id, b.id, b.badge, b.color);
         else if (f === 'removeAdmin') r = a.removeAdmin(id, b.id); else if (f === 'cbadge') r = a.cbadge(id, b.text, b.color); else if (f === 'refcfg') r = a.refcfg(id, b.n, b.p, b.b); else if (f === 'passcfg') r = a.passcfg(id, b.n); else if (f === 'season') r = a.season(id, b.s); else if (f === 'seasonbg') r = a.seasonBg(id, b.s, b.url); else if (f === 'chscan') r = !core.isCreator(id) ? { ok: false, msg: 'Faqat creator' } : process.env.BOT_TOKEN ? require('./bot').scanChannel() : { ok: false, msg: 'BOT_TOKEN sozlanmagan' }; else if (f === 'ceoroom') { r = a.ceoRoom(id, b.text); if (r.ok) game.ceoRename(r.name); } else if (f === 'ceoroomGet') r = core.isCreator(id) ? { ok: true, name: core.ceoRoomName(), sup: core.SUPER, supOn: core.superOn(), open: game.ceoOpen(), room: core.CEO_ROOM } : { ok: false, msg: 'Faqat creator' }; else if (f === 'supceoGet') r = a.superInfo(id); else if (f === 'promoList') r = require('./promo').all(id); else if (f === 'promoSave') r = require('./promo').save(id, b); else if (f === 'promoOn') r = require('./promo').toggle(id, b.id, !!b.on); else if (f === 'promoDel') r = require('./promo').del(id, b.id); else if (f === 'promoSend') r = require('./promo').sendNow(id, b.id, game.bcastAll); else if (f === 'supceo') { r = a.superCeo(id, !!b.on); if (r.ok) game.ceoRecheck(); } else if (f === 'setPerms') r = a.setPerms(id, b.id, b.perms); else if (f === 'adminList') r = a.adminList(id); else if (f === 'ceo') r = a.ceo(id, b.id, b.on, b.text, b.color); else if (f === 'icons') r = a.icons(id, b.icons); else if (f === 'daily') r = a.daily(id, b.d);
         else if (f === 'gprice') r = game.giftPrice(id, b.prices);
         else if (f === 'bprice') r = game.bottlePrice(id, b.prices);
@@ -235,6 +236,8 @@ wss.on('connection', ws => {
   ws.on('error', () => {});
 });
 process.env.APP_BUILD = require('./static').buildId(PUB);
+require('./league').start();   // kunlik liga bellashuvi (00:00 da yakun)
+require('./hbonus').start();   // soat bonusi va faollik bellashuvi
 server.listen(PORT, '0.0.0.0', () => { console.log('Server: http://localhost:' + PORT); setTimeout(() => require('./static').warm(PUB), 200); setTimeout(() => temoji.load().catch(() => {}), 2500); });
 // reklama: har biri o'z oralig'ida barcha o'yin chatlariga
 setInterval(() => { try { require('./promo').tick(game.bcastAll); } catch (e) { console.error('promo', e.message); } }, 30000).unref();

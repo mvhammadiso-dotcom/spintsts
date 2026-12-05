@@ -1,7 +1,7 @@
 /* Avatar ramkalari — nafis, zargarlik uslubidagi SVG (o'zimiz chizgan; har qanday o'lchamda tiniq).
    Avatar viewBox ichida 20..120 oralig'ida turadi; ramka uning atrofida. */
 'use strict';
-const AV = '2612052';   // rasmlar versiyasi — rasm almashtirilsa oshiriladi (Telegram keshini yangilaydi)
+const AV = '2612053';   // rasmlar versiyasi — rasm almashtirilsa oshiriladi (Telegram keshini yangilaydi)
 const GOLD = ['#fff1c4', '#c9a052', '#f6dea0', '#9c7a35', '#f3d48c'], SILV = ['#ffffff', '#9aa3ad', '#eef1f4', '#6f7884', '#dfe4ea'];
 const FRD = {
   sevgi: { g: ['#ffd0dd', '#e83a6c', '#ff9cb8', '#b01e4c', '#ff7aa0'], edge: '#ffd0dd', cor: 'gem', cc: ['#ffe0ea', '#e83a6c'], top: 'heart', tc: ['#ff8aa8', '#c2185b'], glow: '#ff4d7988' },
@@ -12,6 +12,18 @@ const FRD = {
   lg3: { g: ['#ffffff', '#90a7be', '#e3edf6', '#5a7088', '#c5d4e2'], w: 5.5, pat: 'wave', edge: '#ffffff', cor: 'gem', cc: ['#f2f9ff', '#5a7088'], top: 'star', tc: ['#ffffff', '#5a7088'] },
   lg4: { g: ['#ffe1b8', '#c46a28', '#f3b27a', '#7f3a10', '#e08a3c'], w: 6, pat: 'pearls', edge: '#ffe1b8', cor: 'fil', cc: ['#ffd3a0', '#7f3a10'], top: 'crown', tc: ['#ffe1b8', '#9a4512'], glow: '#e0843a55' },
   lg5: { g: ['#ffffff', '#5fd3f3', '#d9c8ff', '#4a6cff', '#a8ecff'], w: 6, pat: 'stars', edge: '#ffffff', cor: 'gem', cc: ['#ffffff', '#4a6cff'], top: 'crown', tc: ['#e9fbff', '#4a6cff'], anim: 'twinkle', glow: '#7fe3ff99' },
+  // 5–15-ligalar (Kumush … Ametist)
+  lg6: { g: ['#ffffff', '#9aa3ad', '#eef1f4', '#5f6b78', '#d5dbe2'], w: 6, pat: 'wave', edge: '#ffffff', cor: 'gem', cc: ['#ffffff', '#5f6b78'], top: 'star', tc: ['#ffffff', '#5f6b78'], glow: '#dfe6ee66' },
+  lg7: { g: GOLD, w: 6, pat: 'pearls', edge: '#fff6d6', cor: 'fil', cc: ['#fff1c4', '#9c7a35'], top: 'crown', tc: ['#fff1c4', '#9c7a35'], glow: '#f3d48c77' },
+  lg8: { g: ['#ffffff', '#a9b8c8', '#eef3f8', '#6d7d90', '#d5e0ea'], w: 6, pat: 'stars', edge: '#ffffff', cor: 'gem', cc: ['#ffffff', '#6d7d90'], top: 'crown', tc: ['#ffffff', '#6d7d90'], glow: '#cfe0f077' },
+  lg9: { g: ['#ffffff', '#bdbdbd', '#f2f2f2', '#7d7d7d', '#e0e0e0'], w: 6, pat: 'marble', edge: '#ffffff', cor: 'tri', cc: ['#ffffff', '#7d7d7d'], top: 'dome', tc: ['#f4f4f4', '#7d7d7d'] },
+  lg10: { g: ['#ffe39a', '#d9822b', '#ffc35c', '#8a4a12', '#f0a040'], w: 6, pat: 'dots', edge: '#ffe9c2', cor: 'gem', cc: ['#ffd27a', '#7a3a06'], top: 'star', tc: ['#ffe39a', '#8a4a12'], glow: '#ffb34766' },
+  lg11: { g: ['#fff4b8', '#e0a800', '#ffe066', '#9a6b00', '#f5c518'], w: 6, pat: 'wave', edge: '#fffbe0', cor: 'gem', cc: ['#fff6b0', '#9a6b00'], top: 'star', tc: ['#fff4b8', '#9a6b00'], glow: '#f5c51877' },
+  lg12: { g: ['#ffffff', '#e8d8e8', '#fff6fb', '#b9a2b9', '#f3e6f0'], w: 6, pat: 'pearls', edge: '#ffffff', cor: 'pearl', cc: ['#ffffff', '#b9a2b9'], top: 'crown', tc: ['#ffffff', '#a58fa8'], glow: '#f3e6f088' },
+  lg13: { g: ['#ffd0d6', '#d0102c', '#ff7088', '#7a0016', '#ff4060'], w: 6, pat: 'stars', edge: '#ffe0e6', cor: 'gem', cc: ['#ffb0bc', '#6a0010'], top: 'heart', tc: ['#ffd0d6', '#7a0016'], glow: '#ff305088' },
+  lg14: { g: ['#d6e4ff', '#1e4fd8', '#7fa6ff', '#0b2a80', '#4a7aff'], w: 6, pat: 'stars', edge: '#e6efff', cor: 'gem', cc: ['#b8d0ff', '#0a2272'], top: 'crown', tc: ['#d6e4ff', '#0b2a80'], glow: '#3d6bff88' },
+  lg15: { g: ['#d6ffe6', '#0f9d58', '#6fe3a2', '#05532c', '#2fcf7a'], w: 6, pat: 'wave', edge: '#e6fff0', cor: 'gem', cc: ['#b8f5d2', '#055a30'], top: 'leaf', tc: ['#d6ffe6', '#05532c'], glow: '#2fcf7a77' },
+  lg16: { g: ['#f1dcff', '#8e3fd6', '#c99cf5', '#4d1580', '#b06ae8'], w: 6, pat: 'stars', edge: '#f6eaff', cor: 'gem', cc: ['#e8c8ff', '#4a1280'], top: 'crown', tc: ['#f1dcff', '#4d1580'], anim: 'twinkle', glow: '#b06ae888' },
   neon: { g: ['#ff4fd8', '#7a3cff', '#36e1ff', '#7a3cff', '#ff4fd8'], w: 4, edge: '#ffffff', cor: 'dot', cc: ['#ffffff', '#36e1ff'], top: 'bolt', tc: ['#ffffff', '#ff4fd8'], glow: '#ff4fd8', anim: 'pulse' },
   // ---- davlatlar: ingichka bayroq chiziqlari + medalyon ----
   uz: { bands: [['#0099b5', 2.6], ['#ce1126', .8], ['#ffffff', 2], ['#ce1126', .8], ['#1eb53a', 2.6]], edge: '#e3c27a', cor: 'gem', cc: GOLD, top: 'em', em: ['#0099b5', 'uz', '#fff'], glow: '#0099b555' },

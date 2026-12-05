@@ -363,3 +363,16 @@ Admin/creator menyusi botda: /admin, /creator; o'yinda ☰ → 🛡 panel.
 - Kirish animatsiyasidan so'ng «O'ynash» tugmasisiz to'g'ridan-to'g'ri tasodifiy stolga kiradi
   («Qayta ulanish» yoki yangi versiya bilan yangilanganda — oxirgi stolga).
 - «Bottle» yozuvidagi arvoh harf (B ustida ikkinchi «o») tuzatildi.
+
+## Baza, tezlik, ovoz, stikerlar (2026-12, 5-qism)
+- **Yangilanishda baza yo'qolmaydi**: yangi server avto-nusxadan tiklanadi, so'ng 4 daqiqa (`HANDOVER_MIN`) davomida o'zi saqlamaydi va
+  eski server to'xtashda saqlagan eng oxirgi holatni ham oladi (botga «♻️ Yangilanish: eski serverning eng oxirgi saqlovi ham olindi» keladi).
+  Avto-nusxa doim eng yangi qadalgan xabar bo'lib turadi (boshqa xabar qadalsa ham topiladi).
+- Ko'p sovg'a ketma-ket yuborilganda qotmaydi: o'lchamlar keshlanadi, bir vaqtda 8 tadan ortiq sovg'a uchmaydi, turli sovg'alar chatda bitta qatorda,
+  ichimlik to'lishi GPU'da, tokcha plitkalari hech qachon ko'rinmay qolmaydi.
+- Ovozlar bitta aralashtirgichdan (kompressor) o'tadi, fayl ovozlari ham Web Audio orqali — bir-birini o'chirmaydi; ko'p sovg'ada ovozlar to'planib ketmaydi.
+- Ich kiyimlar (b038–b041, g181, g218, g234) profilga yopishadi (`_stk`).
+- Kirish animatsiyasi paytida ulanadi va sovg'a/butilka/ramka rasmlari, menyular jim yuklanadi; «Yuklanmoqda...» yozuvlari o'rniga aylanma belgi.
+- Butilka ~15% kattaroq.
+- Animatsiyali emojilar: pastda «suyuq oyna» toifalar — Asosiy, Face, Barmoq, Yurak, Boshqalar (bayroqlar bo'lsa — Bayroq).
+  Asosiy: 🧽 😂 😭 😴 🖕, keyin hamma eng ko'p ishlatganlari; har toifa ichida ham ishlatilishiga qarab.

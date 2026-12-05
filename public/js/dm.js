@@ -63,7 +63,7 @@ function goTable(id) { closeM(); show('game'); inGame = true; if (ws && ws.ready
 // ---------- suhbat oynasi ----------
 async function openDM(peer, from) {
   peer = String(peer); if (peer === me.id) return; dmBack = from || (document.querySelector('#msgs.on') ? 'msgs' : 'game');
-  closeM(); trayOff && trayOff(); $('dmn').classList.remove('on'); dmPeer = peer; dmReply = dmEditId = null; dmBar(); show('dmv'); $('dmm').innerHTML = '<p class="dml0">Yuklanmoqda...</p>';
+  closeM(); trayOff && trayOff(); $('dmn').classList.remove('on'); dmPeer = peer; dmReply = dmEditId = null; dmBar(); show('dmv'); $('dmm').innerHTML = '<div class="mload"><i></i></div>';
   const r = await api('dmh', { peer }); if (!r.ok) { toast(r.msg || 'Xato'); return dmClose(); }
   dmP = r.peer; dmMsgs = r.msgs; dmSeen = r.seen; dmBlk = r.blk; dmBlkMe = r.blkMe; if (r.reacts) dmReacts = r.reacts;
   dmHead(); dmRender(true); dmLock();

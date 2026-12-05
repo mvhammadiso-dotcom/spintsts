@@ -395,3 +395,12 @@ Admin/creator menyusi botda: /admin, /creator; o'yinda ☰ → 🛡 panel.
   oxirgi pog'onaga yetganga bepul vaqt (daqiqa) berish mumkin — yuqori qatorda soat sanaydi. Kirishda oyna o'zi ochiladi; chat qatorida ⏱ tugmasi, sozlamalarda ham bor.
   Faollik bellashuvi: chatda xabar +10 (15 soniyada bir marta), musiqa +3, video +5, mrcoin ishlatish +3; har kuni 00:00 da TOP 10: +1000 … +100.
 - **Har bir ligada** profil, ism va chat ramkasi (Kumush … Ametist ham — lg6–lg16, lgn6–lgn16).
+
+## Taymerlar, rasmlar va jadval tuzatishlari (2026-12, 7-qism)
+- **Yuqori qatorda taymerlar**: ⏱ bugun o'yinda o'tirgan vaqt va 🎉 bepul vaqt — `00:00:00:00` (soat : daqiqa : soniya : soniyaning yuzdan biri), tez sanaydi.
+  Taymerlar ko'rinsa stol bir qator pastga suriladi — o'yinchilar to'silmaydi. Mrbon balansi va xona raqami uzaysa shrift kichrayadi.
+- **Holat yozuvi** («O'yinchilar kutilmoqda…») o'yinchi ismi ustiga tushsa — butilkaning tepasi yoki ostidagi bo'sh joyga o'tadi.
+- **Rasmlar**: sovg'a, butilka, liga rasmlari 2,5 baravar yengil (WebP, sifat o'zgarmagan); rasm to'liq yuklanmaguncha ko'rinmaydi
+  (yarim chizilgan rasm chiqmaydi), xato yoki osilib qolsa o'zi qayta so'raydi. Rasm versiyasi — mazmun xeshi: deploy'dan keyin rasmlar qayta yuklanmaydi.
+  Oldindan yuklash navbat bilan (6 ta, tokcha ochiq bo'lsa 2 ta; sekin internetda 1 ta). Avatar rasmi kelmasa — ism harfi ko'rinadi.
+- **Mavsumiy pass** jadvali (BEPUL · Sana · PREMIUM) yana ustunlar bo'yicha tekis.

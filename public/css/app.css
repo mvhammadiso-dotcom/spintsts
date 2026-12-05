@@ -1932,9 +1932,9 @@ html[data-season]:not([data-season=none]) #mf.on:not(.xl):not(.mini){padding-top
 .promo .prd{font-size:12.5px;font-weight:700;color:#4ade80;align-self:center}
 :root:not([data-ui=dark]) .promo{background:linear-gradient(135deg,#ff8a3d1f,#7c4dff1f),#fff}
 .prl{display:flex;flex-direction:column;gap:6px;max-height:34vh;overflow:auto;margin-bottom:4px}
-.prow{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:12px;background:var(--bg2,#0000000f);border:1px solid var(--line)}
-.prow .prt2{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.prow .prt2 b{font-size:13px}.prow .prt2 small{font-size:11px;color:var(--t2);overflow:hidden;text-overflow:ellipsis}
-.prow .prc{display:flex;align-items:center;gap:5px;flex:none}.prow .prc .pill3{padding:5px 8px;font-size:13px}
+.pmr{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:12px;background:var(--bg2,#0000000f);border:1px solid var(--line)}
+.pmr .prt2{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.pmr .prt2 b{font-size:13px}.pmr .prt2 small{font-size:11px;color:var(--t2);overflow:hidden;text-overflow:ellipsis}
+.pmr .prc{display:flex;align-items:center;gap:5px;flex:none}.pmr .prc .pill3{padding:5px 8px;font-size:13px}
 #pr_text{width:100%;box-sizing:border-box;border-radius:12px;padding:8px 10px;font:inherit;resize:vertical}
 /* musiqa «Telefon» bo'limi: musiqa botiga yo'naltirish */
 .mbotc{display:flex;flex-direction:column;align-items:center;text-align:center;gap:8px;padding:12px 6px 4px}
@@ -2107,3 +2107,25 @@ html[data-season]:not([data-season=none]) #mf.on:not(.xl):not(.mini){padding-top
 .hbcr4,.hbcr10{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:8px}.hbcr10{grid-template-columns:repeat(5,1fr)}
 .hbcr4 label,.hbcr10 label{display:flex;flex-direction:column;gap:3px;font-size:11.5px;font-weight:700;color:var(--t2)}
 .hbcr4 input,.hbcr10 input{height:34px;border-radius:10px;padding:0 8px;border:1px solid var(--ln,#0002);background:var(--bg2,#fff);color:inherit;width:100%}
+/* yuqori qator: raqamlar uzaysa — shrift kichrayadi, hech narsa bir-birini to'smaydi */
+#hd{flex-wrap:nowrap}
+#hd>.b3{flex:none}
+#hrt{flex:0 1 auto;min-width:0;overflow:hidden;white-space:nowrap}
+#hrt #sc{white-space:nowrap;overflow:hidden;text-overflow:clip;font-variant-numeric:tabular-nums}
+#hrt[data-l="4"] #sc{font-size:14px}#hrt[data-l="5"] #sc{font-size:13px}#hrt[data-l="6"] #sc,#hrt[data-l="7"] #sc{font-size:12px}
+#tbn{flex:0 1 auto;min-width:0;white-space:nowrap;overflow:hidden}
+#tbn[data-l="4"]{font-size:13px}#tbn[data-l="5"]{font-size:12px}#tbn[data-l="6"],#tbn[data-l="7"],#tbn[data-l="8"]{font-size:11px;padding:0 3px}
+/* taymerlar: yuqori qator ostida (o'yindagi vaqt va bepul vaqt) */
+#tmr{position:absolute;left:8px;right:8px;top:calc(var(--st,0px) + 9px + min(36px,9.2vw));display:flex;gap:5px;z-index:4;pointer-events:none}
+/* taymerlar ko'rinsa — stol shu qator ostidan boshlanadi: o'yinchilar bilan ustma-ust tushmaydi */
+#game.tmro #tbl{top:calc(var(--st,0px) + 24px)}#game.tmro.tray #tbl{top:calc(var(--st,0px) + 30px)}
+#tmr>span{display:inline-flex;align-items:center;height:20px;padding:0 8px;margin:0;border-radius:11px;font-size:11.5px;font-weight:800;color:#fff;font-variant-numeric:tabular-nums;white-space:nowrap;letter-spacing:.02em}
+#tmr>span[hidden]{display:none}#tmr>span{contain:layout paint}
+#hbc{background:#0000006b;box-shadow:inset 0 0 0 1px #ffffff2e;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+#tmr #frc{background:linear-gradient(135deg,#ff7a59,#ff3d77);box-shadow:0 2px 8px -2px #ff3d77aa}
+/* rasmlar: to'liq yuklanmaguncha ko'rinmaydi — yarim chizilgan rasm chiqmaydi */
+img.il{transition:opacity .2s}img.il:not(.ld){opacity:0!important}
+#sg img.il{transition:transform .25s,opacity .2s}
+.ph img.pim{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+/* holat yozuvi: o'yinchilar ismi bilan ustma-ust tushmasligi uchun joyi JS'da hisoblanadi */
+#st[data-p]{top:var(--sty)!important;bottom:auto!important;margin:0!important}

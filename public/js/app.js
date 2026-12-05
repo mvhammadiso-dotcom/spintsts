@@ -216,7 +216,16 @@ function bannerSvg(t, c, cap) {
 }
 const hue = p => { const k = String(p.id || p.name || 'x'); let h = 0; for (const c of k) h = (h * 31 + c.charCodeAt(0)) % 360; return h; };
 const avBg = p => `linear-gradient(145deg,hsl(${hue(p)},68%,64%),hsl(${(hue(p) + 45) % 360},62%,45%))`;
-const av = p => `<div class="ph" style="background:${avBg(p)}">${p.photo ? `<img src="${esc(p.photo)}" referrerpolicy="no-referrer" onerror="this.remove()">` : esc((p.name || '?')[0].toUpperCase())}</div>`;
+// rasmlar to'liq yuklanmaguncha ko'rinmaydi (sekin internetda yarim chizilgan rasm chiqmasin); xato yoki uzilishda o'zi qayta so'raydi
+const IMOK = new Set(), imBase = s => String(s || '').replace(/[?&]r=\d+$/, '');
+function imOk(el) { IMOK.add(imBase(el.getAttribute('src'))); el.classList.add('ld'); }
+function imErr(el) { const n = +(el.dataset.r || 0); if (n >= 4 || !el.getAttribute('src')) return; el.dataset.r = n + 1; const u = imBase(el.getAttribute('src'));
+  setTimeout(() => { if (el.isConnected && !el.classList.contains('ld')) el.src = u + (u.includes('?') ? '&' : '?') + 'r=' + (n + 1); }, 1500 * (n + 1)); }
+const imgL = (cls, src, more = '') => `<img class="${cls} il${IMOK.has(src) ? ' ld' : ''}" src="${esc(src)}" loading="lazy" decoding="async" onload="imOk(this)" onerror="imErr(this)" alt="" draggable="false"${more}>`;
+// ochiq tokchada 12 soniyada ham kelmagan rasmlar — qayta so'raladi (osilib qolgan ulanish)
+function imWatch() { clearTimeout(imWatch.t); imWatch.t = setTimeout(() => { if (!$('stk').classList.contains('on')) return; const H = innerHeight;
+  document.querySelectorAll('#sg img.il:not(.ld)').forEach(el => { const r = el.getBoundingClientRect(); if (!el.complete && r.bottom > 0 && r.top < H) imErr(el); }); imWatch(); }, 12000); }
+const av = p => `<div class="ph" style="background:${avBg(p)}">${esc((p.name || '?')[0].toUpperCase())}${p.photo ? imgL('pim', p.photo, ' referrerpolicy="no-referrer"') : ''}</div>`;
 const label = p => `${gIc(p.gender)}<span style="overflow:hidden;text-overflow:ellipsis">${esc(p.name)}${p.age ? ', ' + p.age : ''}</span>`;
 const fmtK = n => { n = +n || 0; if (n < 1000) return String(n); const [d, u] = n < 1e6 ? [1e3, 'k'] : [1e6, 'M']; const v = n / d; return (v < 10 ? Math.floor(v * 10) / 10 : Math.floor(v)) + u; };
 const rkSet = () => { const e = $('rk'); if (e) e.textContent = me && me.stars ? '★' + fmtK(me.stars) : ''; };   // ★0 ko'rsatilmaydi
@@ -472,7 +481,7 @@ function layout() {
   t.style.setProperty('--ss', Math.max(30, Math.min(W * .2175, H * .205 - 16, 105)) + 'px');   // profillar 1.5× (10 → 15); balandlik yetmasa — ism sig'adigan qilib   // past stolda ham ism va o'rindiqlar ustma-ust tushmasin
   t.style.setProperty('--fw', Math.min(W * .5, H * .6, 250) + 'px');
   const bw = Math.max(18, Math.min(W * .083, H * .086, 42)), b = $('btl'); b.style.width = bw + 'px'; b.style.marginLeft = -bw / 2 + 'px'; b.style.marginTop = -(bw * 3.04) / 2 + 'px';   // butilka ~15% kattaroq
-  if (room && room.state === 'turn') hint(room.turn);
+  if (room && room.state === 'turn') hint(room.turn); stPos();
 }
 try { new ResizeObserver(layout).observe($('tbl')); } catch { addEventListener('resize', layout); }
 function drawSeats() {
@@ -487,7 +496,7 @@ function drawSeats() {
     if (p) { e.dataset.uid = p.id; e.onclick = () => seatTap(p); }
     t.appendChild(e); seatEls[i] = e;
   });
-  drawSeats.p = cur; geoReset(); mark(); hdr(); kickTick(); requestAnimationFrame(clampNames);
+  drawSeats.p = cur; geoReset(); mark(); hdr(); kickTick(); requestAnimationFrame(clampNames); stPos(); clearTimeout(stPos.t); stPos.t = setTimeout(stPos, 600);
 }
 // stoldagi ism ramkasi stol chetidan chiqib ketmasin
 function clampNames() {
@@ -530,7 +539,7 @@ const WOODS = ['season', 'wood', 'oak', 'mahog', 'planks', 'xmas1', 'xmas2', 'wo
 // butilka ostidagi taglik: fasl fonida — o'sha faslga mos (muz, gulchambar, daraxt kesmasi, jez patnis ...), boshqa fonlarda — o'yma gul
 function roseSet(th0) { const rs = $('rose'); if (!rs) return; const ss = document.documentElement.dataset.season, pl = th0 === 'season' && ss && ss !== 'none';
   const want = pl ? `img/season/plate_${ss}.webp?v=2612031` : 'img/ui/rose.webp?v=2612013'; $('tw').classList.toggle('splate', !!pl); if (rs.getAttribute('src') !== want) rs.src = want; }
-function hdr() { if (!room) return; const TH = (me && me.myTh) || room, th0 = TH.theme && TH.theme !== 'auto' ? TH.theme : document.documentElement.dataset.season && document.documentElement.dataset.season !== 'none' ? 'season' : 'wood'; $('tn').textContent = room.name || room.id; $('tbn').classList.toggle('nmd', !!room.name); $('tlk').innerHTML = room.locked ? I('lock') : ''; $('tw').dataset.th = th0; $('tw').classList.toggle('wd', WOODS.includes(th0)); roseSet(th0); $('tw').style.setProperty('--bgimg', TH.theme === 'img' && TH.img ? `url("${TH.img}")` : 'none'); }
+function hdr() { if (!room) return; const TH = (me && me.myTh) || room, th0 = TH.theme && TH.theme !== 'auto' ? TH.theme : document.documentElement.dataset.season && document.documentElement.dataset.season !== 'none' ? 'season' : 'wood'; $('tn').textContent = room.name || room.id; $('tbn').dataset.l = Math.min(8, String(room.name || room.id).length);   /* uzun raqam/nom — kichikroq shrift */ $('tbn').classList.toggle('nmd', !!room.name); $('tlk').innerHTML = room.locked ? I('lock') : ''; $('tw').dataset.th = th0; $('tw').classList.toggle('wd', WOODS.includes(th0)); roseSet(th0); $('tw').style.setProperty('--bgimg', TH.theme === 'img' && TH.img ? `url("${TH.img}")` : 'none'); }
 function mark() { markSel(); seatEls.forEach((e, i) => { const p = room.seats[i]; e.classList.toggle('turn', !!p && p.id === room.turn && room.state !== 'choose'); e.classList.toggle('tg', !!p && p.id === room.target && room.state === 'spin'); }); }
 let botRot = 0;
 const ctr = el => { const r = el.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
@@ -543,7 +552,22 @@ const seatXY = uid => geo('c' + uid, () => { const e = seatEl(uid); return e ? c
 const seatRect = uid => geo('r' + uid, () => { const e = seatEl(uid); return e ? e.getBoundingClientRect() : null; });
 const angTo = uid => { const [sx, sy] = seatXY(uid), [bx, by] = ctr($('btl')); return (Math.atan2(sx - bx, -(sy - by)) * 180 / Math.PI + 360) % 360; };
 function setBottle(rot, ms) { const b = $('btl'); b.style.transition = ms ? `transform ${ms}ms cubic-bezier(.12,.6,.1,1),opacity .35s` : 'opacity .35s'; b.style.transform = `rotate(${rot}deg)`; }
-const status = (t, pulse) => { const s = $('st'); if (s.textContent !== t) { s.textContent = t; s.className = ''; void s.offsetWidth; } s.className = pulse ? 'pulse' : 'fi'; };
+const status = (t, pulse) => { const s = $('st'); if (s.textContent !== t) { s.textContent = t; s.className = ''; void s.offsetWidth; stPos(); } s.className = pulse ? 'pulse' : 'fi'; };
+// holat yozuvi o'yinchilar ismi ustiga tushmasin: odatiy joyi band bo'lsa — butilka aylanasidan tepada yoki pastda bo'sh joyga
+function stPos() {
+  cancelAnimationFrame(stPos.r); stPos.r = requestAnimationFrame(() => {
+    const s = $('st'), t = $('tbl'), b = $('btl'); if (!s || !t || !b || !s.textContent.trim()) return;
+    s.removeAttribute('data-p'); const tr = t.getBoundingClientRect(); if (!tr.height) return;
+    const rg = document.createRange(); rg.selectNodeContents(s); const tb = rg.getBoundingClientRect(), sr = s.getBoundingClientRect();
+    const th = tb.height || 18, cx = sr.left + sr.width / 2, x0 = cx - tb.width / 2 - 4, x1 = cx + tb.width / 2 + 4;
+    const box = []; seatEls.forEach(e => { if (!e || e.classList.contains('empty')) return; box.push(e.getBoundingClientRect()); e.querySelectorAll('.nm').forEach(n => box.push(n.getBoundingClientRect())); });
+    const br = b.getBoundingClientRect(), cy = br.top + br.height / 2, R = (parseFloat(b.style.width) || 30) * 1.55 + 4;
+    const cost = y => { let c = 0; for (const r of box) { const w = Math.min(x1, r.right) - Math.max(x0, r.left), h = Math.min(y + th, r.bottom) - Math.max(y, r.top); if (w > 0 && h > 0) c += w * h; }
+      if (y < tr.top + 2) c += (tr.top + 2 - y) * 999; if (y + th > tr.bottom - 2) c += (y + th - tr.bottom + 2) * 999; return c; };
+    const C = [tb.top, cy - R - th, cy + R].map(y => [y, cost(y)]); let best = C[0]; for (const c of C) if (c[1] < best[1] - 1) best = c;
+    if (best !== C[0]) { s.style.setProperty('--sty', (best[0] - tr.top - (tb.top - sr.top)) + 'px'); s.dataset.p = 1; }
+  });
+}
 // "Butilkani aylantiradi" — aylantiruvchi tomonga ko'rsatkich
 function hint(uid) {
   const h = $('hint'), i = room ? room.seats.findIndex(p => p && p.id === uid) : -1;
@@ -693,7 +717,7 @@ function on(m) {
   }
 }
 function setHearts(v, pop) {
-  me.hearts = v; $('sc').textContent = fmtK(v);   // mrbon qo'shilish animatsiyasi yo'q
+  me.hearts = v; const t = fmtK(v); $('sc').textContent = t; $('hrt').dataset.l = Math.min(7, t.length);   // uzun son — kichikroq shrift (tugmalar to'silmaydi)
   if ($('stk').classList.contains('on')) buildTray();
 }
 
@@ -737,8 +761,8 @@ const lockMsg = x => {
   if (x.s && st < x.s) return `Bu sovg'a uchun ${x.s} ⭐ kerak (sizda ${st})`; if (x.k && (me.kisses || 0) < x.k) return `Bu sovg'a ${x.k} marta o'pilgandan keyin ochiladi (sizda ${me.kisses || 0})`; return '';
 };
 const gLock = g => { if (freeU() || (me.ue && me.ue[cpKey(g.e)])) return ''; if (g.vip && !me.vip) return 'vip'; if (g.lg && myLg() < g.lg) return 'lg'; if (g.k && (me.kisses || 0) < g.k) return 'k'; if (g.s && Math.floor((me.kisses || 0) / 2) < g.s) return 's'; return ''; };
-const GI = (e, m) => isKis(e) ? kissImg('gi kiss') : String(e).startsWith('img/') ? `<img class="gi${m ? ' mono' : ''}" loading="lazy" src="${esc(e)}" alt="">` : `<span class="ge">${emoImg(e, '')}</span>`;
-function openTray(mode) { tab = mode; if (mode === 'gift' || mode === 'bottle') lqLast = mode; emoOff(); buildTray(); $('stk').classList.add('on'); $('cp').classList.add('tray'); $('game').classList.add('tray'); $('newm').classList.remove('on'); lqNav(); }
+const GI = (e, m) => isKis(e) ? kissImg('gi kiss') : String(e).startsWith('img/') ? imgL('gi' + (m ? ' mono' : ''), e) : `<span class="ge">${emoImg(e, '')}</span>`;
+function openTray(mode) { tab = mode; if (mode === 'gift' || mode === 'bottle') lqLast = mode; emoOff(); buildTray(); imWatch(); $('stk').classList.add('on'); $('cp').classList.add('tray'); $('game').classList.add('tray'); $('newm').classList.remove('on'); lqNav(); }
 // har uch bo'lim (Gifts · MrGifts · Bottles) boshida — Musiqa va Video (stolga qo'yish)
 function mediaTiles(g) {
   [['music', 'fm', 'Musiqa'], ['video', 'fv', 'Video']].forEach(([k, id, t]) => {
@@ -1369,17 +1393,32 @@ function apiF(path, body, again, fb) {
 }
 // kirishda: sovg'a, butilka, liga, ramka rasmlari jim (yozuvsiz) yuklanadi — oynalar darhol ochiladi
 let preDone = 0;
+// kirishda hamma rasm oldindan yuklanadi — lekin navbat bilan (bir vaqtda 6 ta, tokcha ochiq bo'lsa 2 ta):
+// sekin internetda yuzlab so'rov birdaniga yuborilib, ko'rinib turgan rasmlar navbatda qolib ketmasin
+const PQ = { q: [], n: 0 }, PQX = { q: [], n: 0 };   // o'z serverimiz va emoji CDN — alohida navbat (biri osilib qolsa, ikkinchisi to'xtamaydi)
+const pqSlow = () => { const c = navigator.connection; return !!(c && (c.saveData || /2g/.test(c.effectiveType || ''))); };
+function pqAdd(list) { for (const u of list) if (u && !IMOK.has(u)) (/^https?:/.test(u) ? PQX : PQ).q.push(u); pqRun(); }
+function pqRun() {
+  const lim = pqSlow() ? 1 : $('stk').classList.contains('on') ? 2 : 6;
+  for (const Q of [PQ, PQX]) while (Q.n < lim && Q.q.length) {
+    const u = Q.q.shift(); if (IMOK.has(u)) continue; Q.n++;
+    const im = new Image(); let done = 0; im.decoding = 'async'; try { im.fetchPriority = 'low'; } catch {}
+    const fin = ok => { if (done++) return; clearTimeout(to); Q.n--; if (ok) IMOK.add(u); else { im.src = ''; if (!pqRun.bad.has(u)) { pqRun.bad.add(u); Q.q.push(u); } } setTimeout(pqRun, ok ? 0 : 400); };
+    const to = setTimeout(() => fin(false), 15000); im.onload = () => fin(true); im.onerror = () => fin(false); im.src = u;
+  }
+}
+pqRun.bad = new Set();
 function preloadAll(m) {
   if (preDone++) return; const U = new Set(), add = u => { if (u && typeof u === 'string' && !/^data:/.test(u)) U.add(u); };
-  (m.gifts || []).forEach(g => add(g.e)); Object.values(BIMG).forEach(add);
+  const gl = (m.gifts || []).filter(g => String(g.e || '').startsWith('img/'));
+  gl.filter(g => !isMrGift(g)).forEach(g => add(g.e)); gl.filter(isMrGift).forEach(g => add(g.e));   // avval «Gifts», keyin «MrGifts»
+  Object.values(BIMG).forEach(add);
   try { Object.keys(FRI).forEach(k => add(`img/frames/${k}.webp?v=${AV}`)); } catch {}
-  const list = [...U]; let i = 0;
-  const step = () => { const end = Math.min(list.length, i + 8); for (; i < end; i++) { const im = new Image(); im.decoding = 'async'; try { im.fetchPriority = 'low'; } catch {} im.src = list[i]; } if (i < list.length) setTimeout(step, 90); };
-  setTimeout(step, 150);
-  setTimeout(() => { (m.gestures || []).forEach(g => { const im = new Image(); try { im.fetchPriority = 'low'; } catch {} im.src = EMO_CDN + emoFile(g.e) + '.png'; });
-    lottieLib().catch(() => {}); const top = GPIN.concat(Object.entries(m.gu || {}).sort((a, b) => b[1] - a[1]).map(([k]) => k)).slice(0, 30);
-    top.forEach((e, i) => setTimeout(() => { const k = /^[0-9a-f-]+$/.test(e) ? e : cpKey(e); if (TGA.has(k)) tgJson(k); }, 400 + i * 120)); }, 1200);
-  setTimeout(() => api('bottles', {}, 1).then(r => { if (!r || !r.ok) return; if (!btList) btList = r.list; AC.set('bottles{}', r); r.list.forEach(b => { const im = new Image(); try { im.fetchPriority = 'low'; } catch {} im.src = btImg(b.k); }); }), 600);
+  setTimeout(() => pqAdd([...U]), 150);
+  setTimeout(() => api('bottles', {}, 1).then(r => { if (!r || !r.ok) return; if (!btList) btList = r.list; AC.set('bottles{}', r); pqAdd(r.list.map(b => btImg(b.k))); }), 600);
+  setTimeout(() => { const gs = (m.gestures || []).map(g => g.e), top = GPIN.concat(Object.entries(m.gu || {}).sort((a, b) => b[1] - a[1]).map(([k]) => k));
+    pqAdd((pqSlow() ? gs.slice(0, 45) : gs).map(e => EMO_CDN + emoFile(e) + '.png'));   // emoji rasmlari — sovg'alardan keyin
+    lottieLib().catch(() => {}); top.slice(0, 30).forEach((e, i) => setTimeout(() => { const k = /^[0-9a-f-]+$/.test(e) ? e : cpKey(e); if (TGA.has(k)) tgJson(k); }, 400 + i * 120)); }, 1200);
 }
 let warmed = 0;
 function warmUp() {
@@ -1712,15 +1751,38 @@ let HBS = null, hbAuto = 0;
 const hrsTxt = h => h >= 1 ? `${+h} soat` : `${Math.round(h * 60)} daqiqa`;
 const otTxt = s => { const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60; return h ? `${h} soat ${m} daq` : `${m} daq`; };
 const whenFree = f => { if ($('md').classList.contains('on')) return setTimeout(() => whenFree(f), 2500); f(); };
-// stolda o'tirgan vaqt: server har daqiqa sanaydi, bu yerda ko'rinishi uchun mahalliy ham sanaymiz
-setInterval(() => { if (HBS && room && inGame && ws && wsUp) { HBS.ot = (HBS.ot || 0) + 60; const e = $('hbot'); if (e) e.textContent = otTxt(HBS.ot); } }, 60000);
+// stolda o'tirgan vaqt: server har daqiqa sanaydi; ekranda — soat:daqiqa:soniya:yuzdan bir (00:00:00:00), yuqorida va oynada
+// 00:00:00:00 — soat : daqiqa : soniya : soniyaning yuzdan biri (tez sanaydi)
+const hms = s => { const ms = Math.max(0, s * 1000), t = Math.floor(ms / 1000), z = n => String(n).padStart(2, '0'); return `${z(Math.floor(t / 3600))}:${z(Math.floor(t / 60) % 60)}:${z(t % 60)}:${z(Math.floor(ms / 10) % 100)}`; };
+let hbSync = { ot: 0, at: Date.now(), run: false };
+function hbClock() {
+  const live = !!(HBS && room && inGame && ws && wsUp), now = Date.now();
+  if (HBS && HBS.ot !== hbSync.base) hbSync = { base: HBS.ot, ot: HBS.ot || 0, at: now, run: live };
+  if (hbSync.run) hbSync.ot += (now - hbSync.at) / 1000; hbSync.at = now; hbSync.run = live;
+  const t = hms(hbSync.ot), e = $('hbc'); if (e) { e.hidden = !HBS; e.textContent = '⏱ ' + t; } const o = $('hbot'); if (o) o.textContent = t; tmrRow(); tfGo();
+}
+// yuzdan bir soniyalar: faqat soat yurayotganda (yoki bepul vaqt sanalayotganda) ~30 kadr/s — boshqa paytda to'xtaydi
+let tfOn = 0, tfT = 0;
+function tfGo() { if (tfOn || document.hidden) return; if (!(hbSync.run && HBS) && !(me && +me.freeUntil > Date.now() && !FREE)) return; tfOn = 1; requestAnimationFrame(tfLoop); }
+function tfLoop(ts) {
+  const now = Date.now(), hbLive = !!(hbSync.run && HBS), frLeft = me && !FREE ? (+me.freeUntil || 0) - now : 0;
+  if (!hbLive && frLeft <= 0 || document.hidden) { tfOn = 0; return; }
+  if (ts - tfT > 33) { tfT = ts;
+    if (hbLive) { const t = hms(hbSync.ot + (now - hbSync.at) / 1000), e = $('hbc'), o = $('hbot'); if (e && !e.hidden) e.textContent = '⏱ ' + t; if (o) o.textContent = t; }
+    if (frLeft > 0) { const f = $('frc'); if (f && !f.hidden) f.textContent = '🎉 ' + hms(frLeft / 1000); } }
+  requestAnimationFrame(tfLoop);
+}
+document.addEventListener('visibilitychange', tfGo);
+// taymer qatori ko'rinsa — stol bir qator pastga suriladi (o'yinchilar to'silmasin)
+function tmrRow() { const on = !!($('hbc') && !$('hbc').hidden) || !!($('frc') && !$('frc').hidden), g = $('game'); if (g && g.classList.contains('tmro') !== on) g.classList.toggle('tmro', on); }
+setInterval(hbClock, 1000);
 function hbOpenAuto() { if (!inGame || !$('game').classList.contains('on')) return setTimeout(hbOpenAuto, 300); whenFree(() => hbUI()); }   // kirishda birinchi — soat bonusi (kunlik bonus undan keyin)
 async function hbUI() {
   const r = await api('hb'); if (!r.ok) return toast(r.msg || 'Xato'); HBS = Object.assign(HBS || {}, r.me); const c = r.cfg, st = r.me, last = c.tiers[c.tiers.length - 1];
   const tier = ([h, mb], i) => { const need = h * 3600, got = st.otG & (1 << i), pc = Math.min(100, Math.round(st.ot / need * 100));
     return `<div class="hbt${got ? ' ok' : ''}"><div class="hbth"><b>${hrsTxt(h)}</b><span>+${fmtK(mb)} mrbon${i === c.tiers.length - 1 && c.free ? ` · 🎉 ${c.free} daq bepul` : ''}</span><i>${got ? '✓' : pc + '%'}</i></div><div class="bb"><i style="width:${pc}%"></i></div></div>`; };
   modal(`<div class="hbw"><p class="mt">⏱ Soat bonusi</p>
-    <div class="hbme"><span class="hbclk">⏱</span><div><small>Bugun o'yinda</small><b id="hbot">${otTxt(st.ot)}</b></div></div>
+    <div class="hbme"><span class="hbclk">⏱</span><div><small>Bugun o'yinda</small><b id="hbot">${hms(Math.max(st.ot, hbSync.ot || 0))}</b></div></div>
     ${c.tiers.map(tier).join('')}
     <p class="hint2">Stolda o'tirgan har daqiqa hisoblanadi; pog'onaga yetishingiz bilan mrbon o'zi tushadi. Har kuni 00:00 da yangidan.</p>
     <div class="sec">🏆 Faollik bellashuvi — bugun</div>
@@ -1734,9 +1796,8 @@ async function hbUI() {
 // bepul vaqt: yuqori qatorda soat sanaydi
 function frcTick() {
   const e = $('frc'); if (!e) return; const left = (me && +me.freeUntil || 0) - Date.now();
-  if (left <= 0 || FREE) { e.hidden = true; clearInterval(frcTick.t); frcTick.t = 0; if (left <= 0 && frcTick.was) { frcTick.was = 0; toast('⏱ Bepul vaqt tugadi'); if ($('stk').classList.contains('on')) buildTray(); } return; }
-  frcTick.was = 1; e.hidden = false; const h = Math.floor(left / 3600000), m = Math.floor(left / 60000) % 60, sec = Math.floor(left / 1000) % 60, z = n => String(n).padStart(2, '0');
-  e.textContent = `🎉 ${h ? h + ':' : ''}${z(m)}:${z(sec)}`; if (!frcTick.t) frcTick.t = setInterval(frcTick, 1000);
+  if (left <= 0 || FREE) { e.hidden = true; tmrRow(); clearInterval(frcTick.t); frcTick.t = 0; if (left <= 0 && frcTick.was) { frcTick.was = 0; toast('⏱ Bepul vaqt tugadi'); if ($('stk').classList.contains('on')) buildTray(); } return; }
+  frcTick.was = 1; e.hidden = false; e.textContent = '🎉 ' + hms(left / 1000); tmrRow(); tfGo(); if (!frcTick.t) frcTick.t = setInterval(frcTick, 1000);
 }
 function hbResShow(m) {
   whenFree(() => { setHearts(m.h); modal(`<div class="lgres"><p class="mt">⏱ Faollik bellashuvi</p><p class="hint2" style="text-align:center">Kechagi ball: <b>${fmtK(m.ap)}</b> · <b>${m.r}-o'rin</b></p>
@@ -1961,7 +2022,7 @@ function renderBottles() {
   const act = cur === b.k ? `<button class="pill3 gy" disabled>${mine ? '✓ Sizda turibdi' : '✓ Stolda turibdi'}</button>` : `<button class="pill3 pk" onclick="btSet('${b.k}')">${b.p && !freeU() ? `${I('heart')} ${fmtK(b.p)} · ` : ''}${mine ? "O'zim uchun qo'yish" : "Stolga qo'yish"}</button>`
     + (mine && me.myBt ? `<button class="pill3 gy" style="margin-top:6px" onclick="btFor='me';S({t:'bottle',k:'reset',for:'me'})">Stol butilkasini ko'rish</button>` : '');
   modal(`<div class="frtop"><div class="btbig"><img src="${btImg(b.k)}" alt=""></div><div class="frinf"><b>${esc(b.n)}</b>${segFor(btFor, 'btForSet')}<p>${mine ? 'Butilka faqat <b>sizga</b> shunday ko\'rinadi — barcha stollarda' : `Tanlangan butilka stoldagi <b>hamma o'yinchi</b> uchun aylanadi. 24 soat hech kim almashtirmasa, o'z holiga qaytadi${by && by.name ? `<br><span style="color:var(--t3)">Hozirgisini ${esc(by.name)} qo'ygan</span>` : ''}`}</p>${act}</div></div>
-  <div class="frg btg">${btList.map(x => `<div class="frc${cur === x.k ? ' on' : ''}${btSel === x.k ? ' sel' : ''}" onclick="btPick('${x.k}')">${cur === x.k ? `<i class="ok">${I('check', '')}</i>` : ''}<img class="bti" src="${btImg(x.k)}" alt="" loading="lazy"><b>${esc(x.n)}</b>${x.p ? `<small>${I('heart')}${fmtK(x.p)}</small>` : '<small class="tp">Bepul</small>'}</div>`).join('')}</div><div id="out"></div>`);
+  <div class="frg btg">${btList.map(x => `<div class="frc${cur === x.k ? ' on' : ''}${btSel === x.k ? ' sel' : ''}" onclick="btPick('${x.k}')">${cur === x.k ? `<i class="ok">${I('check', '')}</i>` : ''}${imgL('bti', btImg(x.k))}<b>${esc(x.n)}</b>${x.p ? `<small>${I('heart')}${fmtK(x.p)}</small>` : '<small class="tp">Bepul</small>'}</div>`).join('')}</div><div id="out"></div>`);
 }
 function btPick(k) { btSel = k; hap('light'); renderBottles(); }
 // pastki panel (sovg'a/stikerlar kabi): stol butilkasini tanlash — bosilsa darhol stolga qo'yiladi
@@ -1973,7 +2034,7 @@ async function buildBottleTray() {
   g.innerHTML = ''; mediaTiles(g); g.insertAdjacentHTML('beforeend', `<div class="segrow">${segFor(btFor, 'btForSet')}${mine && me.myBt ? `<button class="segx" onclick="S({t:'bottle',k:'reset',for:'me'})">↺ Stol butilkasi</button>` : ''}</div>`);
   btList.forEach((x, n) => {
     const b = document.createElement('button'), on = x.k === cur; b.className = 'btt' + (on ? ' on' : ''); b.style.animationDelay = Math.min(n, 20) * .015 + 's'; if (n > 24) b.style.animation = 'none';
-    b.innerHTML = `${on ? `<i class="ok">${I('check', '')}</i>` : ''}<img class="gi bti" loading="lazy" src="${esc(btImg(x.k))}" alt=""><small>${on ? `<span style="color:var(--gr2)">${mine ? '✓ Sizda' : '✓ Stolda'}</span>` : !x.p ? '<span style="color:var(--gr2)">Bepul</span>' : staff() ? '<span style="color:var(--gr2)">BEPUL</span>' : `<span class="h">❤</span>${fmtK(x.p)}`}</small>`;
+    b.innerHTML = `${on ? `<i class="ok">${I('check', '')}</i>` : ''}${imgL('gi bti', btImg(x.k))}<small>${on ? `<span style="color:var(--gr2)">${mine ? '✓ Sizda' : '✓ Stolda'}</span>` : !x.p ? '<span style="color:var(--gr2)">Bepul</span>' : staff() ? '<span style="color:var(--gr2)">BEPUL</span>' : `<span class="h">❤</span>${fmtK(x.p)}`}</small>`;
     b.title = x.n;
     b.onclick = () => {
       if (on) return toast(mine ? `✓ «${x.n}» sizda turibdi` : `✓ «${x.n}» stolda turibdi`);
@@ -2336,7 +2397,7 @@ async function promoTop() {
 let promoK = 'ad', promoData = null;
 async function promoUI(msg, data) {
   const r = data || await apiF('panel', { action: 'promoList' }); if (!r.ok) return toast(r.msg || 'Xato'); promoData = r;
-  const row = p => `<div class="prow"><div class="prt2"><b>${p.k === 'sub' ? `🎁 ${esc(p.ch)} · ${prRw(p)}` : '📢 Reklama'}</b><small>${esc(p.text.slice(0, 70))}${p.text.length > 70 ? '…' : ''}</small>
+  const row = p => `<div class="pmr"><div class="prt2"><b>${p.k === 'sub' ? `🎁 ${esc(p.ch)} · ${prRw(p)}` : '📢 Reklama'}</b><small>${esc(p.text.slice(0, 70))}${p.text.length > 70 ? '…' : ''}</small>
     <small>${p.every ? `har ${p.every} daqiqada` : 'faqat qo\'lda'} · ${p.sent} marta yuborildi${p.k === 'sub' ? ` · ${p.n} kishi oldi` : ''}</small></div>
     <div class="prc"><label class="tgl2"><input type="checkbox" ${p.on ? 'checked' : ''} onchange="promoAct('promoOn','${esc(p.id)}',this.checked)"><i></i></label>
     <button class="pill3 bl" onclick="promoAct('promoSend','${esc(p.id)}')">📣</button><button class="pill3 rd" onclick="promoAct('promoDel','${esc(p.id)}')">🗑</button></div></div>`;

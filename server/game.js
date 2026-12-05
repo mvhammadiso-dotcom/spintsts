@@ -145,7 +145,7 @@ function resolve(r) {
 const D = (e, c, s = 0, k = 0) => ({ e, c, s, k });
 const DEFAULT_GIFTS = [D('🌹', 1), D('🍓', 1), D('☕', 1), D('💐', 2), D('🍾', 2, 0, 3), D('🧸', 3, 0, 5), D('👑', 3, 4), D('🎂', 4, 6), D('💎', 5, 10)];
 let giftCache = { t: 0, list: null };
-const MAGIC_V = (() => { try { return Math.floor(fs.statSync(path.join(__dirname, '..', 'public', 'img', 'special', 'magic.webp')).mtimeMs / 1000).toString(36); } catch { return '1'; } })();
+const MAGIC_V = (() => { try { return require('./static').fileHash(path.join(__dirname, '..', 'public', 'img', 'special', 'magic.webp')).slice(0, 8); } catch { return '1'; } })();
 // sovg'a rasmi yangilanib fayl nomi (gk) o'zgargan bo'lsa — creator narx/rasm sozlamalari yangi nomga ko'chadi (server/gifts_renamed.json)
 let GK_REN = {}; try { GK_REN = require('./gifts_renamed.json'); } catch {}
 function migrateGk() {
@@ -181,7 +181,7 @@ function loadGifts() {
   // tartib: o'pich/pomidor/tuxum → o'yinning asl sovg'alari (g###) → creator qo'shgan sovg'alar (b###) eng oxirida
   const rk = x => /^a\d/.test(x) ? 0 : /^b\d/.test(x) ? 2 : 1;
   try { f = fs.readdirSync(dir).filter(x => /\.(png|webp|jpe?g|gif|svg)$/i.test(x)).sort((a, b) => rk(a) - rk(b) || a.localeCompare(b, undefined, { numeric: true })); } catch {}
-  const ver = x => { try { return '?v=' + Math.floor(fs.statSync(path.join(dir, x)).mtimeMs / 1000).toString(36); } catch { return ''; } };   // rasm yangilansa — kesh yangilanadi
+  const ver = x => { try { return '?v=' + require('./static').fileHash(path.join(dir, x)).slice(0, 8); } catch { return ''; } };   // rasm mazmuni o'zgarsa — kesh yangilanadi (deploy'da emas)
   let list = DEFAULT_GIFTS.map(g => Object.assign({ gk: g.e }, g));
   if (f.length) list = f.map(x => {
     const g = { e: 'img/gifts/' + encodeURIComponent(x) + ver(x), gk: x, c: 1, s: 0, k: 0 };

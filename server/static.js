@@ -7,6 +7,13 @@ const fs = require('fs'), path = require('path'), zlib = require('zlib'), crypto
 const TXT = /\.(js|css|html|svg|json|txt|md)$/i;
 const cache = new Map();   // fayl -> { mt, size, body, etag, br, gz }
 const hash = b => crypto.createHash('sha1').update(b).digest('hex').slice(0, 12);
+// rasm/ovoz versiyasi — mazmun xeshi (vaqt emas): har deployda git fayl vaqtlarini yangilaydi,
+// vaqtga bog'lansa har yangilanishda hamma rasm qaytadan yuklanardi
+const fv = new Map();
+function fileHash(f, st) {
+  st = st || fs.statSync(f); const c = fv.get(f); if (c && c.mt === st.mtimeMs && c.size === st.size) return c.h;
+  const h = st.size > 6e6 ? st.size.toString(36) + '-' + Math.floor(st.mtimeMs).toString(36) : hash(fs.readFileSync(f)); fv.set(f, { mt: st.mtimeMs, size: st.size, h }); return h;
+}
 function entry(f, st, transform) {
   let c = cache.get(f);
   if (c && c.mt === st.mtimeMs && c.size === st.size && !transform) return c;
@@ -28,7 +35,7 @@ function serve(req, res, pub, p, mime, query) {
       : /^\/(img|sfx|fonts)\//.test(p) ? 'public, max-age=604800' : 'no-cache';
     const h = { 'Content-Type': type, 'Cache-Control': cc };
     if (!TXT.test(ext)) {   // rasm/ovoz: oqim bilan, ETag — hajm+vaqt
-      const etag = '"' + st.size.toString(36) + '-' + Math.floor(st.mtimeMs).toString(36) + '"'; h.ETag = etag;
+      let etag; try { etag = '"' + fileHash(f, st) + '"'; } catch { etag = '"' + st.size.toString(36) + '"'; } h.ETag = etag;
       if (req.headers['if-none-match'] === etag) { res.writeHead(304, h); return res.end(); }
       h['Content-Length'] = st.size; res.writeHead(200, h); if (req.method === 'HEAD') return res.end();
       return fs.createReadStream(f).on('error', () => res.end()).pipe(res);
@@ -61,4 +68,4 @@ function buildId(pub) {
     if (e.isDirectory()) { if (/^(js|css)$/.test(r)) walk(r); } else if (/\.(js|css|html)$/.test(e.name)) { try { parts.push(r + ':' + hash(fs.readFileSync(path.join(pub, r)))); } catch {} } } };
   walk('.'); walk('js'); walk('css'); return hash(Buffer.from(parts.join('|')));
 }
-module.exports = { serve, warm, buildId };
+module.exports = { serve, warm, buildId, fileHash };

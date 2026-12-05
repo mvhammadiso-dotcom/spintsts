@@ -209,7 +209,7 @@ wss.on('connection', ws => {
       if (core.isBanned(u) && !core.isAdmin(u.id)) { game.send(ws, { t: 'banned', msg: banMsg(u) }); return ws.close(); }
       if (!u.gender || !(u.age >= 18)) { game.send(ws, { t: 'profile' }); return ws.close(); }
       const SUB = require('./sub');
-      const go = () => { authed = true; clearTimeout(hs); game.connect(ws, u, !!m.noJoin);
+      const go = () => { authed = true; clearTimeout(hs); game.connect(ws, u, !!m.noJoin, +m.room || 0);
         if (SUB.enabled()) SUB.check(u.id).then(s => { if (!s.on || ws.readyState !== 1) return;   // obuna bonusi / taklif
           if (s.got) { game.send(ws, { t: 'hearts', v: s.hearts, d: 0 }); game.send(ws, { t: 'subok', got: s.got, ch: s.ch }); }
           else if (!s.member && !s.unknown) game.send(ws, Object.assign({ t: 'subask' }, s)); }).catch(() => {}); };

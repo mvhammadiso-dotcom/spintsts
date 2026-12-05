@@ -1966,3 +1966,65 @@ html[data-season]:not([data-season=none]) #mf.on:not(.xl):not(.mini){padding-top
 #sg .btt.on{background:radial-gradient(circle at 50% 40%,#34c75926,#0000 72%);box-shadow:inset 0 0 0 1.5px #34c759aa}
 #sg .btt .ok{position:absolute;top:4px;right:5px;width:18px;height:18px;border-radius:50%;background:#34c759;color:#fff;display:grid;place-items:center;z-index:1}
 #sg .btt .ok svg,#sg .btt .ok img{width:12px;height:12px}
+/* sovg'alar oynasi: pastdagi «suyuq oyna» (liquid glass) menyu */
+#lqn{position:absolute;left:50%;bottom:calc(10px + var(--sb,0px));transform:translateX(-50%);display:none;padding:4px;border-radius:28px;z-index:9;
+  background:linear-gradient(180deg,#ffffff30,#ffffff10);-webkit-backdrop-filter:blur(18px) saturate(180%);backdrop-filter:blur(18px) saturate(180%);
+  border:1px solid #ffffff3d;box-shadow:0 10px 28px -8px #000a,inset 0 1px 0 #ffffff66,inset 0 -1px 0 #ffffff12}
+#lqn.on{display:flex}
+#lqn button{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-width:84px;height:48px;padding:0 12px;border-radius:24px;color:#ffffffa8;font-size:11px;font-weight:700;letter-spacing:.01em;transition:color .3s,transform .2s}
+#lqn button:active{transform:scale(.93)}
+#lqn button .si,#lqn button img,#lqn button .hem{width:22px;height:22px;transition:transform .35s cubic-bezier(.25,1.5,.45,1)}
+#lqn button.on{color:#fff}
+#lqn button.on .si,#lqn button.on img,#lqn button.on .hem{transform:translateY(-1px) scale(1.12)}
+#lqn .lqi{position:absolute;top:4px;bottom:4px;left:4px;width:0;border-radius:24px;z-index:0;pointer-events:none;will-change:left,width,transform;
+  background:radial-gradient(120% 90% at 50% 0%,#ffffff5c,#ffffff14 70%),linear-gradient(180deg,#ffffff26,#ffffff0a);
+  border:1px solid #ffffff59;box-shadow:inset 0 1px 1px #ffffffb0,inset 0 -2px 4px #ffffff1f,0 4px 14px -4px #0006}
+:root[data-ui=light] #lqn{background:linear-gradient(180deg,#ffffffd0,#ffffff96);border-color:#0000001a;box-shadow:0 10px 28px -10px #0005,inset 0 1px 0 #fff}
+:root[data-ui=light] #lqn button{color:#6b625b}
+:root[data-ui=light] #lqn button.on{color:#2a2420}
+:root[data-ui=light] #lqn .lqi{background:radial-gradient(120% 90% at 50% 0%,#fff,#f1ece6 75%);border-color:#00000014;box-shadow:inset 0 1px 0 #fff,0 3px 10px -3px #0004}
+#stk.lqo #sg{padding-bottom:calc(92px + var(--sb,0px))}
+#lqn{background:linear-gradient(180deg,#463d37d9,#231e1bd9);-webkit-backdrop-filter:blur(22px) saturate(180%);backdrop-filter:blur(22px) saturate(180%)}
+:root[data-ui=light] #lqn{background:linear-gradient(180deg,#ffffffeb,#f7f3eee0)}
+#sg,#sg *{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+#sg button img{pointer-events:none;-webkit-user-drag:none}
+/* «Barcha uchun | O'zim uchun» tanlagichi */
+.seg2{position:relative;display:grid;grid-template-columns:1fr 1fr;padding:3px;margin:6px auto 4px;max-width:300px;border-radius:14px;background:var(--bg3,#eee);box-shadow:inset 0 1px 2px #0003}
+.seg2 i{position:absolute;top:3px;bottom:3px;left:3px;width:calc(50% - 3px);border-radius:11px;background:linear-gradient(180deg,#ffffff38,#ffffff14),var(--bg1,#fff);box-shadow:0 2px 8px -2px #0006,inset 0 1px 0 #ffffff40;transition:transform .45s cubic-bezier(.25,1.45,.45,1)}
+.seg2.me i{transform:translateX(100%)}
+.seg2 button{position:relative;z-index:1;height:32px;font-size:12.5px;font-weight:700;color:var(--t2,#777);transition:color .25s}
+.seg2 button.on{color:var(--t1,#222)}
+:root[data-ui=light] .seg2{background:#ece7e1}:root[data-ui=light] .seg2 i{background:#fff}
+.segrow{grid-column:1/-1;display:flex;align-items:center;gap:8px;padding:2px 4px 6px}.segrow .seg2{flex:1;margin:0}
+.segx{flex:none;height:34px;padding:0 10px;border-radius:12px;font-size:11.5px;font-weight:700;color:var(--gr2,#34c759);background:var(--bg3,#eee)}
+.frinf .seg2{margin:6px 0 4px}
+/* ulanish uzildi — pastdan chiqadigan animatsiyali oyna */
+#offl{position:fixed;inset:0;z-index:60;display:flex;align-items:flex-end;justify-content:center;pointer-events:none;background:#0000;transition:background .35s}
+#offl.on{pointer-events:auto;background:#0007}
+#offl .ofc{width:min(100%,460px);margin:0 8px calc(8px + var(--sb,0px));padding:22px 18px 16px;border-radius:26px;text-align:center;color:#fff;
+  background:linear-gradient(180deg,#3b322cf2,#1f1a17f5);border:1px solid #ffffff26;box-shadow:0 -10px 40px -10px #000c,inset 0 1px 0 #ffffff30;
+  -webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);transform:translateY(120%);transition:transform .55s cubic-bezier(.2,1.35,.4,1)}
+#offl.on .ofc{transform:none}
+#offl.go .ofc{transform:scale(.96);opacity:.7;transition:all .25s}
+#offl .ofi{width:78px;height:78px;margin:0 auto 6px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle,#ff4d7926,#0000 70%);animation:ofb 2.4s ease-in-out infinite}
+#offl svg{width:56px;height:56px;fill:none;stroke:#fff;stroke-width:3.4;stroke-linecap:round}
+#offl svg circle{fill:#fff;stroke:none}
+#offl svg .w1,#offl svg .w2,#offl svg .w3{opacity:.18;animation:ofw 1.6s ease-in-out infinite}
+#offl svg .w2{animation-delay:.2s}#offl svg .w3{animation-delay:.4s}
+#offl svg .sl{stroke:#ff4d79;stroke-width:4;stroke-dasharray:46;stroke-dashoffset:46;animation:ofs .5s .45s ease-out forwards}
+#offl.on svg .sl{animation:ofs .5s .45s ease-out forwards}
+#offl .oft{margin:2px 0 2px;font-size:19px;font-weight:800;letter-spacing:.01em}
+#offl .ofs{margin:0 0 14px;font-size:13px;font-weight:700;color:#ffffffa0}
+#offl .dts i{font-style:normal;animation:ofd 1.2s infinite}#offl .dts i:nth-child(2){animation-delay:.2s}#offl .dts i:nth-child(3){animation-delay:.4s}
+#offl #ofb{width:100%;max-width:320px;margin:0 auto;display:flex;align-items:center;justify-content:center;gap:8px}
+#offl #ofb .si{width:20px;height:20px}
+@keyframes ofw{0%,100%{opacity:.18}40%{opacity:1}}
+@keyframes ofs{to{stroke-dashoffset:0}}
+@keyframes ofd{0%,100%{opacity:.2}50%{opacity:1}}
+@keyframes ofb{0%,100%{transform:scale(1)}50%{transform:scale(1.06)}}
+:root[data-ui=light] #offl .ofc{background:linear-gradient(180deg,#fffffff2,#f4efe9f5);color:#2a2420;border-color:#0000001a}
+:root[data-ui=light] #offl svg{stroke:#2a2420}:root[data-ui=light] #offl svg circle{fill:#2a2420}:root[data-ui=light] #offl .ofs{color:#2a242099}
+/* chat qatori: stiker · xabar · ☰ · yuborish (video, musiqa, butilka, sovg'a ☰ ichida) */
+#bar #fv,#bar #fm,#bar #btb,#bar #gf{display:none!important}
+#sg button.mdt{background:radial-gradient(circle at 50% 38%,#3ea6f02e,#0000 72%)}
+#sg button.mdt small{font-weight:700}

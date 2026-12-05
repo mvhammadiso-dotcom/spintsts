@@ -341,3 +341,17 @@ Admin/creator menyusi botda: /admin, /creator; o'yinda ☰ → 🛡 panel.
 - Animatsiyalar GPU'da: navbat halqasi, holat yozuvi, sovg'a bezaklari endi har kadrda qayta chizilmaydi — telefon qizimaydi, qotmaydi.
 - Ilova chapga-o'ngga surilmaydi (fasl bezagi ekrandan chiqib turgan edi).
 - 🍾 Butilka tanlash pastki qatorda (xabar yozish joyi yonida) — sovg'alar kabi pastdan ochiladi.
+
+## Sovg'alar menyusi, shaxsiy fon/butilka, ovozlar (2026-12, 3-qism)
+- Chat qatori: 😊 stiker · xabar · ☰ · yuborish. ☰ ichida pastki «suyuq oyna» menyu: **Gifts** (zipdagi sovg'alar), **MrGifts** (B-seriya va maxsus), **Bottles**.
+  Tanlangan joy suv tomchisidek cho'zilib-yig'ilib o'tadi; oxirgi qator menyu ostida qolmaydi. Har uch bo'lim boshida — 🎵 Musiqa va 🎬 Video.
+- Fon va butilka: **Barcha uchun | O'zim uchun**. «O'zim uchun» — faqat sizga ko'rinadi (barcha stollarda), butilka narxi bir xil, qaytarish bepul.
+  «Barcha uchun» qo'yilgan fon/butilka 24 soat hech kim o'zgartirmasa o'z holiga qaytadi (sotib olingan stollardan tashqari). `TABLE_RESET_H=24`.
+- Stolga kirgach 10 soniya boshqa stolga o'tib bo'lmaydi (`ROOM_HOP_SEC=10`).
+- Sovg'ani bosib turish ham bitta yuboradi; rasmni saqlash menyusi chiqmaydi.
+- Ulanish uzilsa: pastdan animatsiyali «Ulanish uzildi» oynasi; «Qayta ulanish» ilovani yangilab **oxirgi stolga** kiritadi. Avtomatik qayta ulanishda ham oxirgi stolga qaytadi.
+- Mashina sovg'asi: yuboruvchining profili yonida paydo bo'ladi → o't oladi (starter + motor, tutun) → qabul qiluvchiga yurib boradi va o'sha yerda qoladi.
+  Haqiqiy ovoz qo'ymoqchi bo'lsangiz: `public/sfx/carstart.mp3` (yoki `carstart3.mp3`) va `car3.mp3`.
+- Sovg'a ovozlari: yuborilayotganda (yumshoq) va yetib borganda — sovg'aning o'z ovozi. Yangi ovozlar: pianino, grammofon, olqish, it, mushuk, cho'chqa,
+  qush, pingvin, vanna, samolyot, telefon, qamchi, kishan, tank, shar, sham, choy, pivo, kubok, muz va boshqalar. Fayl qo'ysangiz o'sha chalinadi: `public/sfx/gifts/g205.mp3`.
+- 38 ta eski sovg'a rasmi yangilandi (34 tasi almashtirildi), 9 ta yangi: Tojikiston kepkasi, Daiquiri, Martini, romantik sham, shar va 4 rangli tosh (profilga yopishadi).

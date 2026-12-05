@@ -146,8 +146,16 @@ const D = (e, c, s = 0, k = 0) => ({ e, c, s, k });
 const DEFAULT_GIFTS = [D('🌹', 1), D('🍓', 1), D('☕', 1), D('💐', 2), D('🍾', 2, 0, 3), D('🧸', 3, 0, 5), D('👑', 3, 4), D('🎂', 4, 6), D('💎', 5, 10)];
 let giftCache = { t: 0, list: null };
 const MAGIC_V = (() => { try { return Math.floor(fs.statSync(path.join(__dirname, '..', 'public', 'img', 'special', 'magic.webp')).mtimeMs / 1000).toString(36); } catch { return '1'; } })();
+// sovg'a rasmi yangilanib fayl nomi (gk) o'zgargan bo'lsa — creator narx/rasm sozlamalari yangi nomga ko'chadi (server/gifts_renamed.json)
+let GK_REN = {}; try { GK_REN = require('./gifts_renamed.json'); } catch {}
+function migrateGk() {
+  let n = 0;
+  for (const k of ['gprice', 'gimg']) { const o = db[k]; if (!o) continue; for (const [a, b] of Object.entries(GK_REN)) if (o[a] !== undefined) { if (o[b] === undefined) o[b] = o[a]; delete o[a]; n++; } }
+  if (n) touch();
+}
 function loadGifts() {
   if (giftCache.list && Date.now() - giftCache.t < 10000) return giftCache.list;
+  migrateGk();
   const dir = path.join(__dirname, '..', 'public', 'img', 'gifts'); let f = [];
   // tartib: o'pich/pomidor/tuxum → o'yinning asl sovg'alari (g###) → creator qo'shgan sovg'alar (b###) eng oxirida
   const rk = x => /^a\d/.test(x) ? 0 : /^b\d/.test(x) ? 2 : 1;

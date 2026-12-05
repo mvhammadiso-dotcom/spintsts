@@ -156,7 +156,10 @@ async function backup(manual, quiet) {
 // har 10 daqiqada (o'zgargan bo'lsa) va server to'xtashidan oldin shu xabar jimgina yangilanadi (yangi xabar emas — tahrir).
 // Server yangi diskda ishga tushsa — qadalgan nusxadan baza, oxirgi to'liq zaxiradan rasmlar avtomatik tiklanadi.
 const AUTO_NAME = 'spinbot-auto.json.gz';
-let autoId = 0, autoReady = false, autoHash = '', autoBusy = null, BOTID = 0;
+let autoId = 0, autoReady = false, autoHash = '', autoBusy = null, BOTID = 0, handUntil = 0;
+// yangilanishda (Render) yangi server eskisi bilan bir oz birga ishlaydi: eski server to'xtashda oxirgi holatni saqlaydi —
+// yangi server shu oyna davomida (HANDOVER_MIN, standart 4 daq) o'zi saqlamaydi va o'sha oxirgi saqlovni ham oladi
+const HAND_MS = Math.max(0, +(process.env.HANDOVER_MIN ?? 4)) * 60000;
 async function tgForm(method, fields, file) {
   const fd = new FormData(); for (const [k, v] of Object.entries(fields)) fd.append(k, typeof v === 'object' ? JSON.stringify(v) : String(v));
   if (file) fd.append(file.field, new Blob([file.buf], { type: 'application/gzip' }), AUTO_NAME);
@@ -167,9 +170,10 @@ async function tgDownload(file_id) {
   const r = await fetch(f.url); if (!r.ok) throw new Error('HTTP ' + r.status);
   return Buffer.from(await r.arrayBuffer());
 }
-function autoSave() {
+function autoSave(force) {
   if (!core.CREATOR || !autoReady) return Promise.resolve();
-  if (autoBusy) return autoBusy.then(() => autoSave());
+  if (!force && Date.now() < handUntil) return Promise.resolve();   // eski serverning oxirgi saqlovini kutyapmiz
+  if (autoBusy) return autoBusy.then(() => autoSave(force));
   autoBusy = (async () => {
     try {
       const BK = require('./backup'), n = Object.keys(db.users).length; if (!n) return;
@@ -178,6 +182,10 @@ function autoSave() {
       const d = new Date().toISOString().slice(0, 16).replace('T', ' ');
       const cap = `♻️ Avto-saqlash · ${d} UTC\n👥 ${n} o'yinchi\nServer qayta ishga tushsa, baza shu xabardan o'zi tiklanadi. Bu xabarni o'chirmang va pindan olmang.`;
       let ok = false;
+      if (autoId) {   // avto-nusxa eng yangi qadalgan xabar bo'lib qolishi shart (aks holda qayta ishga tushganda topilmaydi)
+        const c = await tg('getChat', { chat_id: core.CREATOR }), pm = c.ok && c.result && c.result.pinned_message;
+        if (c.ok && c.result && typeof c.result === 'object' && (!pm || pm.message_id !== autoId)) { const old = autoId; autoId = 0; tg('unpinChatMessage', { chat_id: core.CREATOR, message_id: old }).catch(() => {}); }
+      }
       if (autoId) { const r = await tgForm('editMessageMedia', { chat_id: core.CREATOR, message_id: autoId, media: { type: 'document', media: 'attach://f', caption: cap } }, { field: 'f', buf: g.buf }); ok = r.ok; if (!ok) { console.error('autosave edit:', r.description); autoId = 0; } }
       if (!ok) {
         const r = await tgForm('sendDocument', { chat_id: core.CREATOR, caption: cap, disable_notification: true }, { field: 'document', buf: g.buf });
@@ -203,6 +211,7 @@ async function autoBoot() {
       const lf = db.lastFull;
       if (lf && lf.f && !BK.sig()) { try { files = BK.restore(await tgDownload(lf.f), 'full.zip', { filesOnly: true }).files; } catch (e) { console.error('autoboot files:', e.message); } }
       console.log(`♻️ Avto-tiklandi: ${r.users} o'yinchi, ${files} fayl`);
+      handoverWatch(doc.file_unique_id);
       tg('sendMessage', { chat_id: core.CREATOR, text: `♻️ Server qayta ishga tushdi — baza avtomatik tiklandi: ${r.users} o'yinchi` + (files ? `, ${files} ta rasm/ikon/fon` : '') + '.', disable_notification: true });
       break;
     } catch (e) {
@@ -215,6 +224,24 @@ async function autoBoot() {
   }
   await migrateOld();
   autoReady = true;
+}
+// yangilanish oynasi: eski server to'xtayotganda saqlagan eng oxirgi holatni ham olamiz
+function handoverWatch(fid) {
+  if (!HAND_MS) return; handUntil = Date.now() + HAND_MS; const BK = require('./backup');
+  const poll = async () => {
+    if (Date.now() > handUntil) { handUntil = 0; return autoSave(); }
+    try {
+      const c = await tg('getChat', { chat_id: core.CREATOR }), pm = c.ok && c.result && c.result.pinned_message, d = pm && pm.document;
+      if (d && d.file_name === AUTO_NAME && d.file_unique_id !== fid && !(pm.from && BOTID && pm.from.id !== BOTID)) {
+        fid = d.file_unique_id; autoId = pm.message_id;
+        const r = BK.restore(await tgDownload(d.file_id), AUTO_NAME, { merge: true }); D.touch(); autoHash = '';
+        console.log(`♻️ Eski serverning oxirgi saqlovi olindi: ${r.users} o'yinchi`);
+        tg('sendMessage', { chat_id: core.CREATOR, text: `♻️ Yangilanish: eski serverning eng oxirgi saqlovi ham olindi — ${r.users} o'yinchi.`, disable_notification: true });
+      }
+    } catch (e) { console.error('handover:', e.message); }
+    setTimeout(poll, 10000).unref();
+  };
+  setTimeout(poll, 10000).unref();
 }
 // eski bot chatidagi qadalgan avto-nusxani (va oxirgi to'liq zaxiradagi rasmlarni) bir marta ko'chirish
 async function migrateOld() {
@@ -307,7 +334,7 @@ const ALLOWED = ['message', 'callback_query', 'pre_checkout_query', 'channel_pos
 async function start() {
   const me = await tg('getMe'); if (!me.ok) return console.error('BOT_TOKEN xato:', me.description);
   console.log('Bot: @' + me.result.username); BOTNAME = me.result.username; BOTID = me.result.id;
-  if (core.CREATOR) { await autoBoot(); D.exitHooks.push(autoSave); rescanIfNewBot(45000); setInterval(autoSave, 10 * 60 * 1000).unref(); setTimeout(autoSave, 60 * 1000).unref(); }
+  if (core.CREATOR) { await autoBoot(); D.exitHooks.push(() => autoSave(true)); rescanIfNewBot(45000); setInterval(autoSave, 10 * 60 * 1000).unref(); setTimeout(autoSave, 60 * 1000).unref(); }
   await setMenu();
   tg('setMyCommands', { commands: [{ command: 'start', description: "O'yinni boshlash" }, { command: 'admin', description: 'Admin menyu' }, { command: 'creator', description: 'Creator menyu' }] });
   setInterval(backup, 6 * 3600 * 1000).unref();

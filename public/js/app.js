@@ -240,7 +240,7 @@ const canEmo = () => !!me && (staff() || me.vip);
 $('snd').innerHTML = I('send', ''); $('eb').innerHTML = I('smile', ''); $('sx').innerHTML = I('close', ''); $('newm').innerHTML = I('check') + ' Yangi xabarlar';
 $('sv').innerHTML = I('save', '') + '<span id="svp"></span>';
 const ICDEF = { hrt: 'e:❤️', b1: 'h_crown', b2: 'h_wheel', b3: 'h_trophy', b4: 'h_menu', b5: 'h_gear', rf: 'h_refresh', gf: 'gift', btb: 'bottle', gmn: 'h_menu', eb: 'smile', snd: 'send', fv: 'clap', fm: 'musp',
-  m_msg: 'u:img/ui/i_msg.webp', m_tab: 'table', m_inv: 'invite', m_bon: 'calendar', m_shop: 'bag', m_btl: 'bottle', m_ach: 'trophy', m_rul: 'help', m_vip: 'e:👑', m_lock: 'lock', m_unl: 'unlock', m_bg: 'palette', m_pan: 'shield',
+  m_msg: 'u:img/ui/i_msg.webp', m_tab: 'table', m_inv: 'invite', m_bon: 'calendar', m_shop: 'bag', m_btl: 'bottle', m_ach: 'trophy', m_rul: 'help', m_hlp: 'plane', m_vip: 'e:👑', m_lock: 'lock', m_unl: 'unlock', m_bg: 'palette', m_pan: 'shield',
   s_snd: 'vol', s_fs: 'expand', s_mus: 'music', s_prof: 'user', s_shop: 'bag', s_day: 'calendar', s_hrt: 'heart', s_inv: 'invite',
   pl_vol: 'p_vol', pl_mute: 'p_mute', pl_fav: 'p_star', pl_full: 'p_full', pl_next: 'p_next', pl_stop: 'p_stop', bvip: 'u:img/ui/vip_crown.svg' };
 let ICON = {};
@@ -286,13 +286,14 @@ const T0 = Date.now();   // kirish: ortiqcha kutish yo'q — server javob berish
   const r = await api('me');
   if (!r.ok) { $('bar0').style.display = 'none'; $('lmsg').textContent = !initData ? "Iltimos, o'yinni Telegram bot orqali oching" : (r.msg || 'Xato'); return; }
   me = r.me; $('bar0').firstChild.style.width = '100%'; if (window.Season && r.season) Season.set(r.season, r.sbg);
+  const ready = me.gender && me.age >= 18;
+  if (ready && MODE !== 'msgs') { inGame = true; connect(); }   // kirish animatsiyasi davomida ulanamiz va hammasini jim yuklab olamiz
   setTimeout(() => {
     $('bar0').style.display = 'none';
-    if (MODE === 'msgs') { if (!me.gender || !(me.age >= 18)) return onboard(); connect(); openMsgs('msgs'); if (PEER0) setTimeout(() => openDM(PEER0, 'msgs'), 300); return; }
-    $('go').style.display = 'inline-flex';
-    let ag = ''; try { ag = sessionStorage.getItem('autoGo') || ''; sessionStorage.removeItem('autoGo'); } catch {}
-    if (ag === '1') $('go').click();   // «Qayta ulanish» bosilgan: o'yinga o'zi kiradi (oxirgi stolga)
-  }, Math.max(150, 700 - (Date.now() - T0)));
+    if (MODE === 'msgs') { if (!ready) return onboard(); connect(); openMsgs('msgs'); if (PEER0) setTimeout(() => openDM(PEER0, 'msgs'), 300); return; }
+    if (ready && ws) { show('game'); requestAnimationFrame(() => { layout(); clampNames(); }); return; }
+    $('go').click();   // kirish animatsiyasidan so'ng — o'zi o'yinga (tasodifiy stolga; «Qayta ulanish»dan keyin — oxirgi stolga)
+  }, Math.max(150, 1800 - (Date.now() - T0)));   // kirish animatsiyasi (harflar) tugaguncha
 })();
 $('go').onclick = () => { if (!me.gender || !(me.age >= 18)) return onboard(); inGame = true; show('game'); connect(); };
 // ---- profil: jins + tug'ilgan sana (kun / oy / yil), yosh va burj o'zi hisoblanadi ----
@@ -401,7 +402,7 @@ function appVer(v) {
   if (!v) return; if (!appV0) { appV0 = v; return; } if (v === appV0) return;
   try { if (sessionStorage.getItem('appv') === v) return; sessionStorage.setItem('appv', v); } catch {}
   const busy = () => { const a = document.activeElement, i = $('inp'); return (a && /^(INPUT|TEXTAREA)$/.test(a.tagName)) || (i && i.value.trim()) || (room && room.state === 'spin'); };
-  const go = () => { if (busy()) return setTimeout(go, 3000); toast('🔄 Yangilanmoqda...'); setTimeout(() => location.reload(), 700); }; go();
+  const go = () => { if (busy()) return setTimeout(go, 3000); toast('🔄 Yangilanmoqda...'); keepRoom(); setTimeout(() => location.reload(), 700); }; go();
 }
 // barqaror ulanish: jim qolgan (o'lik) ulanishni tez aniqlash, darhol qayta ulanish, uzilish paytidagi xabarlarni saqlab yuborish
 let wsTry = 0, wsLast = 0, wsQ = [], wsUp = false, wsWake = 0;
@@ -423,7 +424,10 @@ function wsDrop(w, kill) {
   offSoon(); const d = [250, 800, 1500, 2500, 4000][wsTry++] || 5000; clearTimeout(connect.t); connect.t = setTimeout(connect, d);
 }
 // oxirgi stol: qayta ulanganda (yoki ilova yangilanganda) shu stolga qaytamiz
-function lastRoomId() { if (room && room.id) return room.id; try { return +sessionStorage.getItem('lastRoom') || 0; } catch { return 0; } }
+// oddiy kirishda — tasodifiy stol; faqat ilovani o'zimiz yangilaganda (qayta ulanish / yangi versiya) — oxirgi stolga
+let bootRoom = 0; try { bootRoom = +sessionStorage.getItem('rlRoom') || 0; sessionStorage.removeItem('rlRoom'); } catch {}
+function lastRoomId() { return (room && room.id) || bootRoom || 0; }
+function keepRoom() { try { const id = lastRoomId(); if (id) sessionStorage.setItem('rlRoom', id); } catch {} }
 // ulanish uzilsa: pastdan animatsiyali oyna (1.5 s dan uzoq davom etsa) — «Qayta ulanish» ilovani yangilab oxirgi stolga kiritadi
 let offT = 0;
 function offSoon() { if (offT || ($('offl') && $('offl').classList.contains('on'))) return; offT = setTimeout(() => { offT = 0; if (!wsUp && ws && !ws.final) offShow(); }, 1500); }
@@ -434,7 +438,7 @@ function offShow() {
       <p class="oft">Ulanish uzildi</p><p class="ofs">Qayta ulanmoqda<span class="dts"><i>.</i><i>.</i><i>.</i></span></p>
       <button class="ob pill3 gr" id="ofb">${I('h_refresh', '')} Qayta ulanish</button></div>`;
     document.body.appendChild(o);
-    $('ofb').onclick = () => { hap('medium'); try { const id = lastRoomId(); if (id) sessionStorage.setItem('lastRoom', id); sessionStorage.setItem('autoGo', inGame ? '1' : ''); } catch {} o.classList.add('go'); setTimeout(() => location.reload(), 250); };
+    $('ofb').onclick = () => { hap('medium'); keepRoom(); o.classList.add('go'); setTimeout(() => location.reload(), 250); };
   }
   void o.offsetWidth; o.classList.add('on'); hap('warning', 1);
 }
@@ -465,7 +469,7 @@ function layout() {
   const t = $('tbl'), W = t.clientWidth, H = t.clientHeight; if (!W || !H) return;
   t.style.setProperty('--ss', Math.max(30, Math.min(W * .2175, H * .205 - 16, 105)) + 'px');   // profillar 1.5× (10 → 15); balandlik yetmasa — ism sig'adigan qilib   // past stolda ham ism va o'rindiqlar ustma-ust tushmasin
   t.style.setProperty('--fw', Math.min(W * .5, H * .6, 250) + 'px');
-  const bw = Math.max(16, Math.min(W * .072, H * .075, 36)), b = $('btl'); b.style.width = bw + 'px'; b.style.marginLeft = -bw / 2 + 'px'; b.style.marginTop = -(bw * 3.04) / 2 + 'px';
+  const bw = Math.max(18, Math.min(W * .083, H * .086, 42)), b = $('btl'); b.style.width = bw + 'px'; b.style.marginLeft = -bw / 2 + 'px'; b.style.marginTop = -(bw * 3.04) / 2 + 'px';   // butilka ~15% kattaroq
   if (room && room.state === 'turn') hint(room.turn);
 }
 try { new ResizeObserver(layout).observe($('tbl')); } catch { addEventListener('resize', layout); }
@@ -481,7 +485,7 @@ function drawSeats() {
     if (p) { e.dataset.uid = p.id; e.onclick = () => seatTap(p); }
     t.appendChild(e); seatEls[i] = e;
   });
-  drawSeats.p = cur; mark(); hdr(); kickTick(); requestAnimationFrame(clampNames);
+  drawSeats.p = cur; geoReset(); mark(); hdr(); kickTick(); requestAnimationFrame(clampNames);
 }
 // stoldagi ism ramkasi stol chetidan chiqib ketmasin
 function clampNames() {
@@ -528,7 +532,13 @@ function hdr() { if (!room) return; const TH = (me && me.myTh) || room, th0 = TH
 function mark() { markSel(); seatEls.forEach((e, i) => { const p = room.seats[i]; e.classList.toggle('turn', !!p && p.id === room.turn && room.state !== 'choose'); e.classList.toggle('tg', !!p && p.id === room.target && room.state === 'spin'); }); }
 let botRot = 0;
 const ctr = el => { const r = el.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
-const seatXY = uid => { const e = seatEl(uid); return e ? ctr(e) : ctr($('tbl')); };
+// o'lchamlar keshi: ko'p sovg'a ketma-ket kelganda har biri uchun sahifani qayta o'lchamaymiz (qotmasin)
+const GEO = { t: 0, m: new Map() };
+const geo = (k, f) => { const now = performance.now(); if (now - GEO.t > 700) { GEO.m.clear(); GEO.t = now; } if (!GEO.m.has(k)) GEO.m.set(k, f()); return GEO.m.get(k); };
+const geoReset = () => { GEO.m.clear(); GEO.t = 0; };
+addEventListener('resize', geoReset);
+const seatXY = uid => geo('c' + uid, () => { const e = seatEl(uid); return e ? ctr(e) : ctr($('tbl')); });
+const seatRect = uid => geo('r' + uid, () => { const e = seatEl(uid); return e ? e.getBoundingClientRect() : null; });
 const angTo = uid => { const [sx, sy] = seatXY(uid), [bx, by] = ctr($('btl')); return (Math.atan2(sx - bx, -(sy - by)) * 180 / Math.PI + 360) % 360; };
 function setBottle(rot, ms) { const b = $('btl'); b.style.transition = ms ? `transform ${ms}ms cubic-bezier(.12,.6,.1,1),opacity .35s` : 'opacity .35s'; b.style.transform = `rotate(${rot}deg)`; }
 const status = (t, pulse) => { const s = $('st'); if (s.textContent !== t) { s.textContent = t; s.className = ''; void s.offsetWidth; } s.className = pulse ? 'pulse' : 'fi'; };
@@ -591,7 +601,7 @@ const waitStatus = need => { const s = $('st'); status(WAITTXT[need || ''] || WA
 
 function on(m) {
   switch (m.t) {
-    case 'hello': appVer(m.ver); mbotName = m.mbot || ''; promoList = m.promos || []; setTimeout(promoShowAll, 4500); setTimeout(ageAsk, 2500); setTimeout(maybeTour, 3200); warmUp(); if (window.Season && m.season) Season.set(m.season, m.sbg); me = m.me; me.blk = m.blk || []; imgMapsSet(m); if (typeof dmBadge === 'function') { dmUnread = m.dmu || 0; dmBadge(); } gifts = m.gifts; gestures = m.gestures || []; levels = m.levels; $('sc').textContent = fmtK(me.hearts); rkSet(); buildTray(); applyIcons(m.icons); if (!dailyCheck.done) { dailyCheck.done = 1; setTimeout(dailyCheck, 1800); }
+    case 'hello': appVer(m.ver); preloadAll(m); GU = m.gu || GU; mbotName = m.mbot || ''; promoList = m.promos || []; setTimeout(promoShowAll, 4500); setTimeout(ageAsk, 2500); setTimeout(maybeTour, 3200); warmUp(); if (window.Season && m.season) Season.set(m.season, m.sbg); me = m.me; me.blk = m.blk || []; imgMapsSet(m); if (typeof dmBadge === 'function') { dmUnread = m.dmu || 0; dmBadge(); } gifts = m.gifts; gestures = m.gestures || []; levels = m.levels; $('sc').textContent = fmtK(me.hearts); rkSet(); buildTray(); applyIcons(m.icons); if (!dailyCheck.done) { dailyCheck.done = 1; setTimeout(dailyCheck, 1800); }
       api('mlist', { tab: 'fav' }).then(r => { if (r.ok) mfav = r.fav; }); api('wheel').then(r => { if (r.ok) $('wdot').classList.toggle('on', !!r.free); }); break;
     case 'costs': { const n = Date.now(); cost = { k: m.k, s: m.s, min: m.min, kAt: n + (m.kf || 0), sAt: n + (m.sf || 0) }; kickTick(); break; }
     case 'profile': ws.final = 1; onboard(); break;
@@ -604,7 +614,7 @@ function on(m) {
     case 'gesture': onGesture(m); break;
     case 'media': playMedia(m); break;
     case 'rname': if (room && room.hid) { room.name = m.name; hdr(); } break;
-    case 'room': room = m; try { sessionStorage.setItem('lastRoom', m.id); } catch {} room.deco = room.deco || {}; room.lips = room.lips || {}; room.kc = room.kc || {}; kicks = {}; for (const k of m.kicks || []) kicks[k.uid] = { by: k.by, end: Date.now() + k.ms };
+    case 'room': room = m; room.deco = room.deco || {}; room.lips = room.lips || {}; room.kc = room.kc || {}; kicks = {}; for (const k of m.kicks || []) kicks[k.uid] = { by: k.by, end: Date.now() + k.ms };
       $('chat').innerHTML = ''; sys(`🍾 ${m.id}-stolga xush kelibsiz! Navbatingiz kelganda butilkaga bosing.`); pairHide(); clearInterval(ptimer); drawSeats(); botRot = 0; setBottle(0, 0);
       $('btl').style.opacity = 1; $('btl').classList.remove('my'); $('hint').style.display = 'none';
       playMedia(m.media || { stop: 1 }); m.chat.forEach(addMsg); $('newm').classList.remove('on');
@@ -729,7 +739,7 @@ let gsub = 'z';
 const isMrGift = x => !!(x.magic || x.kind || /^(?:[ab]\d|mus_|vid_)/.test(x.gk || ''));
 const LQ = [['z', 'gift', 'Gifts'], ['mr', 'h_crown', 'MrGifts'], ['bt', 'bottle', 'Bottles']];
 function lqNav() {
-  const n = $('lqn'); if (!n) return; const show = tab === 'gift' || tab === 'bottle'; n.classList.toggle('on', show); $('stk').classList.toggle('lqo', show); if (!show) return;
+  const n = $('lqn'); if (!n) return; const show = tab === 'gift' || tab === 'bottle'; n.classList.toggle('on', show); $('stk').classList.toggle('lqo', show || tab === 'gest'); lqCats(); if (!show) return;
   if (!n.dataset.b) {
     n.dataset.b = 1; n.innerHTML = '<i class="lqi"></i>' + LQ.map(([k, ic, t]) => `<button data-k="${k}">${I(ic, '')}<span>${t}</span></button>`).join('');
     n.onclick = e => { const b = e.target.closest('button'); if (!b) return; const k = b.dataset.k, cur = tab === 'bottle' ? 'bt' : gsub; if (k === cur) return; hap('light');
@@ -739,8 +749,37 @@ function lqNav() {
   lqMove(n.querySelector(`button[data-k="${cur}"]`));
 }
 // tanlangan joy suv tomchisidek: avval ikki tugma oralig'iga cho'ziladi, so'ng yangi joyga yig'ilib, biroz tebranib to'xtaydi
+// animatsiyali emojilar: toifalar (pastda «suyuq oyna») va hamma qancha ishlatganiga qarab tartib; boshida 4 ta asosiy
+let GU = {}, gcSel = 'main';
+const GPIN = ['🧽', '😂', '😭', '😴', '🖕'];   // 4 ta asosiy (gubka, kulish, yig'lash, uxlash) + eng ko'p so'ralgani
+const GCATL = [['main', '⭐', 'Asosiy'], ['face', '😀', 'Face'], ['hand', '👍', 'Barmoq'], ['heart', '❤️', 'Yurak'], ['other', '🎉', 'Boshqalar'], ['flag', '🇺🇿', 'Bayroq']];
+function gestCat(e) {
+  const cps = [...String(e)].map(c => c.codePointAt(0)).filter(c => c !== 0xfe0f && c !== 0x200d), c = cps[0] || 0;
+  if (cps.some(x => x >= 0x1F1E6 && x <= 0x1F1FF) || c === 0x1F3F3 || c === 0x1F3F4 || c === 0x1F38C || c === 0x1F6A9) return 'flag';
+  if ((c >= 0x1F446 && c <= 0x1F450) || (c >= 0x1F590 && c <= 0x1F596) || c === 0x1F64C || c === 0x1F64F || (c >= 0x1F918 && c <= 0x1F91F) || c === 0x1F932 || (c >= 0x1FAF0 && c <= 0x1FAF8) || (c >= 0x270A && c <= 0x270D) || c === 0x261D || c === 0x1F4AA || c === 0x1F485 || c === 0x1F91D) return 'hand';
+  if (c === 0x2764 || c === 0x2763 || c === 0x2665 || (c >= 0x1F493 && c <= 0x1F49F) || c === 0x1F5A4 || c === 0x1F90D || c === 0x1F90E || c === 0x1F9E1 || (c >= 0x1FA75 && c <= 0x1FA77) || c === 0x1F48B || c === 0x1F48C || c === 0x1F498) return 'heart';
+  if ((c >= 0x1F600 && c <= 0x1F644) || (c >= 0x1F910 && c <= 0x1F917) || (c >= 0x1F920 && c <= 0x1F92F) || (c >= 0x1F970 && c <= 0x1F97A) || c === 0x1F9D0 || (c >= 0x1FAE0 && c <= 0x1FAE8) || c === 0x263A || c === 0x2639 || (c >= 0x1F638 && c <= 0x1F640) || [0x1F47F, 0x1F480, 0x2620, 0x1F47B, 0x1F47D, 0x1F916, 0x1F4A9, 0x1F921, 0x1F479, 0x1F47A, 0x1F925, 0x1F974, 0x1F975, 0x1F976].includes(c)) return 'face';
+  return 'other';
+}
+function gestView() {
+  const L = gestures.map((x, i) => ({ x, i, k: cpKey(x.e) })), u = o => GU[o.k] || 0, byUse = (a, b) => u(b) - u(a) || a.i - b.i;
+  if (gcSel !== 'main') return L.filter(o => gestCat(o.x.e) === gcSel).sort(byUse);
+  const pk = GPIN.map(cpKey), pin = pk.map(k => L.find(o => o.k === k)).filter(Boolean), rest = L.filter(o => !pk.includes(o.k)).sort(byUse);
+  return pin.concat(rest.filter(o => u(o)).slice(0, 28), rest.filter(o => !u(o)).slice(0, Math.max(0, 16 - rest.filter(o => u(o)).length)));
+}
+function lqCats() {
+  const n = $('lqc'); if (!n) return; const on = tab === 'gest'; n.classList.toggle('on', on); if (!on) return;
+  const have = new Set(gestures.map(x => gestCat(x.e))); have.add('main');
+  const cats = GCATL.filter(c => have.has(c[0])), sig = cats.map(c => c[0]).join();
+  if (n.dataset.sig !== sig) {
+    n.dataset.sig = sig; n.innerHTML = '<i class="lqi"></i>' + cats.map(([k, e, t]) => `<button data-k="${k}">${emoImg(e)}<span>${t}</span></button>`).join('');
+    n.onclick = ev => { const b = ev.target.closest('button'); if (!b || b.dataset.k === gcSel) return; gcSel = b.dataset.k; hap('light'); buildTray(); lqCats(); $('sg').scrollTop = 0; };
+  }
+  if (!have.has(gcSel)) gcSel = 'main';
+  n.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.k === gcSel)); lqMove(n.querySelector(`button[data-k="${gcSel}"]`));
+}
 function lqMove(b) {
-  const i = $('lqn').querySelector('.lqi'); if (!b || !i || !b.offsetWidth) return;
+  const i = b && b.parentNode.querySelector('.lqi'); if (!b || !i || !b.offsetWidth) return;
   const x = b.offsetLeft, w = b.offsetWidth, px = parseFloat(i.dataset.x), pw = parseFloat(i.dataset.w); i.dataset.x = x; i.dataset.w = w; clearTimeout(lqMove.t);
   if (isNaN(px) || (px === x && pw === w)) { i.style.transition = 'none'; i.style.left = x + 'px'; i.style.width = w + 'px'; i.style.transform = 'none'; return; }
   const l = Math.min(x, px), r = Math.max(x + w, px + pw), E = 'cubic-bezier(.3,.7,.4,1)';
@@ -780,25 +819,25 @@ function buildTray() {
       if (selMode) {   // belgilangan bir nechta odamga
         const ids = giftSel.filter(id => pl(id)); if (!ids.length) return toast('Avval stoldagi odamlarni bosib belgilang');
         const q = x.magic ? mq : 1; if (!staff() && (me.hearts || 0) < x.c * ids.length * q) return shop(`Mrbon yetarli emas (❤ ${x.c * ids.length * q} kerak)`);
-        S({ t: 'gift', gift: i, to: ids, qty: q }); hap('light'); b.classList.remove('tap'); void b.offsetWidth; b.classList.add('tap'); return;
+        S({ t: 'gift', gift: i, to: ids, qty: q }); hap('light'); tapFx(b); return;
       }
       if (!giftTo) return toast("Avval o'yinchi avatariga bosing");
       if (!giftTo.grp && !pl(giftTo.id)) { giftTo = null; buildTray(); return toast("O'yinchi stoldan chiqib ketgan"); }
       const n2 = giftTo.grp ? grpCount(giftTo.grp) : 1; if (!n2) return toast(giftTo.grp === '@f' ? "Stolda qizlar yo'q" : giftTo.grp === '@m' ? "Stolda yigitlar yo'q" : "Stolda boshqa o'yinchi yo'q");
       const q = x.magic ? mq : 1;
       if (!staff() && (me.hearts || 0) < x.c * n2 * q) return shop(`Mrbon yetarli emas (❤ ${x.c * n2 * q} kerak)`);
-      S({ t: 'gift', gift: i, to: giftTo.grp || giftTo.id, qty: q }); hap('light'); b.classList.remove('tap'); void b.offsetWidth; b.classList.add('tap');
+      S({ t: 'gift', gift: i, to: giftTo.grp || giftTo.id, qty: q }); hap('light'); tapFx(b);
     };
     g.appendChild(b);
   });
-  else gestures.forEach((x, i) => {
+  else gestView().forEach(({ x, i }) => {
     const lk = gLock(x), b = document.createElement('button'); b.style.animationDelay = Math.min(i, 20) * .015 + 's'; if (i > 24) b.style.animation = 'none'; if (lk) b.className = 'lk';
     const lab = lk === 'vip' ? `<span class="lb">${I('lock')}<span class="vp">VIP</span></span>` : lk === 's' ? `<span class="lb">${I('lock')}⭐${x.s}</span>` : x.vip && !staff() ? `<span class="vp">VIP</span><i class="coin"></i>${x.c}` : staff() ? '<span style="color:var(--gr2)">BEPUL</span>' : `<i class="coin"></i>${x.c}`;
     b.innerHTML = `${GI(x.e)}<small>${lab}</small>`;
     b.onclick = () => {
       if (lk === 'vip') return toast('🔒 Faqat VIP (Telegram Premium yoki Premium pass)'); if (lk) return toast(`🔒 ${x.s} ⭐ kerak`);
       if (!staff() && (me.coins ?? 0) < x.c) return coinShop('Mrcoin yetarli emas');
-      S({ t: 'gesture', i, e: (gestures[i] || {}).e }); hap('light'); b.classList.remove('tap'); void b.offsetWidth; b.classList.add('tap');
+      S({ t: 'gesture', i, e: (gestures[i] || {}).e }); hap('light'); tapFx(b);
     };
     g.appendChild(b);
   });
@@ -820,17 +859,32 @@ $('btb').onclick = () => { if ($('stk').classList.contains('on') && tab === 'bot
   sg.addEventListener('pointermove', e => { if (lpT && Math.hypot(e.clientX - lpX, e.clientY - lpY) > 10) stop(); });
   sg.addEventListener('pointerup', stop); sg.addEventListener('pointercancel', stop); sg.addEventListener('scroll', stop, { passive: true });
   sg.addEventListener('click', e => { const b = e.target.closest('button'); if (b && b.lpDone && Date.now() - b.lpDone < 900) { e.stopPropagation(); e.preventDefault(); b.lpDone = 0; } }, true); }
+// bosilganda «sakrash» — sahifani majburan qayta o'lchamasdan (ko'p bosilganda qotmasin)
+const tapFx = b => { b.classList.remove('tap'); requestAnimationFrame(() => requestAnimationFrame(() => b.classList.add('tap'))); };
 let mq = 1;   // sehrli ichimlik soni (tokchadagi + / −)
 let lastGrp = {};
 // ---------- ovozlar (Web Audio — fayl kerak emas) ----------
 const SND = { vm: 1, ctx: null, on: (() => { try { return localStorage.getItem('snd') !== '0'; } catch { return true; } })() };
-function ac() { if (!SND.on) return null; if (!SND.ctx) { try { SND.ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch { return null; } } if (SND.ctx.state === 'suspended') SND.ctx.resume().catch(() => {}); return SND.ctx; }
+function ac() { if (!SND.on) return null; if (!SND.ctx) { try { SND.ctx = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'interactive' }); } catch { return null; } } if (SND.ctx.state === 'suspended') SND.ctx.resume().catch(() => {}); return SND.ctx; }
 addEventListener('pointerdown', () => ac(), { passive: true });
+// umumiy chiqish: hamma ovozlar bitta aralashtirgichdan (kompressor) o'tadi — ko'p ovoz birga chalinsa ham bir-birini «o'chirmaydi», xirillamaydi
+function sndOut(c) {
+  if (!SND.out || SND.outC !== c) { const g = c.createGain(), k = c.createDynamicsCompressor(); g.gain.value = .9;
+    k.threshold.value = -16; k.knee.value = 12; k.ratio.value = 5; k.attack.value = .004; k.release.value = .2; g.connect(k).connect(c.destination); SND.out = g; SND.outC = c; }
+  return SND.out;
+}
+// fayl ovozlari (mp3) ham Web Audio orqali: bir marta yuklanib, xotirada turadi; HTML <audio> boshqa ovozlarni to'xtatib qo'ymaydi
+const SBUF = new Map();
+function bufLoad(src) { const c = ac(); if (!c || !src) return null; let p = SBUF.get(src); if (!p) { p = fetch(src).then(r => r.arrayBuffer()).then(a => new Promise((ok, no) => c.decodeAudioData(a, ok, no))).catch(() => null); SBUF.set(src, p); } return p; }
+function playBuf(src, v = .85) {
+  const c = ac(), p = bufLoad(src); if (!c || !p) return;
+  p.then(b => { if (!b) return; const s = c.createBufferSource(), g = c.createGain(); g.gain.value = v * SND.vm; s.buffer = b; s.connect(g).connect(sndOut(c)); s.start(); });
+}
 function tone(f0, f1, dur, type = 'sine', vol = .2, delay = 0) {
   const c = ac(); if (!c) return; const t = c.currentTime + delay, o = c.createOscillator(), g = c.createGain();
   o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur);
   vol = Math.max(.0002, vol * SND.vm); g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + Math.min(.02, dur / 4)); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
-  o.connect(g).connect(c.destination); o.start(t); o.stop(t + dur + .02);
+  o.connect(g).connect(sndOut(c)); o.start(t); o.stop(t + dur + .02);
 }
 let nbuf = null;
 function noise(dur, vol = .2, ftype = 'bandpass', f0 = 1000, f1 = f0, q = 1, delay = 0) {
@@ -838,7 +892,7 @@ function noise(dur, vol = .2, ftype = 'bandpass', f0 = 1000, f1 = f0, q = 1, del
   const t = c.currentTime + delay, s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
   s.buffer = nbuf; s.loop = true; f.type = ftype; f.Q.value = q; f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(Math.max(30, f1), t + dur);
   vol = Math.max(.0002, vol * SND.vm); g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + Math.min(.03, dur / 4)); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
-  s.connect(f).connect(g).connect(c.destination); s.start(t); s.stop(t + dur + .05);
+  s.connect(f).connect(g).connect(sndOut(c)); s.start(t); s.stop(t + dur + .05);
 }
 const SFX = {
   whoosh: () => noise(.55, .07, 'bandpass', 500, 2200, 1.2),
@@ -942,10 +996,10 @@ const GCATS = { flower: 'g014 g031 g033 g034 g037 g038 g047 g071 g082 g112 g125 
 const GCAT = {}; for (const [c, l] of Object.entries(GCATS)) for (const k of l.split(' ')) GCAT[k] = c;
 const gcat = e => GCAT[decodeURIComponent(String(e).split('/').pop().split('?')[0]).split('_')[0].split('.')[0]] || (/magic/.test(e) ? 'magic' : '');
 let sfxT = {};
-const SFXF = {}; fetch('/sfx-list').then(r => r.json()).then(l => { for (const f of l || []) SFXF[f.replace(/\.[^.]+$/, '')] = 'sfx/' + f; }).catch(() => {});
+const SFXF = {}; fetch('/sfx-list').then(r => r.json()).then(l => { for (const f of l || []) SFXF[f.replace(/\.[^.]+$/, '')] = 'sfx/' + f; setTimeout(() => Object.values(SFXF).slice(0, 40).forEach(bufLoad), 2500); }).catch(() => {});   // ovoz fayllari oldindan yuklanadi
 // sovg'a ovozi: public/sfx/gifts/<sovg'a fayli nomi>.mp3 yoki <tartib raqami, masalan g070>.mp3
 const giftSnd = e => { const b = decodeURIComponent(String(e).split('/').pop().split('?')[0]).replace(/\.[^.]+$/, ''); return SFXF['gifts/' + b] || SFXF['gifts/' + b.split('_')[0]] || ''; };
-const playF = (src, v = .85) => { if (!SND.on || !src) return; try { const au = new Audio(src); au.volume = v; au.play().catch(() => {}); } catch {} };
+const playF = (src, v = .85) => { if (!SND.on || !src) return; playBuf(src, v); };
 // jonli emoji videolari: public/img/emoji_anim/<kod>.webm|mp4|webp|gif
 // Telegram animatsiyali emojilari (bot o'zi Telegram'dan oladi): ro'yxat + Lottie (lottie-web, MIT) bilan ijro
 const TGA = new Set(); fetch('/temoji-list').then(r => r.json()).then(l => { for (const k of l || []) TGA.add(k); }).catch(() => {});
@@ -966,7 +1020,7 @@ async function tgMount(d, once) {
 }
 const EMOA = {}; fetch('/emo-list').then(r => r.json()).then(l => { for (const f of l || []) EMOA[f.replace(/\.[^.]+$/, '').toLowerCase()] = 'img/emoji_anim/' + f; }).catch(() => {});
 const sfx = (k, ...a) => { try { const now = Date.now(); if (!SND.on || now - (sfxT[k] || 0) < 60) return; sfxT[k] = now;
-  if (SFXF[k]) { const au = new Audio(SFXF[k]); au.volume = .8; au.play().catch(() => {}); return; } if (SFX[k]) SFX[k](...a); } catch {} };
+  if (SFXF[k]) return playBuf(SFXF[k], .8); if (SFX[k]) SFX[k](...a); } catch {} };
 
 // ---------- sovg'a uchishi va effektlari ----------
 const SPLAT = 'M0-30C9-31 12-22 20-24 29-27 34-17 28-9 25-4 36 1 33 9 30 16 21 14 18 22 15 30 5 27 0 33-6 38-12 28-18 25-26 21-33 14-29 6-35 0-37-8-27-12-30-21-24-27-15-23-9-30 0-30Z';
@@ -1005,9 +1059,12 @@ function onGift(m) {
   const key = m.from + '|' + (m.grp || m.to) + '|' + m.e, lastL = $('chat').lastElementChild;
   if (!batch && lastL && lastL.dataset.k === key && Date.now() - (+lastL.dataset.t) < 5000 && !m.magic) {   // bir xil sovg'alar bitta qatorda: ×N
     const n = (+lastL.dataset.n || 1) + 1; lastL.dataset.n = n; lastL.dataset.t = Date.now(); let ce = lastL.querySelector('.cnt');
-    if (!ce) { ce = document.createElement('b'); ce.className = 'cnt'; lastL.appendChild(ce); } ce.textContent = '×' + n; ce.style.animation = 'none'; void ce.offsetWidth; ce.style.animation = '';
+    if (!ce) { ce = document.createElement('b'); ce.className = 'cnt'; lastL.appendChild(ce); } ce.textContent = '×' + n; try { ce.animate([{ scale: '1.35' }, { scale: '1' }], { duration: 220 }); } catch {}
+  } else if (!batch && !m.magic && lastL && lastL.dataset.pk === m.from + '|' + (m.grp || m.to) && Date.now() - (+lastL.dataset.t) < 3000 && (+lastL.dataset.ic || 1) < 8) {   // turli sovg'alar ketma-ket: bitta qatorda yonma-yon
+    lastL.dataset.ic = (+lastL.dataset.ic || 1) + 1; lastL.dataset.t = Date.now(); lastL.dataset.k = key; lastL.dataset.n = 1; const ce = lastL.querySelector('.cnt'); if (ce) ce.remove();
+    const ar = lastL.querySelector('.ar'); if (ar) ar.insertAdjacentHTML('beforebegin', GI(m.e, m.mono));
   } else if (!batch) {
-    const d = document.createElement('div'); d.className = 'gline'; d.dataset.k = key; d.dataset.t = Date.now();
+    const d = document.createElement('div'); d.className = 'gline'; d.dataset.k = key; d.dataset.pk = m.from + '|' + (m.grp || m.to); d.dataset.t = Date.now();
     const tgt = m.grp === '@sel' ? `<span class="gp" style="background:#2fb35a">${m.n} kishiga</span>` : m.grp && GRP[m.grp] ? `<span class="gp" style="background:${{ '@f': '#f0508c', '@m': '#3ea6f0', '@all': '#9b5be0' }[m.grp]}">${GRP[m.grp][2]}</span>` : (B ? av(B) : '');
     d.innerHTML = `${A ? av(A) : ''}${GI(m.e, m.mono)}${m.magic ? `<b style="color:var(--pu2)">×${m.qty}</b>` : ''}<span class="ar">»</span>${tgt}${m.magic ? `<b style="color:#e4492d">+${m.qty} ❤</b>` : ''}`;
     push(d, m.from);
@@ -1016,26 +1073,29 @@ function onGift(m) {
   const frog = isHop(m.e) && !m.mk;   // qurbaqa sakramaydi: aylanib uchib borib avatarga yopishadi
   const se = seatEl(m.to), [x1, y1] = seatXY(m.from); let [x2, y2] = seatXY(m.to), tw = 0;
   if (se) {
-    const r = se.getBoundingClientRect();
+    const r = seatRect(m.to);
     if (m.mk) { x2 = r.left + r.width * m.mk.x / 100; y2 = r.top + r.height * m.mk.y / 100; }
-    else {   // sovg'a turadigan joyni o'lchaymiz — aynan o'sha joyga, o'sha o'lchamda uchadi
-      const pr = document.createElement('img'); pr.className = 'dc ' + (m.slot || 'oth'); pr.style.cssText = 'visibility:hidden;animation:none;transition:none'; pr.src = m.e; pr.alt = '';
-      const nm = se.querySelector('.nm'); if (nm) nm.parentNode.insertBefore(pr, nm); else se.appendChild(pr);
-      const q = pr.getBoundingClientRect(); pr.remove();
+    else {   // sovg'a turadigan joyni o'lchaymiz (keshlanadi) — aynan o'sha joyga, o'sha o'lchamda uchadi
+      const q = geo('s' + m.to + '|' + (m.slot || 'oth') + '|' + (frog ? 1 : 0), () => {
+        const pr = document.createElement('img'); pr.className = 'dc ' + (m.slot || 'oth'); pr.style.cssText = 'visibility:hidden;animation:none;transition:none'; pr.alt = '';
+        const nm = se.querySelector('.nm'); if (nm) nm.parentNode.insertBefore(pr, nm); else se.appendChild(pr);
+        const b = pr.getBoundingClientRect(); pr.remove(); return { left: b.left, top: b.top, width: b.width, height: b.height }; });
       if (q.width) { tw = q.width; x2 = q.left + q.width / 2; y2 = q.top + (q.height || q.width) / 2; }
     }
   }
+  // juda ko'p sovg'a birdan kelsa: bir vaqtda 8 tadan ortig'i uchmaydi — to'g'ridan-to'g'ri joyiga qo'yiladi (telefon qotmaydi)
+  if (flyN >= 8 && !m.mk) { setTimeout(() => giftLand(m, batch, frog), 120); return; }
   const sp = batch ? .4 : speedOf(m.from), drink = m.slot === 'drk' && !m.magic;
   const stick = m.fx === 'stick', kiss = m.fx === 'kiss' || stick, spin = m.fx === 'kiss' || frog, FLY = Math.round(2600 * Math.max(.6, sp));
-  const f = document.createElement('div'); f.className = 'gfl' + (drink ? ' drink' : '');
-  f.innerHTML = drink ? `<img class="gi base" src="${esc(m.e)}" alt=""><img class="gi fill${m.mono ? ' mono' : ''}" src="${esc(m.e)}" alt="" style="animation-duration:${FLY}ms"><i class="bub"></i><i class="bub"></i><i class="bub"></i>` : GI(m.e, m.mono);
+  const f = document.createElement('div'); f.className = 'gfl' + (drink ? ' drink' : ''); flyN++;
+  f.innerHTML = drink ? `<img class="gi base" src="${esc(m.e)}" alt=""><span class="fw" style="animation-duration:${FLY}ms"><img class="gi fill${m.mono ? ' mono' : ''}" src="${esc(m.e)}" alt="" style="animation-duration:${FLY}ms"></span><i class="bub"></i><i class="bub"></i><i class="bub"></i>` : GI(m.e, m.mono);
   f.style.left = x1 - 23 + 'px'; f.style.top = y1 - 23 + 'px'; document.body.appendChild(f);
   // to'g'ri chiziq bo'ylab; o'lchami — turadigan joyidagi o'lcham; o'pich va qurbaqa aylanib boradi; uchishda ovoz yo'q
   const sw = se ? se.getBoundingClientRect().width : 60, PCT = m.mk ? (stick ? .64 : m.fx === 'kiss' ? .42 : .5) * (m.mk.s || 1) : m.slot === 'hat' ? .48 : .4;
   const dx = x2 - x1, dy = y2 - y1, fs = Math.max(.3, Math.min(2.2, (tw || sw * PCT) / 46)), a1 = m.mk && kiss ? m.mk.a : 0, a0 = spin ? a1 - 720 : a1;
   const T = (x, y, a) => `translate(${x}px,${y}px) scale(${fs}) rotate(${a}deg)`;
   const kf = [{ transform: T(0, 0, a0), opacity: 0 }, { transform: T(dx * .04, dy * .04, a0 + (a1 - a0) * .04), opacity: 1, offset: .05 }, { transform: T(dx, dy, a1), opacity: 1 }];
-  if (!batch && gFlyOnce(m)) { sfx('whoosh'); if (!m.mk) setTimeout(() => { sfxT['g_' + gcat(m.e)] = 0; giftVoice(m, 1); }, 120); }   // yuborilayotganda — o'z ovozi
+  if (!batch && gFlyOnce(m) && sndGap('l', 230)) { sfx('whoosh'); if (!m.mk) setTimeout(() => { sfxT['g_' + gcat(m.e)] = 0; giftVoice(m, 1); }, 120); }   // yuborilayotganda — o'z ovozi
   try { f.animate(kf, { duration: FLY, easing: 'linear', fill: 'forwards' }); } catch { f.style.transform = T(0, 0, a1); f.style.transition = `transform ${FLY}ms linear`; requestAnimationFrame(() => f.style.transform = T(dx, dy, a1)); }
   setTimeout(() => {   // yetib borganda — bitta ovoz
     room.deco = room.deco || {}; const d = (room.deco[m.to] = room.deco[m.to] || {}); const s2 = seatEl(m.to);
@@ -1050,12 +1110,22 @@ function onGift(m) {
       else { if (one) sfx('splat'); if (m.to === me.id) hap('heavy'); }
       return;
     }
-    f.style.opacity = 0; d[m.slot || 'oth'] = Object.assign({ e: m.e, m: m.mono }, frog ? { w: 1 } : {});
-    if (s2) { s2.querySelectorAll('.dc.' + (m.slot || 'oth')).forEach(x => x.remove()); s2.querySelector('.nm').insertAdjacentHTML('beforebegin', `<img class="dc ${m.slot || 'oth'}${m.mono ? ' mono' : ''}" src="${esc(m.e)}" alt="">`); }
-    if (!batch && gOnce(m)) { for (const k in sfxT) if (k.startsWith('g_') || k === 'clink' || k === 'sparkle' || k === 'pop' || k === 'magic') sfxT[k] = 0; giftVoice(m); }   // yetib borganda — o'z ovozi
-    if (frog && m.to === me.id) hap('light');
+    f.style.opacity = 0; giftLand(m, batch, frog);
   }, FLY - 40);
-  setTimeout(() => f.remove(), FLY + 300);
+  setTimeout(() => { f.remove(); flyN--; }, FLY + 300);
+}
+let flyN = 0;
+const SGAP = {}; const sndGap = (k, ms) => { const t = Date.now(); if (t - (SGAP[k] || 0) < ms) return false; SGAP[k] = t; return true; };
+// sovg'a joyiga qo'yiladi (bir xil sovg'a qayta kelsa — rasm almashtirilmaydi, faqat yengil «sakrash»)
+function giftLand(m, batch, frog) {
+  if (!room) return; room.deco = room.deco || {}; const d = (room.deco[m.to] = room.deco[m.to] || {}), sl = m.slot || 'oth', s2 = seatEl(m.to);
+  d[sl] = Object.assign({ e: m.e, m: m.mono }, frog ? { w: 1 } : {});
+  if (s2) { const cur = s2.querySelector('.dc.' + sl);
+    if (cur && cur.getAttribute('src') === m.e) { try { cur.animate([{ scale: '1' }, { scale: '1.18' }, { scale: '1' }], { duration: 260, easing: 'ease-out' }); } catch {} }
+    else { s2.querySelectorAll('.dc.' + sl).forEach(x => x.remove()); const nm = s2.querySelector('.nm'); if (nm) nm.insertAdjacentHTML('beforebegin', `<img class="dc ${sl}${m.mono ? ' mono' : ''}" src="${esc(m.e)}" alt="" decoding="async">`); } }
+  if (!batch && gOnce(m) && sndGap('a', 180)) { for (const k in sfxT) if (k.startsWith('g_') || k === 'clink' || k === 'sparkle' || k === 'pop' || k === 'magic') sfxT[k] = 0; giftVoice(m); }   // yetib borganda — o'z ovozi
+  if (m.to === me.id && sndGap('h', 400)) hap('light');
+  if (frog && m.to === me.id) hap('light');
 }
 // ---------- mashina sovg'asi: yo'l bo'ylab yuradi, orqasidan tutun, har biriga o'z motor ovozi ----------
 const CARS = {
@@ -1069,13 +1139,13 @@ const CARS = {
   8: { w: 'square', f: [88, 330, 190], lp: [1400, 3800], sub: .3, n: .05, d: .5, turbo: 1, horn: [622, 523] }  // kulrang Lambo — turbo hushtak
 };
 function carSound(v, dur) {
-  if (SFXF['car' + v]) { try { const au = new Audio(SFXF['car' + v]); au.volume = .8; au.play().catch(() => {}); } catch {} return; }   // public/sfx/car1.mp3 ... bo'lsa — haqiqiy ovoz
+  if (SFXF['car' + v]) return playBuf(SFXF['car' + v], .8);   // public/sfx/car1.mp3 ... bo'lsa — haqiqiy ovoz
   const P = CARS[v] || CARS[1], c = ac(); if (!c) return; const t = c.currentTime, vol = .16 * (P.vol || 1);
   const out = c.createGain(); out.gain.setValueAtTime(.0001, t); out.gain.exponentialRampToValueAtTime(vol, t + .15); out.gain.setValueAtTime(vol, t + dur * .8); out.gain.exponentialRampToValueAtTime(.0001, t + dur + .3);
   const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.Q.value = 2; lp.frequency.setValueAtTime(P.lp[0], t); lp.frequency.linearRampToValueAtTime(P.lp[1], t + dur * .5); lp.frequency.linearRampToValueAtTime(P.lp[0], t + dur);
   let node = lp;
   if (P.d) { const ws = c.createWaveShaper(), k = P.d * 50, N = 512, cu = new Float32Array(N); for (let i = 0; i < N; i++) { const x = i * 2 / N - 1; cu[i] = (1 + k) * x / (1 + k * Math.abs(x)); } ws.curve = cu; lp.connect(ws); node = ws; }
-  node.connect(out).connect(c.destination);
+  node.connect(out).connect(sndOut(c));
   const o = c.createOscillator(), o2 = c.createOscillator(), g2 = c.createGain(); o.type = P.w; o2.type = 'square'; g2.gain.value = P.sub;
   const fr = (osc, mul) => { osc.frequency.setValueAtTime(P.f[0] * mul, t); osc.frequency.exponentialRampToValueAtTime(P.f[1] * mul, t + dur * .45); osc.frequency.exponentialRampToValueAtTime(P.f[2] * mul, t + dur); };
   fr(o, 1); fr(o2, .5);
@@ -1142,7 +1212,7 @@ function croak(delay = 0, p = 1) {
   lfo.type = 'square'; lfo.frequency.value = 34 + Math.random() * 8; lg.gain.value = .5; am.gain.value = .5; lfo.connect(lg).connect(am.gain);
   bp.type = 'bandpass'; bp.frequency.setValueAtTime(1100 * p, t); bp.frequency.exponentialRampToValueAtTime(650 * p, t + dur); bp.Q.value = 2.2;
   g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.32, t + .015); g.gain.setValueAtTime(.3, t + dur * .7); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
-  o.connect(am).connect(bp).connect(g).connect(c.destination); o.start(t); lfo.start(t); o.stop(t + dur + .03); lfo.stop(t + dur + .03);
+  o.connect(am).connect(bp).connect(g).connect(sndOut(c)); o.start(t); lfo.start(t); o.stop(t + dur + .03); lfo.stop(t + dur + .03);
   noise(.05, .06, 'bandpass', 2400, 1600, 1.5, delay);
 }
 function frogHop(m, quiet) {
@@ -1217,6 +1287,7 @@ function iosEmo(e, noPt) {
   return `<div class="iew"${tg}><img class="ie a-${an}" src="${EMO_CDN + emoFile(e)}.png" alt="${e}" draggable="false" onerror="emoErr(this)">${pts}</div>`;
 }
 function onGesture(m) {
+  { const k = cpKey(m.e || ''); if (k) GU[k] = (GU[k] || 0) + 1; }   // ishlatilish soni (tartib uchun)
   if (m.uid === me.id && m.c !== undefined) { me.coins = m.c; if ($('stk').classList.contains('on') && tab === 'gest') buildTray(); } sfx(gestSnd(m.e));
   const targets = [seatEl(m.uid)]; if ($('pair').style.display === 'block') { if (room.from === m.uid) targets.push($('pa')); else if (room.target === m.uid) targets.push($('pb')); }
   for (const el of targets) {
@@ -1277,11 +1348,22 @@ function apiF(path, body, again, fb) {
   });
   return Promise.resolve(use);
 }
+// kirishda: sovg'a, butilka, liga, ramka rasmlari jim (yozuvsiz) yuklanadi — oynalar darhol ochiladi
+let preDone = 0;
+function preloadAll(m) {
+  if (preDone++) return; const U = new Set(), add = u => { if (u && typeof u === 'string' && !/^data:/.test(u)) U.add(u); };
+  (m.gifts || []).forEach(g => add(g.e)); Object.values(BIMG).forEach(add);
+  try { Object.keys(FRI).forEach(k => add(`img/frames/${k}.webp?v=${AV}`)); } catch {}
+  const list = [...U]; let i = 0;
+  const step = () => { const end = Math.min(list.length, i + 8); for (; i < end; i++) { const im = new Image(); im.decoding = 'async'; try { im.fetchPriority = 'low'; } catch {} im.src = list[i]; } if (i < list.length) setTimeout(step, 90); };
+  setTimeout(step, 150);
+  setTimeout(() => api('bottles', {}, 1).then(r => { if (!r || !r.ok) return; if (!btList) btList = r.list; AC.set('bottles{}', r); r.list.forEach(b => { const im = new Image(); try { im.fetchPriority = 'low'; } catch {} im.src = btImg(b.k); }); }), 600);
+}
 let warmed = 0;
 function warmUp() {
-  if (warmed++) return; const L = [['top', { by: 'league' }], ['wheel', {}], ['shop', {}], ['frames', {}], ['nameplates', {}], ['pass', {}]];
+  if (warmed++) return; const L = [['top', { by: 'league' }], ['shop', {}], ['bottles', {}], ['wheel', {}], ['ach', {}], ['frames', {}], ['nameplates', {}], ['pass', {}], ['ref', {}], ['tracks', { src: 'ch' }], ['tracks', { src: 'pop' }]];
   const idle = f => (window.requestIdleCallback ? requestIdleCallback(f, { timeout: 4000 }) : setTimeout(f, 300));
-  L.forEach(([p, b], i) => setTimeout(() => idle(() => { const k = p + JSON.stringify(b); if (!AC.has(k)) api(p, b, 1).then(r => { if (r && r.ok && !AC.has(k)) AC.set(k, r); }).catch(() => {}); }), 2500 + i * 700));
+  L.forEach(([p, b], i) => setTimeout(() => idle(() => { const k = p + JSON.stringify(b); if (!AC.has(k)) api(p, b, 1).then(r => { if (r && r.ok && !AC.has(k)) { AC.set(k, r); if (p === 'bottles' && !btList) btList = r.list; } }).catch(() => {}); }), 400 + i * 350));
   for (let i = 0; i <= LGT; i++) { const im = new Image(); im.src = `img/league/l${i}.webp?v=${AV}`; }
 }
 // oyna ichidagi ro'yxatlar uchun: keshdagi darhol, yangisi kelsa qayta chiziladi (yuklash oynasisiz)
@@ -1301,14 +1383,16 @@ const canLock = () => me && ((me.perms || []).includes('lock') || isOwner());
 const canBg = () => me && room && (!room.owner || isOwner() || (me.perms || []).includes('bg'));   // hamma (sotib olingan stolda — egasi)
 $('b4').onclick = e => {
   e.stopPropagation(); const p = $('pop');
-  const it = [['m_msg', "openMsgs('game')", 'Xabarlar', 'bl'], ['m_tab', 'tables()', 'Stollar', 'or'], ['m_inv', 'invite()', 'Taklif', 'gr'], ['m_bon', 'dailyUI()', 'Bonus', 'pk'], ['m_shop', 'shopUI()', 'Shop', 'yl'], ['m_btl', 'bottlesUI()', 'Butilka', 'gr'], ['m_ach', 'ach()', 'Yutuqlar', 'yl'], ['m_vip', 'vipUI()', 'VIP', 'pu'], ['m_rul', 'rules()', 'Qoidalar', 'gy']];
+  // ixcham menyu: stollar — xona raqamida, shop — mrbon balansida, butilka — ☰ chat menyusida, panel — sozlamalarda
+  const it = [['m_msg', "openMsgs('game')", 'Xabarlar', 'bl'], ['m_ach', 'ach()', 'Yutuqlar', 'yl'], ['m_inv', 'invite()', 'Taklif qilish', 'gr'], ['m_vip', 'vipUI()', 'VIP', 'pu'],
+    ['m_bg', 'themeDlg()', 'Fon almashtirish', 'pk'], ['m_rul', 'rules()', 'Qoida', 'gy'], ['m_hlp', 'helpTg()', 'Yordam', 'bl']];
   if (canLock()) it.push([room && room.locked ? 'm_unl' : 'm_lock', "S({t:'lock'})", 'Qulf', 'yl']);
-  if (canBg()) it.push(['m_bg', 'themeDlg()', 'Fon', 'pk']);
-  if (staff()) it.push(['m_pan', 'panel()', 'Panel', 'pu']);
   p.innerHTML = it.map(([k, f, t, c]) => `<button class="pmi" onclick="${f};$('pop').classList.remove('on')"><span class="b3 ${c}${icPicK(k) ? ' pic' : ''}">${ic(k)}</span><small>${t}</small>${k === 'm_msg' && dmUnread ? `<em>${dmUnread > 99 ? '99+' : dmUnread}</em>` : ''}</button>`).join(''); p.classList.toggle('on');
 };
 document.addEventListener('click', e => { if (!e.target.closest('#pop')) $('pop').classList.remove('on'); });
 $('hrt').onclick = () => shop(); $('b1').onclick = () => passUI(); $('b2').onclick = () => wheelUI(); $('b3').onclick = () => ratings(); $('b5').onclick = () => settings(); $('tbn').onclick = () => tables(); $('rf').onclick = () => { S({ t: 'switch' }); hap('light'); };
+// yordam: Telegram guruhi
+function helpTg() { const u = 'https://t.me/thspinsprt'; try { if (tg && tg.openTelegramLink) return tg.openTelegramLink(u); } catch {} window.open(u, '_blank'); }
 // ---- VIP = Telegram Premium (yoki Premium pass): imkoniyatlar jadvali ----
 async function vipUI() {
   const r = await apiF('shop', {}, () => vipUI()), v = !!me.vip, ps = !!me.pass, price = (r.ok && r.pass && r.pass.s) || 500;
@@ -1785,7 +1869,7 @@ function btPick(k) { btSel = k; hap('light'); renderBottles(); }
 // pastki panel (sovg'a/stikerlar kabi): stol butilkasini tanlash — bosilsa darhol stolga qo'yiladi
 async function buildBottleTray() {
   const g = $('sg'), mine = btFor === 'me', cur = mine ? (me.myBt || '') : (room && room.bottle) || 'green';
-  if (!btList) { g.innerHTML = '<p class="hint2" style="grid-column:1/-1;text-align:center">⏳</p>'; const r = await apiQ('bottles'); if (!r.ok) return toast(r.msg || 'Xato'); btList = r.list; if (tab !== 'bottle') return; }
+  if (!btList) { g.innerHTML = '<div class="mload" style="grid-column:1/-1"><i></i></div>'; const r = await apiQ('bottles'); if (!r.ok) return toast(r.msg || 'Xato'); btList = r.list; if (tab !== 'bottle') return; }
   const c = btList.find(x => x.k === ((me && me.myBt) || (room && room.bottle) || 'green')) || btList[0], by = room && room.btBy;
   $('sth').innerHTML = `<div class="who"><span class="b3 yl" style="width:34px;height:34px"><img src="${btImg(c.k)}" alt="" style="height:26px;width:auto"></span></div><div class="tt"><small>${me && me.myBt ? 'Sizning butilkangiz' : 'Stol butilkasi' + (by && by.name ? ' · ' + esc(by.name) : '')}</small><b>${esc(c.n)}</b></div>${B3('gift', 'yl', `onclick="openTray('gift')" aria-label="mode"`)}${B3('plus', 'gr', `id="gplus" onclick="shop()" aria-label="plus"`)}`;
   g.innerHTML = ''; mediaTiles(g); g.insertAdjacentHTML('beforeend', `<div class="segrow">${segFor(btFor, 'btForSet')}${mine && me.myBt ? `<button class="segx" onclick="S({t:'bottle',k:'reset',for:'me'})">↺ Stol butilkasi</button>` : ''}</div>`);
@@ -1797,7 +1881,7 @@ async function buildBottleTray() {
       if (on) return toast(mine ? `✓ «${x.n}» sizda turibdi` : `✓ «${x.n}» stolda turibdi`);
       if (!room && !mine) return toast("Avval stolga kiring");
       if (x.p && !staff() && (me.hearts || 0) < x.p) return shop(`Mrbon yetarli emas (❤ ${x.p} kerak)`);
-      btSet(x.k); b.classList.remove('tap'); void b.offsetWidth; b.classList.add('tap');
+      btSet(x.k); tapFx(b);
     };
     g.appendChild(b);
   });
@@ -2256,15 +2340,15 @@ async function pickDlg(kind, sub) {
   const tabs = `<div class="mtabs">${T.map(([k, e, t]) => `<button class="${k === sub ? 'on' : ''}" onclick="pickDlg('${kind}','${k}')"><i>${emoImg(e)}</i><span>${t}</span></button>`).join('')}</div>`;
   let body = '';
   if (kind === 'video') body = sub === 'find' ? `<div class="mfind"><input id="mq" placeholder="YouTube: nomi yoki havolasi" autocomplete="off" onkeydown="if(event.key==='Enter')mfind()"><button class="pill3 sbtn" onclick="mfind()">🔍</button></div><div id="mlst" class="ytg"></div>`
-    : `<div id="mlst" class="ytg"><p class="hintb" style="grid-column:span 2">Yuklanmoqda...</p></div>`;
+    : `<div id="mlst" class="ytg"><div class="mload" style="grid-column:span 2"><i></i></div></div>`;
   else if (sub === 'ph' && mbotName) body = `<div class="mbotc"><div class="mbi">${emoImg('📤')}</div><b>Telefoningizdagi musiqani botga yuboring</b>
     <p>@${esc(mbotName)} ga musiqa yuborsangiz — u kanalga joylanadi va shu yerda «📢 Kanal» bo'limida chiqadi.</p>
     <button class="ob pill3 gr" onclick="subOpen('https://t.me/${esc(mbotName)}')">📤 @${esc(mbotName)} ga yuborish</button>
     <button class="ob pill3 gy" onclick="pickDlg('music','ch')">📢 Kanaldagi musiqalar</button></div>`;
   else if (sub === 'ph') body = `<label class="ob pill3 gr upb">${I('upload')} Telefondan musiqa tanlash<input type="file" id="upf" accept="audio/*,.mp3,.m4a,.ogg,.wav,.flac,.aac,.opus"></label><div class="prg" id="upg"><i></i></div>
     <p style="text-align:center;color:var(--t2);font-size:11px;font-weight:700;margin:-4px 0 8px">mp3, m4a, ogg, wav, flac · 20 MB gacha</p><div id="upl"></div>`;
-  else if (sub === 'q') body = `<div class="mfind"><input id="mchq" placeholder="Kanaldagi qo'shiq yoki ijrochi" autocomplete="off" oninput="mchFilter(this.value)"></div><div id="mchl"><p class="hintb">Yuklanmoqda...</p></div>`;
-  else body = `<div id="tgl"><p class="hintb">Yuklanmoqda...</p></div>`;
+  else if (sub === 'q') body = `<div class="mfind"><input id="mchq" placeholder="Kanaldagi qo'shiq yoki ijrochi" autocomplete="off" oninput="mchFilter(this.value)"></div><div id="mchl"><div class="mload"><i></i></div></div>`;
+  else body = `<div id="tgl"><div class="mload"><i></i></div></div>`;
   modal(`<p class="mt">${kind === 'video' ? '🎬 Video tanlang' : '🎵 Musiqa tanlang'} · ${cost2}</p>${tabs}${body}<div id="out"></div>`, 'mpick');
   if (kind === 'video') { if (sub !== 'find') { const r = await apiQ('mlist', { tab: sub }, () => pickDlg('video', sub)); if (r.ok) { mfav = r.fav || mfav; showML(r.list, kind, sub); } } else setTimeout(() => $('mq') && $('mq').focus(), 50); return; }
   if (sub === 'ph') { if (mbotName) return; upList(); $('upf').onchange = e => upload(e.target.files[0]); return; }

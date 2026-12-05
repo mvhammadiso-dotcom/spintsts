@@ -355,3 +355,24 @@ Admin/creator menyusi botda: /admin, /creator; o'yinda ☰ → 🛡 panel.
 - Sovg'a ovozlari: yuborilayotganda (yumshoq) va yetib borganda — sovg'aning o'z ovozi. Yangi ovozlar: pianino, grammofon, olqish, it, mushuk, cho'chqa,
   qush, pingvin, vanna, samolyot, telefon, qamchi, kishan, tank, shar, sham, choy, pivo, kubok, muz va boshqalar. Fayl qo'ysangiz o'sha chalinadi: `public/sfx/gifts/g205.mp3`.
 - 38 ta eski sovg'a rasmi yangilandi (34 tasi almashtirildi), 9 ta yangi: Tojikiston kepkasi, Daiquiri, Martini, romantik sham, shar va 4 rangli tosh (profilga yopishadi).
+
+## Yuqori menyu va kirish (2026-12, 4-qism)
+- ☰ (yuqori) menyu ixchamlashdi: Xabarlar, Yutuqlar, Taklif qilish, VIP, Fon almashtirish, Qoida, Yordam (@thspinsprt guruhi). Stol egasi/adminlarga — Qulf.
+  Stollar — xona raqamini bosib, Shop — mrbon balansini bosib, Butilka — chatdagi ☰, Panel — Sozlamalar ostida.
+- Xona raqami yonidagi aylantirish tugmasi olib tashlandi; mrbon balansi fonsiz (faqat belgi va son).
+- Kirish animatsiyasidan so'ng «O'ynash» tugmasisiz to'g'ridan-to'g'ri tasodifiy stolga kiradi
+  («Qayta ulanish» yoki yangi versiya bilan yangilanganda — oxirgi stolga).
+- «Bottle» yozuvidagi arvoh harf (B ustida ikkinchi «o») tuzatildi.
+
+## Baza, tezlik, ovoz, stikerlar (2026-12, 5-qism)
+- **Yangilanishda baza yo'qolmaydi**: yangi server avto-nusxadan tiklanadi, so'ng 4 daqiqa (`HANDOVER_MIN`) davomida o'zi saqlamaydi va
+  eski server to'xtashda saqlagan eng oxirgi holatni ham oladi (botga «♻️ Yangilanish: eski serverning eng oxirgi saqlovi ham olindi» keladi).
+  Avto-nusxa doim eng yangi qadalgan xabar bo'lib turadi (boshqa xabar qadalsa ham topiladi).
+- Ko'p sovg'a ketma-ket yuborilganda qotmaydi: o'lchamlar keshlanadi, bir vaqtda 8 tadan ortiq sovg'a uchmaydi, turli sovg'alar chatda bitta qatorda,
+  ichimlik to'lishi GPU'da, tokcha plitkalari hech qachon ko'rinmay qolmaydi.
+- Ovozlar bitta aralashtirgichdan (kompressor) o'tadi, fayl ovozlari ham Web Audio orqali — bir-birini o'chirmaydi; ko'p sovg'ada ovozlar to'planib ketmaydi.
+- Ich kiyimlar (b038–b041, g181, g218, g234) profilga yopishadi (`_stk`).
+- Kirish animatsiyasi paytida ulanadi va sovg'a/butilka/ramka rasmlari, menyular jim yuklanadi; «Yuklanmoqda...» yozuvlari o'rniga aylanma belgi.
+- Butilka ~15% kattaroq.
+- Animatsiyali emojilar: pastda «suyuq oyna» toifalar — Asosiy, Face, Barmoq, Yurak, Boshqalar (bayroqlar bo'lsa — Bayroq).
+  Asosiy: 🧽 😂 😭 😴 🖕, keyin hamma eng ko'p ishlatganlari; har toifa ichida ham ishlatilishiga qarab.

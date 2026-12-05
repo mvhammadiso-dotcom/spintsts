@@ -291,9 +291,11 @@ function gestList() {
   const tl = temoji.emojis(); if (!tl.length) return core.GESTURES; if (gCache.n === tl.length) return gCache.list;
   const base = core.GESTURES.slice(0, 42), have = new Set(base.map(g => temoji.key(g.e)));
   const list = base.concat(tl.filter(e => !have.has(temoji.key(e))).map(e => ({ e, c: 1, s: 0, vip: 0 })));
-  for (const e of WASH) if (!list.some(x => temoji.key(x.e) === temoji.key(e))) list.push({ e, c: 1, s: 0, vip: 0 });   // Telegram ro'yxatida bo'lmasa ham turadi
+  for (const e of [...WASH, '🖕']) if (!list.some(x => temoji.key(x.e) === temoji.key(e))) list.push({ e, c: 1, s: 0, vip: 0 });   // Telegram ro'yxatida bo'lmasa ham turadi
   gCache = { n: tl.length, list }; return list;
 }
+// eng ko'p ishlatilgan animatsiyali emojilar (kalit -> son), 120 tagacha
+function gestUse() { const gu = db.gu || {}; return Object.fromEntries(Object.entries(gu).sort((a, b) => b[1] - a[1]).slice(0, 120)); }
 function gesture(ws, m) {
   const list = gestList(), i = parseInt(m.i), k = m.e ? temoji.key(String(m.e)) : '';
   const g = (k && (list.find(x => temoji.key(x.e) === k) || core.GESTURES.find(x => temoji.key(x.e) === k))) || list[i], r = rooms.get(ws.room); if (!r || !g) return;
@@ -302,6 +304,7 @@ function gesture(ws, m) {
   const free = core.freeGifts(ws.uid);   // emoji: CEO/creator bepul, admin — coin evaziga
   if (!free && core.coinsOf(u) < g.c) return notice(ws, '🪙 Mrcoin yetarli emas', { coins: 1 });
   if (!free) u.coins = core.coinsOf(u) - g.c; u.gx = (u.gx || 0) + 1; touch();
+  { const gk = temoji.key(g.e), gu = (db.gu = db.gu || {}); gu[gk] = (gu[gk] || 0) + 1; }   // hamma qancha ishlatgani — ro'yxat shu bo'yicha tartiblanadi
   const clean = WASHK.has(temoji.key(g.e)) ? wash(r, ws.uid) : 0;
   bcast(r, { t: 'gesture', uid: ws.uid, i, e: g.e, c: core.coinsOf(u), clean });
 }
@@ -389,7 +392,7 @@ dm.setInvHook((from, to, id) => {
 function connect(ws, u, noJoin, want) {   // want: qayta ulanganda oxirgi stol (kirish mumkin bo'lsa)
   const old = online.get(u.id); if (old && old !== ws) { send(old, { t: 'kicked', msg: 'Boshqa qurilmadan kirildi' }); old.close(); }
   ws.uid = u.id; online.set(u.id, ws); core.adminDay(u.id);   // admin: yangi kunda balans 11 000
-  send(ws, Object.assign({ t: 'hello', ver: process.env.APP_BUILD || '', me: Object.assign(card(u.id), { bd: u.bd || '', tour: u.tour || 0, myTh: u.myTh || null, myBt: u.myBt || '' }), gifts: loadGifts(), gestures: gestList(), levels: core.LEVELS, emoji: core.canEmoji(u.id), icons: db.icons || {}, season: core.seasonOf(), sbg: db.seasonBg || {}, promos: require('./promo').active(u.id), mbot: process.env.MUSIC_BOT_TOKEN ? require('./musicbot').botName() : '', blk: u.blk || [], dmu: dm.unreadTotal(u.id) }, imgMaps()));
+  send(ws, Object.assign({ t: 'hello', ver: process.env.APP_BUILD || '', gu: gestUse(), me: Object.assign(card(u.id), { bd: u.bd || '', tour: u.tour || 0, myTh: u.myTh || null, myBt: u.myBt || '' }), gifts: loadGifts(), gestures: gestList(), levels: core.LEVELS, emoji: core.canEmoji(u.id), icons: db.icons || {}, season: core.seasonOf(), sbg: db.seasonBg || {}, promos: require('./promo').active(u.id), mbot: process.env.MUSIC_BOT_TOKEN ? require('./musicbot').botName() : '', blk: u.blk || [], dmu: dm.unreadTotal(u.id) }, imgMaps()));
   if (u.vipMsg) { const on = u.vipMsg === 'on'; delete u.vipMsg; setTimeout(() => notice(ws, on ? '👑 Telegram Premium aniqlandi — siz endi VIPsiz!' : "Telegram Premium tugagan — VIP o'chirildi. Premium pass bilan yana VIP bo'lishingiz mumkin"), 1500); }
   send(ws, costs(u.id));
   if (want && !rooms.has(want) && !core.SPECIAL.includes(want)) want = 0;   // stol yopilib ketgan bo'lsa — oddiy tanlov

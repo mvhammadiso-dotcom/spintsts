@@ -29,3 +29,8 @@ rasmning o'zi avatarga qiyshiq holda yopishib qoladi (masalan pul); "_hop" — q
 sakrab-sakrab boradi, har sakrashda "vaq" ovozi (g070_2_s4_hop.png). Avatarda bir vaqtda 6 tagacha shunday iz turadi.
 
 "_m" belgili sovg'alar: ochilmagan bo'lsa (yulduz/o'pish yetmasa) sovg'alar oynasida kulrang, ochilgach — rangli.
+
+2026-12: 35 ta sovg'a rasmi yangi webp rasmlarga almashtirildi (fayl nomidagi narx/shart/effekt o'zgarmadi; "_m" kulrang rasmlar rangli bo'ldi),
+13 ta yangi sovg'a qo'shildi: g163–g175 (pingvin, shampan, grog, konfet, vanna, dengizchi furajkasi, quloqlar, olimpiya shapkasi, xokkey dubulg'alari, kubok, medal).
+Eski nom -> yangi nom: server/gifts_renamed.json (creator o'rnatgan narx va rasmlar avtomatik yangi nomga ko'chadi).
+

@@ -79,8 +79,8 @@ Admin/creator menyusi botda: /admin, /creator; o'yinda ☰ → 🛡 panel.
   O'sha kuni kamida **50 ball** yig'ilsa (sizni o'pishsa +5, o'zaro o'pishda yana +5) — shu kunning sovg'asi ochiladi.
   Kelajakdagi kunlarni oldindan olib bo'lmaydi; o'tkazib yuborilgan kun yopiq qoladi. 30 kundan keyin yangi mavsum boshlanadi.
   Kunlik ball miqdorini creator o'zgartiradi: Panel → 📆 Mavsumiy pass.
-- ⭐ yulduz = o'pishlar/2. Ligalar: Yog'och 0, Tosh 500, Temir 2000, Po'lat 4000, Bronza 6000, Brilliand 8000 yulduz (faol o'yinchi uchun taxminan 1 hafta, 1, 2, 3 va 4 oy). O'zgartirish: `LEAGUE_STARS=500,2000,4000,6000,8000`.
-- Liga belgilari — kuboklar (img/league/l0–l5.webp); qo'shimcha 11 ta kubok img/league/more/ papkasida (ligalar ko'paytirilsa).
+- ⭐ yulduz = o'pishlar/2. **17 ta liga** (barcha kuboklar ishlatilgan): Yog'och 0, Tosh 500, Temir 2000, Po'lat 4000, Bronza 6000, Kumush 8000, Oltin 10000, Platina 12000, Marmar 14000, Qahrabo 16000, Topaz 18000, Marvarid 20000, Yoqut 22000, Sapfir 24000, Zumrad 26000, Ametist 28000, Brilliand 30000 yulduz. O'zgartirish: `LEAGUE_STARS` — 16 ta son (Tosh…Brilliand), aks holda standart qiymatlar.
+- Liga belgilari — kuboklar `img/league/l0–l16.webp`. Liga ramkalari: Yog'och…Bronza (0–4) va Brilliand (16).
 - Sovg'a ochilish shartlari (⭐ yoki 💋) kamida 10 000 dan, keyingi pog'onalar +2 000 dan (eng yuqorisi ~92 000). O'zgartirish: `GIFT_COND_MIN`, `GIFT_COND_STEP`.
 - Sovg'alar `public/img/gifts` dagi rasmlar (fayl nomi qoidalari shu papkadagi README.txt da):
   `_hat` — bosh kiyim (avatarning o'ng tepasi), `_drk` — ichimlik (o'ng past), boshqalari chap past.
@@ -241,7 +241,7 @@ Admin/creator menyusi botda: /admin, /creator; o'yinda ☰ → 🛡 panel.
 - Qadalgan avto-saqlash xabarini o'chirmang va pindan olmang.
 
 ## Ligalar, badge'lar va ramkalar (yangilanish)
-- Ligalar: Yog'och (0⭐), Tosh (10), Temir (25), Po'lat (50), Bronza (100), Brilliand (200). ⭐1 = 2 o'pish.
+- Ligalar: 17 ta (ro'yxat yuqorida, «Liga» bo'limida). ⭐1 = 2 o'pish.
 - Reyting (toj tugmasi) endi ligalar bilan ochiladi: har ligada TOP 10, burchakdagi «?» — liga haqida (talablar va ochiladigan ramkalar).
 - Har liga o'z profil ramkasi va ism/chat ramkasini ochadi (o'zimiz chizgan: yog'och, tosh, temir, po'lat, bronza, brilliant).
 - TOP badge — o'z ligasidagi eng yaxshi 10 talik; eng yuqori ligada 1-2-3 o'rin oltin/kumush/bronza medal oladi (TOP o'rniga).
@@ -310,7 +310,7 @@ Admin/creator menyusi botda: /admin, /creator; o'yinda ☰ → 🛡 panel.
 ## 🎵 Musiqa boti (Spin bilan bitta serverda)
 - Ikkinchi bot Spin bilan **bitta jarayonda** ishga tushadi (`node server/index.js`) — alohida server shart emas. Token: `MUSIC_BOT_TOKEN` (.env va Render → Environment).
 - **Kim yuborsa ham** musiqa kanalga tushadi:
-  - artist — siz qo'ygan nom, rasm (muqova) — siz qo'ygan rasm, nomi — fayl nomi bilan bir xil (kengaytmasiz);
+  - artist — siz qo'ygan nom, rasm (muqova) — siz qo'ygan rasm; **fayl nomi musiqa nomi bilan bir xil** bo'ladi (masalan «Yomg'ir.mp3»);
   - MP3 faylning ichidagi teglar ham yangilanadi (eski artist, albom, eski rasm o'chiriladi) — yuklab olinganda ham yangi ma'lumot ko'rinadi;
   - bir xil musiqa ikki marta joylanmaydi; 20 MB dan katta fayl — Telegram cheklovi (yuboruvchiga tushuntiriladi).
 - **Video** — hech narsa o'zgartirilmaydi, o'zi qanday bo'lsa kanalga shunday (forward yozuvisiz) joylanadi.
@@ -331,3 +331,13 @@ Admin/creator menyusi botda: /admin, /creator; o'yinda ☰ → 🛡 panel.
 - Eski bot o'chirilgan bo'lsa: eski bot chatidagi (u Telegram'da qoladi) `spinbot-zaxira-….zip` (rasmlar bilan) va keyin qadalgan `spinbot-auto.json.gz` faylini yangi botga **forward** qiling — baza va rasmlar tiklanadi (yangi botda paydo bo'lgan o'yinchilar ham saqlanadi). Kanal musiqalari yangi bot bilan avtomatik qayta o'qiladi; o'yinchilarning eski botga yuborgan musiqalarini qayta yuborish kerak.
 - Yangi bot @mrlistm kanalida admin bo'lishi kerak (kanal musiqalari uchun); creator yangi botda /start bosgan bo'lishi kerak (zaxira yuborish uchun).
 
+
+## Tezlik va barqaror ulanish (2026-12)
+- Ulanish o'zi tiklanadi: jim (o'lik) ulanish 25 s ichida aniqlanadi, ilovaga qaytganda yoki internet qaytganda darhol tekshiriladi, qayta ulanish 0.25–5 s.
+- Uzilish paytida yozilgan xabar, sovg'a, imo-ishora 20 soniyagacha saqlanadi va ulanish tiklangach o'zi yuboriladi.
+- Server yangilansa (yangi versiya), ochiq ilovalar o'zi yangilanadi — qayta kirish shart emas (yozayotgan bo'lsangiz, tugatguncha kutadi).
+- So'rovlar osilib qolmaydi (vaqt chegarasi), ro'yxatlar xato bo'lsa bir marta qayta so'raladi.
+- Katta xabarlar siqilib yuboriladi; js/css server ishga tushganda oldindan siqiladi; zaxira siqish serverni to'xtatmaydi.
+- Animatsiyalar GPU'da: navbat halqasi, holat yozuvi, sovg'a bezaklari endi har kadrda qayta chizilmaydi — telefon qizimaydi, qotmaydi.
+- Ilova chapga-o'ngga surilmaydi (fasl bezagi ekrandan chiqib turgan edi).
+- 🍾 Butilka tanlash pastki qatorda (xabar yozish joyi yonida) — sovg'alar kabi pastdan ochiladi.

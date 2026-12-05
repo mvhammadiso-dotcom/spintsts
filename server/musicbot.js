@@ -1,5 +1,5 @@
 // 🎵 Musiqa boti (Spin bilan bitta jarayonda ishlaydi; o'z tokeni: MUSIC_BOT_TOKEN).
-// Kim yuborsa ham kanalga tushadi. Video — o'zgarishsiz (copyMessage). Musiqa: artist — sozlangan nom, rasm — sozlangan rasm, nomi — fayl nomi (kengaytmasiz)
+// Kim yuborsa ham kanalga tushadi. Video — o'zgarishsiz (copyMessage). Musiqa: artist — sozlangan nom, rasm — sozlangan rasm, fayl nomi — musiqa nomi bilan bir xil («Nomi.mp3»)
 // qilib o'zgartiriladi va kanalga joylanadi. Artist / rasm / kanal / izohni faqat egasi (CREATOR_ID) botning o'zidan qo'yadi.
 // MP3 fayllarning ichidagi ID3 teglari ham yangilanadi (yuklab olinganda ham yangi artist, nom va rasm ko'rinadi).
 const crypto = require('crypto');
@@ -82,9 +82,10 @@ async function post(j) {
   if (!c.artist || !c.cov) return say(j.chat, '⚙️ Bot hali sozlanmagan — egasi artist va rasmni qo\'yishi kerak.');
   if (c.posted[a.file_unique_id]) return say(j.chat, '✅ Bu musiqa kanalda allaqachon bor.' + (c.posted[a.file_unique_id].l ? '\n' + c.posted[a.file_unique_id].l : ''));
   if ((a.file_size || 0) > MAXDL) return say(j.chat, '❗ Fayl 20 MB dan katta — Telegram botlarga bunday faylni yuklab olishga ruxsat bermaydi. Kichikroq (masalan 128–192 kbps) faylni yuboring.');
-  let name = String(a.file_name || '').trim();
-  if (!name) name = ((a.performer ? a.performer + ' - ' : '') + (a.title || 'Musiqa')).trim() + '.mp3';
-  const title = name.replace(/\.[A-Za-z0-9]{2,5}$/, '').trim().slice(0, 200) || 'Musiqa';
+  // nomi — musiqaning o'z nomi (title); fayl nomi shu nomga o'zgartiriladi: «Nomi.mp3». Nomi bo'lmasa — fayl nomidan olinadi
+  const orig = String(a.file_name || '').trim(), ext = (/\.([A-Za-z0-9]{2,5})$/.exec(orig) || [, /mp4|m4a|aac/.test(a.mime_type || '') ? 'm4a' : /ogg|opus/.test(a.mime_type || '') ? 'ogg' : 'mp3'])[1].toLowerCase();
+  const title = (String(a.title || '').trim() || orig.replace(/\.[A-Za-z0-9]{2,5}$/, '').trim() || 'Musiqa').slice(0, 200);
+  const name = (title.replace(/[\\/:*?"<>|\x00-\x1f]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 120) || 'Musiqa') + '.' + ext;
   const cv = await coverBufs(); if (!cv) return say(j.chat, '❗ Rasmni yuklab bo\'lmadi — egasi rasmni qaytadan yuborsin.');
   let buf = await download(a.file_id); if (!buf) return say(j.chat, '❗ Faylni yuklab bo\'lmadi, qaytadan yuboring.');
   if (isMp3(name, a.mime_type)) buf = retag(buf, { title, artist: c.artist, cover: cv.x });
@@ -125,7 +126,7 @@ const HELP = c => `🎵 Musiqa yoki 🎬 video yuboring — bot kanalga joylaydi
 Musiqa:
 • artist: ${c.artist ? '«' + c.artist + '»' : '— (qo\'yilmagan)'}
 • rasm: ${c.cov ? '✅ qo\'yilgan' : '— (qo\'yilmagan)'}
-• nomi: fayl nomi bilan bir xil
+• fayl nomi: musiqa nomi bilan bir xil
 • kanal: ${channel()}
 Video — o'zgarishsiz, o'zi qanday bo'lsa shunday.`;
 const OWNER_HELP = c => HELP(c) + `

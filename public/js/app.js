@@ -181,7 +181,9 @@ const hasEmo = s => { EMO_RX.lastIndex = 0; const r = EMO_RX.test(s); EMO_RX.las
 
 // ---------- yordamchilar ----------
 // badge ichidagi ikon: VIP — creator Ikonlardan tanlagan (asli oq toj), admin — emoji yoki yuklangan rasm
-const LGN = ["Yog'och", 'Tosh', 'Temir', "Po'lat", 'Bronza', 'Brilliand'], lgName = i => (typeof TRf === 'function' ? TRf(LGN[i | 0]) : LGN[i | 0]) || LGN[0], lgImg = (i, c = 'lgi') => `<img class="${c}" src="img/league/l${Math.max(0, Math.min(5, i | 0))}.webp?v=${AV}" alt="" draggable="false">`;
+const LGN = ["Yog'och", 'Tosh', 'Temir', "Po'lat", 'Bronza', 'Kumush', 'Oltin', 'Platina', 'Marmar', 'Qahrabo', 'Topaz', 'Marvarid', 'Yoqut', 'Sapfir', 'Zumrad', 'Ametist', 'Brilliand'], LGT = LGN.length - 1, lgName = i => (typeof TRf === 'function' ? TRf(LGN[i | 0]) : LGN[i | 0]) || LGN[0], lgImg = (i, c = 'lgi') => `<img class="${c}" src="img/league/l${Math.max(0, Math.min(LGT, i | 0))}.webp?v=${AV}" alt="" draggable="false">`;
+// liga ramkalari bor ligalar: liga raqami → ramka (lg0..lg5, ism ramkasi lgn0..lgn5)
+const LGF = { 0: 0, 1: 1, 2: 2, 3: 3, 4: 4, 16: 5 };
 const medImg = (n, c = 'medi') => `<img class="${c}" src="img/league/m${n}.svg" alt="${n}" draggable="false">`;
 const emoOnly = t => !!t && hasEmo(t) && !/[0-9A-Za-zА-Яа-яЁё]/.test(t);
 function bdgIcon(b) {
@@ -220,7 +222,14 @@ const fmtK = n => { n = +n || 0; if (n < 1000) return String(n); const [d, u] = 
 const rkSet = () => { const e = $('rk'); if (e) e.textContent = me && me.stars ? '★' + fmtK(me.stars) : ''; };   // ★0 ko'rsatilmaydi
 const RANK = { creator: 3, ceo: 2, admin: 1, player: 0 };
 function toast(t) { const e = $('toast'); e.innerHTML = emoHtml(esc(t)); e.style.display = 'block'; e.style.animation = 'none'; void e.offsetWidth; e.style.animation = ''; clearTimeout(toast.t); toast.t = setTimeout(() => e.style.display = 'none', 2800); }
-async function api(p, b = {}) { try { const r = await fetch('/api/' + p, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...b, initData }) }); return await r.json(); } catch { return { ok: false, msg: 'Tarmoq xatosi' }; } }
+// so'rov osilib qolmasin: vaqt chegarasi; ro'yxat o'qish (ro) xato bo'lsa bir marta qayta urinadi
+async function api(p, b = {}, ro) {
+  for (let i = 0; ; i++) {
+    const ac = window.AbortController ? new AbortController() : null, tm = ac && setTimeout(() => ac.abort(), ro ? 12000 : 25000);
+    try { const r = await fetch('/api/' + p, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...b, initData }), signal: ac ? ac.signal : undefined }); const j = await r.json(); clearTimeout(tm); return j; }
+    catch { clearTimeout(tm); if (ro && i < 1) { await new Promise(r => setTimeout(r, 700)); continue; } return { ok: false, msg: 'Tarmoq xatosi' }; }
+  }
+}
 const hap = (t, k) => { try { const h = tg && tg.HapticFeedback; if (h) k ? h.notificationOccurred(t) : h.impactOccurred(t); } catch {} };
 const show = id => { document.querySelectorAll('.scr').forEach(s => s.classList.toggle('on', s.id === id)); applyUI(); };
 let me = null, ws = null, room = null, gifts = [], gestures = [], levels = [], seatEls = [], ptimer, kicks = {}, cost = { k: 0, s: 0, min: 10 };
@@ -230,7 +239,7 @@ const staff = () => !!me && me.role !== 'player';
 const canEmo = () => !!me && (staff() || me.vip);
 $('snd').innerHTML = I('send', ''); $('eb').innerHTML = I('smile', ''); $('sx').innerHTML = I('close', ''); $('newm').innerHTML = I('check') + ' Yangi xabarlar';
 $('sv').innerHTML = I('save', '') + '<span id="svp"></span>';
-const ICDEF = { hrt: 'e:❤️', b1: 'h_crown', b2: 'h_wheel', b3: 'h_trophy', b4: 'h_menu', b5: 'h_gear', rf: 'h_refresh', gf: 'gift', eb: 'smile', snd: 'send', fv: 'clap', fm: 'musp',
+const ICDEF = { hrt: 'e:❤️', b1: 'h_crown', b2: 'h_wheel', b3: 'h_trophy', b4: 'h_menu', b5: 'h_gear', rf: 'h_refresh', gf: 'gift', btb: 'bottle', eb: 'smile', snd: 'send', fv: 'clap', fm: 'musp',
   m_msg: 'u:img/ui/i_msg.webp', m_tab: 'table', m_inv: 'invite', m_bon: 'calendar', m_shop: 'bag', m_btl: 'bottle', m_ach: 'trophy', m_rul: 'help', m_vip: 'e:👑', m_lock: 'lock', m_unl: 'unlock', m_bg: 'palette', m_pan: 'shield',
   s_snd: 'vol', s_fs: 'expand', s_mus: 'music', s_prof: 'user', s_shop: 'bag', s_day: 'calendar', s_hrt: 'heart', s_inv: 'invite',
   pl_vol: 'p_vol', pl_mute: 'p_mute', pl_fav: 'p_star', pl_full: 'p_full', pl_next: 'p_next', pl_stop: 'p_stop', bvip: 'u:img/ui/vip_crown.svg' };
@@ -384,13 +393,49 @@ function welcome(n) {
 }
 
 // ---------- WebSocket ----------
-function connect() {
-  ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws'); const w = ws;
-  w.onopen = () => w.send(JSON.stringify({ t: 'auth', initData, noJoin: !inGame }));
-  w.onmessage = e => { try { on(JSON.parse(e.data)); } catch (er) { console.error(er); } };
-  w.onclose = () => { if (w !== ws) return; if (!w.final) { status('Ulanish uzildi...'); setTimeout(connect, 2000); } };
+// yangi versiya chiqsa (server yangilansa) — ochiq ilova o'zi yangilanadi; yozayotgan bo'lsa, tugatguncha kutadi
+let appV0 = '';
+function appVer(v) {
+  if (!v) return; if (!appV0) { appV0 = v; return; } if (v === appV0) return;
+  try { if (sessionStorage.getItem('appv') === v) return; sessionStorage.setItem('appv', v); } catch {}
+  const busy = () => { const a = document.activeElement, i = $('inp'); return (a && /^(INPUT|TEXTAREA)$/.test(a.tagName)) || (i && i.value.trim()) || (room && room.state === 'spin'); };
+  const go = () => { if (busy()) return setTimeout(go, 3000); toast('🔄 Yangilanmoqda...'); setTimeout(() => location.reload(), 700); }; go();
 }
-const S = o => ws && ws.readyState === 1 && ws.send(JSON.stringify(o));
+// barqaror ulanish: jim qolgan (o'lik) ulanishni tez aniqlash, darhol qayta ulanish, uzilish paytidagi xabarlarni saqlab yuborish
+let wsTry = 0, wsLast = 0, wsQ = [], wsUp = false, wsWake = 0;
+function connect() {
+  clearTimeout(connect.t); const old = ws;
+  if (old && old.readyState <= 1) { old.gone = 1; try { old.close(); } catch {} }
+  ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws'); const w = ws; wsLast = Date.now(); wsUp = false;
+  const ct = setTimeout(() => { if (w === ws && !wsUp) wsDrop(w, 1); }, 9000);   // server javob bermasa — qayta urinamiz
+  w.onopen = () => { wsLast = Date.now(); w.send(JSON.stringify({ t: 'auth', initData, noJoin: !inGame })); };
+  w.onmessage = e => { if (w !== ws) return; wsLast = Date.now(); let m; try { m = JSON.parse(e.data); } catch { return; } if (m.t === 'pong') return;
+    if (m.t === 'hello') { clearTimeout(ct); wsUp = true; wsTry = 0; setTimeout(wsFlush, 60); }
+    try { on(m); } catch (er) { console.error(er); } };
+  w.onclose = () => { clearTimeout(ct); wsDrop(w); };
+  w.onerror = () => {};
+}
+function wsDrop(w, kill) {
+  if (w !== ws || w.gone) return; w.gone = 1; wsUp = false; if (kill) { try { w.close(); } catch {} }
+  if (w.final) return;
+  status('Ulanish uzildi...'); const d = [250, 800, 1500, 2500, 4000][wsTry++] || 5000; clearTimeout(connect.t); connect.t = setTimeout(connect, d);
+}
+function wsFlush() { const now = Date.now(), q = wsQ.filter(x => now - x.at < 20000); wsQ = []; for (const x of q) S(x.o); }
+const WSQ = new Set(['chat', 'dm', 'dmEdit', 'dmReact', 'dmRead', 'gift', 'gesture', 'save', 'theme', 'bottle', 'play', 'switch']);
+const S = o => { if (ws && ws.readyState === 1 && wsUp) { ws.send(JSON.stringify(o)); return true; }
+  if (WSQ.has(o.t) && ws && !ws.final) { wsQ.push({ o, at: Date.now() }); if (wsQ.length > 30) wsQ.shift(); wsWakeUp(); } return false; };
+// yurak urishi: 10 s jimlikda tekshiruv yuboramiz, 25 s javob bo'lmasa ulanish o'lik — yangisini ochamiz
+setInterval(() => { const w = ws; if (!w || w.final || w.gone || !wsUp) return; const q = Date.now() - wsLast;
+  if (q > 25000) wsDrop(w, 1); else if (q > 10000) { try { w.send('{"t":"ping"}'); } catch {} } }, 5000);
+// ilova qayta ochilganda / internet qaytganda — kutmasdan tekshiramiz
+function wsWakeUp() {
+  const w = ws; if (!w || w.final) return; const now = Date.now(); if (now - wsWake < 1500) return; wsWake = now;
+  if (w.gone || w.readyState >= 2) { wsTry = 0; clearTimeout(connect.t); return connect(); }
+  if (w.readyState === 1 && wsUp && now - wsLast > 3000) { const t0 = wsLast; try { w.send('{"t":"ping"}'); } catch {} setTimeout(() => { if (w === ws && wsLast === t0) { wsTry = 0; wsDrop(w, 1); } }, 2500); }
+}
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') wsWakeUp(); });
+addEventListener('online', wsWakeUp); addEventListener('focus', wsWakeUp); addEventListener('pageshow', wsWakeUp);
+try { tg && tg.onEvent && tg.onEvent('activated', wsWakeUp); } catch {}
 const pl = uid => room && room.seats.find(p => p && p.id === uid);
 // to'rtburchak perimetr bo'ylab 12 o'rin
 const SP = [[38, 21], [62, 21], [85, 19.5], [85, 40], [85, 60.5], [85, 81], [62, 88], [38, 88], [15, 81], [15, 60.5], [15, 40], [15, 19.5]];   // yon ustunlar teng oraliqda (1.5× profillar sig'adi)
@@ -527,7 +572,7 @@ const waitStatus = need => { const s = $('st'); status(WAITTXT[need || ''] || WA
 
 function on(m) {
   switch (m.t) {
-    case 'hello': mbotName = m.mbot || ''; promoList = m.promos || []; setTimeout(promoShowAll, 4500); setTimeout(ageAsk, 2500); setTimeout(maybeTour, 3200); warmUp(); if (window.Season && m.season) Season.set(m.season, m.sbg); me = m.me; me.blk = m.blk || []; imgMapsSet(m); if (typeof dmBadge === 'function') { dmUnread = m.dmu || 0; dmBadge(); } gifts = m.gifts; gestures = m.gestures || []; levels = m.levels; $('sc').textContent = fmtK(me.hearts); rkSet(); buildTray(); applyIcons(m.icons); if (!dailyCheck.done) { dailyCheck.done = 1; setTimeout(dailyCheck, 1800); }
+    case 'hello': appVer(m.ver); mbotName = m.mbot || ''; promoList = m.promos || []; setTimeout(promoShowAll, 4500); setTimeout(ageAsk, 2500); setTimeout(maybeTour, 3200); warmUp(); if (window.Season && m.season) Season.set(m.season, m.sbg); me = m.me; me.blk = m.blk || []; imgMapsSet(m); if (typeof dmBadge === 'function') { dmUnread = m.dmu || 0; dmBadge(); } gifts = m.gifts; gestures = m.gestures || []; levels = m.levels; $('sc').textContent = fmtK(me.hearts); rkSet(); buildTray(); applyIcons(m.icons); if (!dailyCheck.done) { dailyCheck.done = 1; setTimeout(dailyCheck, 1800); }
       api('mlist', { tab: 'fav' }).then(r => { if (r.ok) mfav = r.fav; }); api('wheel').then(r => { if (r.ok) $('wdot').classList.toggle('on', !!r.free); }); break;
     case 'costs': { const n = Date.now(); cost = { k: m.k, s: m.s, min: m.min, kAt: n + (m.kf || 0), sAt: n + (m.sf || 0) }; kickTick(); break; }
     case 'profile': ws.final = 1; onboard(); break;
@@ -596,7 +641,7 @@ function on(m) {
     case 'bottles': if (m.bimg) { imgMapsSet({ bimg: m.bimg }); setBtl(); } if (Array.isArray(m.list)) { btList = m.list; if (document.querySelector('#mb .btg')) renderBottles(); } break;
     case 'frimg': imgMapsSet({ fimg: m.map || {} }); drawSeats(); break;
     case 'npimg': imgMapsSet({ npimg: m.map || {} }); drawSeats(); break;
-    case 'bottle': if (room) { room.bottle = m.k; room.btBy = { name: m.by, left: m.left }; } setBtl(); sys(`🍾 ${m.by} stolga «${m.n}» butilkasini qo'ydi`); sfx('pop');
+    case 'bottle': if (room) { room.bottle = m.k; room.btBy = { name: m.by, left: m.left }; } setBtl(); if (tab === 'bottle' && $('stk').classList.contains('on')) buildTray(); sys(`🍾 ${m.by} stolga «${m.n}» butilkasini qo'ydi`); sfx('pop');
       { const b = $('btl'); b.classList.remove('btin'); void b.offsetWidth; b.classList.add('btin'); } if ($('md').classList.contains('on') && document.querySelector('.btg')) { btSel = m.k; renderBottles(); } if (m.uid === me.id) hap('success', 1); break;
     case 'card': if (room && room.seats[m.seat] && room.seats[m.seat].id === m.p.id) { room.seats[m.seat] = m.p; drawSeats(); } if (m.p.id === me.id) { me.frame = m.p.frame; me.np = m.p.np; me.nn = m.p.nn; } break;
     case 'promo': promoPush(m.p); break;
@@ -653,7 +698,7 @@ function openTray(mode) { tab = mode; emoOff(); buildTray(); $('stk').classList.
 { const inp = $('inp'); let kt; inp.addEventListener('focus', () => { clearTimeout(kt); $('cp').classList.add('kbd'); }); inp.addEventListener('blur', () => { kt = setTimeout(() => $('cp').classList.remove('kbd'), 250); }); }
 function trayOff() { if (selMode) { selMode = false; giftSel = []; markSel(); } $('stk').classList.remove('on'); $('cp').classList.remove('tray'); $('game').classList.remove('tray'); const g = $('grp'); if (g) g.classList.remove('on'); $('newm').classList.remove('on'); }
 function buildTray() {
-  if (!me) return; const g = $('sg'), isG = tab === 'gift';
+  if (!me) return; if (tab === 'bottle') return buildBottleTray(); const g = $('sg'), isG = tab === 'gift';
   let who, tt;
   if (!isG) { who = av(me); tt = `<small>Animatsiyali stikerlar</small><b><i class="coin"></i> ${staff() ? '∞' : fmtK(me.coins ?? 0)} mrcoin</b>`; }
   else if (selMode) { const ps = giftSel.map(pl).filter(Boolean);
@@ -710,6 +755,7 @@ function grpToggle() { const on = $('grp').classList.toggle('on'); $('gplus').st
 function pickGrp(k) { giftTo = { grp: k }; buildTray(); hap('medium'); toast(`${GRP[k][2]}: ${grpCount(k)} kishi`); }
 $('sx').onclick = trayOff; $('newm').onclick = () => { trayOff(); emoOff(); $('chat').scrollTop = 1e9; };
 $('gf').onclick = () => { if ($('stk').classList.contains('on') && tab === 'gift') return trayOff(); openTray('gift'); };
+$('btb').onclick = () => { if ($('stk').classList.contains('on') && tab === 'bottle') return trayOff(); openTray('bottle'); };   // butilka — sovg'a/stiker kabi pastdan ochiladi
 let mq = 1;   // sehrli ichimlik soni (tokchadagi + / −)
 let lastGrp = {};
 // ---------- ovozlar (Web Audio — fayl kerak emas) ----------
@@ -1098,7 +1144,7 @@ const AC = new Map(); let mSeq = 0, acFresh = null;
 function apiF(path, body, again, fb) {
   const k = path + JSON.stringify(body || {}), c = AC.get(k);
   if (acFresh === k) { acFresh = null; return Promise.resolve(c); }
-  const net = api(path, body).then(r => { if (r && r.ok) AC.set(k, r); return r; });
+  const net = api(path, body, 1).then(r => { if (r && r.ok) AC.set(k, r); return r; });
   const use = c || fb;
   if (!use) { modal('<div class="mload"><i></i></div>', 'ml'); const s0 = mSeq; return net.then(r => { if ((!r || !r.ok) && mSeq === s0) closeM(); return r; }); }
   const seq = mSeq + 1;
@@ -1112,14 +1158,14 @@ let warmed = 0;
 function warmUp() {
   if (warmed++) return; const L = [['top', { by: 'league' }], ['wheel', {}], ['shop', {}], ['frames', {}], ['nameplates', {}], ['pass', {}]];
   const idle = f => (window.requestIdleCallback ? requestIdleCallback(f, { timeout: 4000 }) : setTimeout(f, 300));
-  L.forEach(([p, b], i) => setTimeout(() => idle(() => { const k = p + JSON.stringify(b); if (!AC.has(k)) api(p, b).then(r => { if (r && r.ok && !AC.has(k)) AC.set(k, r); }).catch(() => {}); }), 2500 + i * 700));
-  for (let i = 0; i < 6; i++) { const im = new Image(); im.src = `img/league/l${i}.webp?v=${AV}`; }
+  L.forEach(([p, b], i) => setTimeout(() => idle(() => { const k = p + JSON.stringify(b); if (!AC.has(k)) api(p, b, 1).then(r => { if (r && r.ok && !AC.has(k)) AC.set(k, r); }).catch(() => {}); }), 2500 + i * 700));
+  for (let i = 0; i <= LGT; i++) { const im = new Image(); im.src = `img/league/l${i}.webp?v=${AV}`; }
 }
 // oyna ichidagi ro'yxatlar uchun: keshdagi darhol, yangisi kelsa qayta chiziladi (yuklash oynasisiz)
 async function apiQ(path, body, again) {
   const k = path + JSON.stringify(body || {}), c = AC.get(k);
   if (acFresh === k) { acFresh = null; return c || { ok: false }; }
-  const net = api(path, body).then(r => { if (r && r.ok) AC.set(k, r); return r; });
+  const net = api(path, body, 1).then(r => { if (r && r.ok) AC.set(k, r); return r; });
   if (!c) return net;
   const seq = mSeq; net.then(r => { if (!r || !r.ok || !again || mSeq !== seq || JSON.stringify(r) === JSON.stringify(c)) return; acFresh = k; again(); acFresh = null; });
   return c;
@@ -1418,7 +1464,7 @@ async function ach(k) {
 const RT = [['league', '', 'Ligalar'], ['kisses', "💋", "Eng ko'p o'pilgan"], ['score', '🏅', 'Eng yuqori ball'], ['mpM', '🎵', "Eng ko'p musiqa qo'yganlar"], ['mpV', '🎬', "Eng ko'p video qo'yganlar"], ['gx', '😊', "Eng ko'p animatsiyali stiker"]];
 let rtLg = -1;
 const rtTabs = by => `<div class="tabs rtb">${RT.map(([k, e]) => `<button class="${k === by ? 'on' : ''}" onclick="ratings('${k}')">${k === 'league' ? lgImg(me && me.lvl) : emoImg(e)}</button>`).join('')}</div>`;
-const rtNo = (i, lg) => lg === 5 && i < 3 ? medImg(i + 1, 'medr') : i < 3 ? ['🥇', '🥈', '🥉'][i] : i + 1 + '.';
+const rtNo = (i, lg) => lg === LGT && i < 3 ? medImg(i + 1, 'medr') : i < 3 ? ['🥇', '🥈', '🥉'][i] : i + 1 + '.';
 async function ratings(by = 'league', lg) {
   if (by === 'league') { if (lg !== undefined) rtLg = lg; const q = rtLg >= 0 ? { by, lg: rtLg } : { by }; const r = await apiF('top', q, () => ratings('league')); if (!r.ok) return toast(r.msg || 'Xato'); rtLg = r.lg; return rtLeague(r); }
   const r = await apiF('top', { by }, () => ratings(by)); if (!r.ok) return toast(r.msg || 'Xato'); const t = RT.find(x => x[0] === by) || RT[1]; rtList = r.list || [];
@@ -1428,27 +1474,30 @@ async function ratings(by = 'league', lg) {
 }
 
 // ligalar: tepada 6 ta liga, tanlangan ligada TOP 10; «?» — liga haqida
-const LGC = [['#8a5a2e', '#c99662'], ['#6e6e68', '#a9a9a2'], ['#3f454c', '#7b838b'], ['#4d6278', '#9fb5ca'], ['#9a4a16', '#e08a3c'], ['#3b3f9e', '#58c7f0']];
+const LGC = [['#8a5a2e', '#c99662'], ['#6e6e68', '#a9a9a2'], ['#3f454c', '#7b838b'], ['#4d6278', '#9fb5ca'], ['#9a4a16', '#e08a3c'], ['#5c6b78', '#c9d3dc'],
+  ['#9a6a08', '#f1c232'], ['#4b6a86', '#b9d6ee'], ['#7d7466', '#e6ddcf'], ['#a35400', '#f59e2a'], ['#1f74b8', '#5fc3f4'], ['#8a7f88', '#f3ecf2'],
+  ['#9c1739', '#f0507a'], ['#2c3f9c', '#7a8cf0'], ['#0f7a53', '#3fd59b'], ['#6a2fb0', '#b98af5'], ['#3b3f9e', '#58c7f0']];
 function rtLeague(r) {
   rtList = r.list || []; const lg = r.lg, L = r.leagues[lg] || {}, c = LGC[lg];
   modal(`<div class="hdb lghd" style="background:linear-gradient(160deg,${c[0]},${c[1]})">${rtTabs('league')}
     <div class="lgs">${r.leagues.map((x, i) => `<button class="lgb${i === lg ? ' on' : ''}${i === r.my ? ' me' : ''}" onclick="ratings('league',${i})">${lgImg(i)}<small>${esc(lgName(i))}</small></button>`).join('')}</div>
-    <div class="lgban">${lgImg(lg, 'lgbig')}<div class="lgbt"><b>${esc(lgName(lg))} ligasi</b><small>⭐ ${L.need}+ yulduz · ${L.cnt || 0} o'yinchi</small><small class="lgtp">${lg === 5 ? '🏅 1-2-3 o\'rin — medal, 4-10 — TOP' : '🏆 TOP 10 — TOP badge'}</small></div><button class="lgq" onclick="lgInfo(${lg})" aria-label="?">?</button></div></div>` +
+    <div class="lgban">${lgImg(lg, 'lgbig')}<div class="lgbt"><b>${esc(lgName(lg))} ligasi</b><small>⭐ ${L.need}+ yulduz · ${L.cnt || 0} o'yinchi</small><small class="lgtp">${lg === LGT ? '🏅 1-2-3 o\'rin — medal, 4-10 — TOP' : '🏆 TOP 10 — TOP badge'}</small></div><button class="lgq" onclick="lgInfo(${lg})" aria-label="?">?</button></div></div>` +
     (rtList.map((p, i) => `<div class="lr${i < 3 ? ' t3' : ''}" onclick="rtOpen(${i})">${av(p)}<div class="n"><span class="rno">${rtNo(i, lg)}</span> ${esc(p.name)}</div><div class="v" style="color:var(--gold)">★${fmtK(p.v)}</div></div>`).join('') || `<p class="lgemp">Bu ligada hali hech kim yo'q — birinchi bo'ling!</p>`) +
     `<div class="lr me" onclick="profile(me)">${av(r.mine.p)}<div class="n">${lgImg(r.my)} ${r.mine.rank}. ${esc(r.mine.p.name)}${r.my !== lg ? `<small class="lgmy">${esc(lgName(r.my))}</small>` : ''}</div><div class="v" style="color:var(--gold)">★${fmtK(r.mine.v)}</div></div>`);
+  setTimeout(() => { const b = document.querySelector('.lgs .lgb.on'); if (b) b.scrollIntoView({ inline: 'center', block: 'nearest' }); }, 40);   // 17 liga — tanlangani ko'rinsin
 }
 // liga haqida: talablar, ochiladigan profil va ism ramkalari, mening yo'lim
 function lgInfo(focus) {
-  const st = (me && me.stars) || 0, my = (me && me.lvl) | 0, NEED = levels.length === 6 ? levels.map(l => l[1]) : [0, 500, 2000, 4000, 6000, 8000], nx = NEED[my + 1];
+  const st = (me && me.stars) || 0, my = (me && me.lvl) | 0, NEED = levels.length === LGN.length ? levels.map(l => l[1]) : [0, 500, 2000, 4000, 6000, 8000, 10000, 12000, 14000, 16000, 18000, 20000, 22000, 24000, 26000, 28000, 30000], nx = NEED[my + 1];
   const card = i => { const ok = my >= i, left = Math.max(0, NEED[i] - st);
     return `<div class="lgc${ok ? ' ok' : ''}${i === my ? ' cur' : ''}" id="lgc${i}" style="--c1:${LGC[i][0]};--c2:${LGC[i][1]}"><div class="lgch">${lgImg(i, 'lgm')}<div><b>${esc(lgName(i))}</b><small>⭐ ${NEED[i]}+ yulduz</small></div><span class="lgst">${ok ? (i === my ? 'Siz shu yerdasiz' : '✓ Ochildi') : `🔒 yana ${left} ⭐`}</span></div>
-      <div class="lgrw"><div class="lgr1"><div class="frp lgfp"><div class="ph" style="background:${avBg(me)}">${me.photo ? `<img src="${esc(me.photo)}" referrerpolicy="no-referrer" onerror="this.remove()">` : esc((me.name || '?')[0].toUpperCase())}</div>${frameSvg('lg' + i)}</div><small>Profil ramkasi</small></div>
-      <div class="lgr2"><div class="lgnn">${nnHtml('lgn' + i, me)}</div><small>Ism va chat ramkasi</small></div></div>
-      ${i === 5 ? `<div class="lgmd">${medImg(1, 'medl')}${medImg(2, 'medl')}${medImg(3, 'medl')}<small>Eng yaxshi 3 talik — oltin, kumush va bronza medal (TOP o'rniga)</small></div>` : ''}</div>`; };
+      ${LGF[i] !== undefined ? `<div class="lgrw"><div class="lgr1"><div class="frp lgfp"><div class="ph" style="background:${avBg(me)}">${me.photo ? `<img src="${esc(me.photo)}" referrerpolicy="no-referrer" onerror="this.remove()">` : esc((me.name || '?')[0].toUpperCase())}</div>${frameSvg('lg' + LGF[i])}</div><small>Profil ramkasi</small></div>
+      <div class="lgr2"><div class="lgnn">${nnHtml('lgn' + LGF[i], me)}</div><small>Ism va chat ramkasi</small></div></div>` : ''}
+      ${i === LGT ? `<div class="lgmd">${medImg(1, 'medl')}${medImg(2, 'medl')}${medImg(3, 'medl')}<small>Eng yaxshi 3 talik — oltin, kumush va bronza medal (TOP o'rniga)</small></div>` : ''}</div>`; };
   modal(`<button class="bk" onclick="ratings('league')">‹</button><p class="mt" style="margin-top:-26px">🏆 Ligalar</p>
     <div class="lgme">${lgImg(my, 'lgm')}<div style="flex:1"><b>${esc(lgName(my))} ligasi · ★${st}</b><div class="bb"><i style="width:${nx ? Math.min(100, Math.round((st - NEED[my]) / (nx - NEED[my]) * 100)) : 100}%"></i></div><small>${nx ? `Keyingi liga — ${esc(lgName(my + 1))}: yana ${nx - st} ⭐` : 'Eng yuqori ligadasiz!'}</small></div></div>
-    <p class="lghint">Har 2 o'pish = ⭐1 yulduz. Yulduz yig'ib ligadan-ligaga ko'tarilasiz va har ligada yangi profil va ism ramkasi ochiladi. Har ligadagi eng yaxshi 10 talik TOP badge oladi.</p>
-    ${[0, 1, 2, 3, 4, 5].map(card).join('')}`, 'lgm');
+    <p class="lghint">Har 2 o'pish = ⭐1 yulduz. Yulduz yig'ib 17 ta liga bo'ylab ko'tarilasiz; Yog'och–Bronza va Brilliand ligalarida yangi profil va ism ramkasi ochiladi. Har ligadagi eng yaxshi 10 talik TOP badge oladi.</p>
+    ${LGN.map((_, i) => card(i)).join('')}`, 'lgm');
   npFitAll(document.querySelectorAll('#mb .npb:not(.fix)'));
   const el = $('lgc' + (focus | 0)); if (el && focus) setTimeout(() => el.scrollIntoView({ block: 'center' }), 30);
 }
@@ -1607,6 +1656,26 @@ function renderBottles() {
   <div class="frg btg">${btList.map(x => `<div class="frc${cur === x.k ? ' on' : ''}${btSel === x.k ? ' sel' : ''}" onclick="btPick('${x.k}')">${cur === x.k ? `<i class="ok">${I('check', '')}</i>` : ''}<img class="bti" src="${btImg(x.k)}" alt="" loading="lazy"><b>${esc(x.n)}</b>${x.p ? `<small>${I('heart')}${fmtK(x.p)}</small>` : '<small class="tp">Bepul</small>'}</div>`).join('')}</div><div id="out"></div>`);
 }
 function btPick(k) { btSel = k; hap('light'); renderBottles(); }
+// pastki panel (sovg'a/stikerlar kabi): stol butilkasini tanlash — bosilsa darhol stolga qo'yiladi
+async function buildBottleTray() {
+  const g = $('sg'), cur = (room && room.bottle) || 'green';
+  if (!btList) { g.innerHTML = '<p class="hint2" style="grid-column:1/-1;text-align:center">⏳</p>'; const r = await apiQ('bottles'); if (!r.ok) return toast(r.msg || 'Xato'); btList = r.list; if (tab !== 'bottle') return; }
+  const c = btList.find(x => x.k === cur) || btList[0], by = room && room.btBy;
+  $('sth').innerHTML = `<div class="who"><span class="b3 yl" style="width:34px;height:34px"><img src="${btImg(c.k)}" alt="" style="height:26px;width:auto"></span></div><div class="tt"><small>Stol butilkasi${by && by.name ? ' · ' + esc(by.name) : ''}</small><b>${esc(c.n)}</b></div>${B3('gift', 'yl', `onclick="openTray('gift')" aria-label="mode"`)}${B3('plus', 'gr', `id="gplus" onclick="shop()" aria-label="plus"`)}`;
+  g.innerHTML = '';
+  btList.forEach((x, n) => {
+    const b = document.createElement('button'), on = x.k === cur; b.className = 'btt' + (on ? ' on' : ''); b.style.animationDelay = Math.min(n, 20) * .015 + 's'; if (n > 24) b.style.animation = 'none';
+    b.innerHTML = `${on ? `<i class="ok">${I('check', '')}</i>` : ''}<img class="gi bti" loading="lazy" src="${esc(btImg(x.k))}" alt=""><small>${on ? '<span style="color:var(--gr2)">✓ Stolda</span>' : !x.p ? '<span style="color:var(--gr2)">Bepul</span>' : staff() ? '<span style="color:var(--gr2)">BEPUL</span>' : `<span class="h">❤</span>${fmtK(x.p)}`}</small>`;
+    b.title = x.n;
+    b.onclick = () => {
+      if (on) return toast(`✓ «${x.n}» stolda turibdi`);
+      if (!room) return toast("Avval stolga kiring");
+      if (x.p && !staff() && (me.hearts || 0) < x.p) return shop(`Mrbon yetarli emas (❤ ${x.p} kerak)`);
+      btSet(x.k); b.classList.remove('tap'); void b.offsetWidth; b.classList.add('tap');
+    };
+    g.appendChild(b);
+  });
+}
 function btSet(k) { S({ t: 'bottle', k }); hap('light'); }
 
 // ---------- yirik kirish: creator / bosh CEO stolga kirganda ----------
@@ -1646,7 +1715,7 @@ async function dailyClaim() { const r = await api('daily', { claim: 1 }); if (!r
 
 // ---------- tugma ikonlari (creator) ----------
 const ICK = [["Tepadagi tugmalar", [['hrt', 'Mrbon balansi'], ['b1', 'Pass'], ['b2', "G'ildirak"], ['b3', 'Reyting'], ['b4', 'Menyu'], ['b5', 'Sozlama'], ['rf', 'Almashtirish']]],
-  ["Chat paneli", [['eb', 'Emoji'], ['fv', 'Video'], ['fm', 'Musiqa'], ['gf', "Sovg'a"], ['snd', 'Yuborish']]],
+  ["Chat paneli", [['eb', 'Emoji'], ['fv', 'Video'], ['fm', 'Musiqa'], ['gf', "Sovg'a"], ['btb', 'Butilka'], ['snd', 'Yuborish']]],
   ["Menyu (≡)", [['m_msg', 'Xabarlar'], ['m_tab', 'Stollar'], ['m_inv', 'Taklif'], ['m_bon', 'Bonus'], ['m_shop', 'Shop'], ['m_btl', 'Butilka'], ['m_ach', 'Yutuqlar'], ['m_vip', 'VIP'], ['m_rul', 'Qoidalar'], ['m_lock', 'Qulf'], ['m_unl', 'Qulfni ochish'], ['m_bg', 'Fon'], ['m_pan', 'Panel']]],
   ["Sozlamalar", [['s_snd', 'Ovozlar'], ['s_fs', "To'liq ekran"], ['s_mus', 'Musiqa'], ['s_prof', 'Profil'], ['s_shop', 'Shop'], ['s_day', 'Kunlik bonus'], ['s_hrt', 'Mrbon'], ['s_inv', 'Taklif']]],
   ["Badge", [['bvip', 'VIP (Premium)']]],

@@ -47,10 +47,13 @@ function badges(id) {
 // Darajalar: yulduz = o'pishgan marta / 2. Eng yuqorisi Brilliand
 // liga chegaralari (⭐ yulduz = o'pishlar / 2). Ko'tarilish sekin: faol o'yinchi (kuniga ~130 o'pish) uchun
 // Tosh ≈ 1 hafta, Temir ≈ 1 oy, Po'lat ≈ 2 oy, Bronza ≈ 3 oy, Brilliand ≈ 4 oy. O'zgartirish: .env LEAGUE_STARS=500,2000,4000,6000,8000
-const LG_DEF = [500, 2000, 4000, 6000, 8000];
+// 17 liga (kuboklar): Yog'och → … → Brilliand. Bronzagacha avvalgidek, keyin har liga taxminan +1 oy (+2000 ⭐).
+// O'zgartirish: .env LEAGUE_STARS — 16 ta o'suvchi son (Toshdan Brilliandgacha), vergul bilan
+const LG_NAMES = ["Yog'och", 'Tosh', 'Temir', "Po'lat", 'Bronza', 'Kumush', 'Oltin', 'Platina', 'Marmar', 'Qahrabo', 'Topaz', 'Marvarid', 'Yoqut', 'Sapfir', 'Zumrad', 'Ametist', 'Brilliand'];
+const LG_DEF = [500, 2000, 4000, 6000, 8000, 10000, 12000, 14000, 16000, 18000, 20000, 22000, 24000, 26000, 28000, 30000];
 const LG_ENV = String(process.env.LEAGUE_STARS || '').split(',').map(Number).filter(n => Number.isInteger(n) && n > 0);
-const LG_NEED = LG_ENV.length === 5 && LG_ENV.every((n, i) => !i || n > LG_ENV[i - 1]) ? LG_ENV : LG_DEF;
-const LEVELS = [["Yog'och", 0], ['Tosh', LG_NEED[0]], ['Temir', LG_NEED[1]], ["Po'lat", LG_NEED[2]], ['Bronza', LG_NEED[3]], ['Brilliand', LG_NEED[4]]];
+const LG_NEED = LG_ENV.length === LG_DEF.length && LG_ENV.every((n, i) => !i || n > LG_ENV[i - 1]) ? LG_ENV : LG_DEF;
+const LEVELS = LG_NAMES.map((n, i) => [n, i ? LG_NEED[i - 1] : 0]);
 const starsOf = u => Math.floor(((u && u.kisses) || 0) / 2);
 const lvlOf = u => { const s = starsOf(u); let i = 0; LEVELS.forEach((l, j) => { if (s >= l[1]) i = j; }); return i; };
 const LG_MAX = LEVELS.length - 1;
@@ -100,7 +103,7 @@ const FRAMES = [
   ['kg', "Qirg'iziston", 'b', FP], ['az', 'Ozarbayjon', 'b', FP], ['tr', 'Turkiya', 'b', FP], ['ru', 'Rossiya', 'b', FP],
   ['u05', 'VIP toj', 'v', 0], ['u22', 'VIP oltin', 'v', 0],
   ['t50', 'TOP 50', 't', 50], ['t25', 'TOP 25', 't', 25], ['t10', 'TOP 10', 't', 10], ['t3', 'TOP 3', 't', 3], ['t1', 'TOP 1', 't', 1],
-  ['lg0', "Yog'och liga", 'g', 0], ['lg1', 'Tosh liga', 'g', 1], ['lg2', 'Temir liga', 'g', 2], ['lg3', "Po'lat liga", 'g', 3], ['lg4', 'Bronza liga', 'g', 4], ['lg5', 'Brilliand liga', 'g', 5],
+  ['lg0', "Yog'och liga", 'g', 0], ['lg1', 'Tosh liga', 'g', 1], ['lg2', 'Temir liga', 'g', 2], ['lg3', "Po'lat liga", 'g', 3], ['lg4', 'Bronza liga', 'g', 4], ['lg5', 'Brilliand liga', 'g', 16],
   ['kumush', 'Kumush', 'l', 5], ['oltin', 'Oltin', 'l', 10], ['platina', 'Platina', 'l', 20], ['qahrabo', 'Qahrabo', 'l', 35], ['ametist', 'Ametist', 'l', 50],
   ['topaz', 'Topaz', 'l', 75], ['marvarid', 'Marvarid', 'l', 100], ['safir', 'Safir', 'l', 150], ['yoqut', 'Yoqut', 'l', 200], ['zumrad', 'Zumrad', 'l', 300], ['brilliant', 'Brilliant', 'l', 500]];
 // ---- Chat ism ramkalari (do'kondan ❤ evaziga): [kalit, nomi, narx]
@@ -108,7 +111,7 @@ const NPP = +process.env.NP_PRICE || 500, NPP2 = +process.env.NP_PRICE_VIP || 10
 const NAMEPLATES = [['a_lion', 'Sher', NPP], ['a_tiger', "Yo'lbars", NPP], ['a_wolf', "Bo'ri", NPP], ['a_snake', 'Ilon', NPP], ['a_monkey', 'Maymun', NPP],
   ['a_bear', 'Ayiq', NPP], ['a_dragon', 'Ajdar', NPP], ['a_eagle', 'Burgut', NPP], ['a_giraffe', 'Jirafa', NPP], ['baroque', 'Barokko', NPP], ['ruby', 'Yoqut', NPP],
   ['flame', 'Qora tikan', NPP], ['minimal', 'Oltin naqsh', NPP], ['crystal', 'Feniks', NPP2], ['royal', 'Qirollik', NPP2], ['crown', 'Qirol toji', NPP2], ['blue', "Ko'k gulzor", NPP2],
-  ['lgn0', "Yog'och liga", 0, 0], ['lgn1', 'Tosh liga', 0, 1], ['lgn2', 'Temir liga', 0, 2], ['lgn3', "Po'lat liga", 0, 3], ['lgn4', 'Bronza liga', 0, 4], ['lgn5', 'Brilliand liga', 0, 5]];
+  ['lgn0', "Yog'och liga", 0, 0], ['lgn1', 'Tosh liga', 0, 1], ['lgn2', 'Temir liga', 0, 2], ['lgn3', "Po'lat liga", 0, 3], ['lgn4', 'Bronza liga', 0, 4], ['lgn5', 'Brilliand liga', 0, 16]];
 // sc: 'chat' — chat xabari ramkasi, 'name' — stoldagi ism ramkasi, 'both' — ikkalasi birga (chegirma bilan)
 const NP_BOTH = +process.env.NP_BOTH_K || 1.6;
 const npKey = sc => sc === 'name' ? ['nno', 'nn'] : ['npo', 'np'];

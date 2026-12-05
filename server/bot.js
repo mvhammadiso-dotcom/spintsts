@@ -174,7 +174,7 @@ function autoSave() {
     try {
       const BK = require('./backup'), n = Object.keys(db.users).length; if (!n) return;
       const sg = BK.sig(); if (sg && sg !== ((db.lastFull || {}).sig || '')) await backup(false, true);   // yangi rasm/ikon/fon qo'shilgan — to'liq zaxira ham (jim)
-      const g = BK.dbGz(); if (g.hash === autoHash) return;
+      const g = await BK.dbGz(); if (g.hash === autoHash) return;
       const d = new Date().toISOString().slice(0, 16).replace('T', ' ');
       const cap = `♻️ Avto-saqlash · ${d} UTC\n👥 ${n} o'yinchi\nServer qayta ishga tushsa, baza shu xabardan o'zi tiklanadi. Bu xabarni o'chirmang va pindan olmang.`;
       let ok = false;

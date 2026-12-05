@@ -1866,7 +1866,7 @@ html[data-season]:not([data-season=none]) :is(.sdec,.sgar,.sedge){display:block}
 /* menyu tepasida — xuddi ustida yotgandek (pastki chizig'i menyu chetiga to'g'ri keladi) */
 #mw .sgar{position:absolute;left:-3px;right:-3px;top:0;aspect-ratio:var(--sga);transform:translateY(calc(var(--sge) * -100%));background:var(--smenu) center top/100% 100% no-repeat;z-index:6}
 #mw.wmodal .sgar,#mw.ml .sgar{display:none!important}
-#cp .sedge{position:absolute;left:-2px;right:-2px;top:0;aspect-ratio:var(--sga);max-height:64px;transform:translateY(calc(var(--sge) * -100%));background:var(--smenu) center top/100% 100% no-repeat;z-index:7}
+#cp .sedge{position:absolute;left:0;right:0;top:0;aspect-ratio:var(--sga);max-height:64px;transform:translateY(calc(var(--sge) * -100%));background:var(--smenu) center top/100% 100% no-repeat;z-index:7}
 /* stol: burchak bezaklari yo'q; qish va yangi yilda — oyna chetidagi qirov */
 .scor{display:none!important}
 html[data-season=winter] .sfrost,html[data-season=newyear] .sfrost{display:block;position:absolute;inset:0;z-index:1;border:solid transparent;border-width:min(15vw,64px);border-image:url(../img/season/frost.webp) 150 stretch;opacity:.92}
@@ -1944,3 +1944,25 @@ html[data-season]:not([data-season=none]) #mf.on:not(.xl):not(.mini){padding-top
 
 /* liga kuboklari (webp) — o'lchami saqlanadi */
 .lgbig,.lgm{object-fit:contain}
+/* 17 liga: tugmalar qatori yonga suriladi */
+.lghd .lgs{overflow-x:auto;scroll-snap-type:x proximity}.lghd .lgs .lgb{flex:0 0 56px;min-width:56px;scroll-snap-align:center}
+/* navbat halqasi: soya o'zi emas, tayyor nur qatlami miltillaydi (faqat shaffoflik) — telefon qizimaydi, qotmaydi */
+.seat.turn .ph{animation:none;box-shadow:0 0 0 2.5px #ff4d79,0 10px 22px -6px #000d}
+.seat.turn::before{content:"";position:absolute;inset:0;border-radius:18%;box-shadow:0 0 0 3px #ff8aa8,0 0 22px 7px #ff4d79bb;animation:ringo 1.3s ease-in-out infinite;pointer-events:none;will-change:opacity;z-index:0}
+.seat.turn.fround::before{border-radius:50%}
+@keyframes ringo{0%,100%{opacity:.3}50%{opacity:1}}
+.shine:before{left:0;animation-name:shinx;will-change:transform}
+@keyframes shinx{0%{transform:translateX(-200%)}60%,100%{transform:translateX(433%)}}
+/* bir elementda ikki «transform» animatsiyasi brauzerni har kadrda qayta chizishga majbur qiladi (qotish).
+   Kirish animatsiyalari alohida «scale/translate/rotate» xossalarida — tebranish esa «transform»da: ikkalasi ham GPU'da */
+@keyframes dcin{0%{scale:0;opacity:0}65%{scale:1.18 1.08;opacity:1}100%{scale:1;opacity:1}}
+@keyframes ljump{0%{translate:0 -90px;scale:.3;rotate:-25deg;opacity:0}60%{translate:0 8px;scale:1.12 .88;rotate:0deg;opacity:1}100%{translate:0 0;scale:1;rotate:0deg;opacity:1}}
+@keyframes fio{from{opacity:0}to{opacity:1}}
+#st.pulse{animation:fio .3s ease-out,pl 1.4s .3s infinite;will-change:transform}
+/* butilka paneli (pastki qatordagi tugma) */
+#sg .btt .bti{width:auto;height:58px;max-width:78%;object-fit:contain;filter:drop-shadow(0 4px 5px #0006)}
+#sg .btt:after{top:60px}
+#sg .btt small{margin-top:4px;font-size:10.5px;font-weight:700;display:flex;align-items:center;gap:2px}
+#sg .btt.on{background:radial-gradient(circle at 50% 40%,#34c75926,#0000 72%);box-shadow:inset 0 0 0 1.5px #34c759aa}
+#sg .btt .ok{position:absolute;top:4px;right:5px;width:18px;height:18px;border-radius:50%;background:#34c759;color:#fff;display:grid;place-items:center;z-index:1}
+#sg .btt .ok svg,#sg .btt .ok img{width:12px;height:12px}

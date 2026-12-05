@@ -1,7 +1,7 @@
 /* Avatar ramkalari — nafis, zargarlik uslubidagi SVG (o'zimiz chizgan; har qanday o'lchamda tiniq).
    Avatar viewBox ichida 20..120 oralig'ida turadi; ramka uning atrofida. */
 'use strict';
-const AV = '2612051';   // rasmlar versiyasi — rasm almashtirilsa oshiriladi (Telegram keshini yangilaydi)
+const AV = '2612052';   // rasmlar versiyasi — rasm almashtirilsa oshiriladi (Telegram keshini yangilaydi)
 const GOLD = ['#fff1c4', '#c9a052', '#f6dea0', '#9c7a35', '#f3d48c'], SILV = ['#ffffff', '#9aa3ad', '#eef1f4', '#6f7884', '#dfe4ea'];
 const FRD = {
   sevgi: { g: ['#ffd0dd', '#e83a6c', '#ff9cb8', '#b01e4c', '#ff7aa0'], edge: '#ffd0dd', cor: 'gem', cc: ['#ffe0ea', '#e83a6c'], top: 'heart', tc: ['#ff8aa8', '#c2185b'], glow: '#ff4d7988' },

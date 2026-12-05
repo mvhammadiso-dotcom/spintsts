@@ -17,7 +17,8 @@ function build() {
 function list() { const out = []; for (const [d, rx] of DIRS) { try { for (const f of fs.readdirSync(path.join(D.DIR, d))) if (rx.test(f)) out.push(d + '/' + f); } catch {} } return out.sort(); }
 const sig = () => { const l = list(); return l.length ? crypto.createHash('sha1').update(l.join('|')).digest('hex').slice(0, 16) : ''; };
 // avto-nusxa: faqat baza, siqilgan (kichik — tez-tez yangilanadi)
-function dbGz() { const s = JSON.stringify(D.db); return { buf: zlib.gzipSync(s), hash: crypto.createHash('sha1').update(s).digest('hex') }; }
+function dbGz() { const s = JSON.stringify(D.db), hash = crypto.createHash('sha1').update(s).digest('hex');   // siqish alohida oqimda — server qotmaydi
+  return new Promise((ok, no) => zlib.gzip(s, (e, buf) => e ? no(e) : ok({ buf, hash }))); }
 // opt.merge — tiklash paytida yangi kirganlar o'chmaydi; opt.filesOnly — faqat rasmlar (baza tegilmaydi)
 function restore(buf, name, opt = {}) {
   let j, files = 0;

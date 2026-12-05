@@ -2028,3 +2028,13 @@ html[data-season]:not([data-season=none]) #mf.on:not(.xl):not(.mini){padding-top
 #bar #fv,#bar #fm,#bar #btb,#bar #gf{display:none!important}
 #sg button.mdt{background:radial-gradient(circle at 50% 38%,#3ea6f02e,#0000 72%)}
 #sg button.mdt small{font-weight:700}
+/* kirish yozuvi: harflar 3D'da aylanib tushganda ba'zi telefonlarda «background-clip:text» bilan arvoh harf (B ustida ikkinchi «o») qolardi —
+   endi harflar oddiy rangda, perspektiva har harfning o'zida (preserve-3d kerak emas) */
+#login #ttl .t2{transform-style:flat;background:none!important;-webkit-background-clip:border-box!important;background-clip:border-box!important;color:#fff7ec!important}
+#login #ttl .t2 b{background:none!important;-webkit-background-clip:border-box!important;background-clip:border-box!important;color:inherit!important;animation-name:l3d2!important;backface-visibility:hidden}
+:root[data-ui=light] #login #ttl .t2{color:#fffaf2!important}
+@keyframes l3d2{0%{opacity:0;transform:perspective(520px) rotateX(-105deg) translateY(-22px) scale(.6)}55%{opacity:1;transform:perspective(520px) rotateX(22deg) translateY(4px) scale(1.08)}100%{opacity:1;transform:perspective(520px)}}
+/* yuqori qator: mrbon balansi foni yo'q (faqat belgi va son), xona raqami yonidagi aylantirish tugmasi olib tashlandi */
+#hrt{background:none!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;padding-left:0!important;text-shadow:0 1px 2px #000a,0 0 6px #0006!important}
+#hrt::before,#hrt::after{display:none!important}
+#rf{display:none!important}

@@ -240,7 +240,7 @@ const canEmo = () => !!me && (staff() || me.vip);
 $('snd').innerHTML = I('send', ''); $('eb').innerHTML = I('smile', ''); $('sx').innerHTML = I('close', ''); $('newm').innerHTML = I('check') + ' Yangi xabarlar';
 $('sv').innerHTML = I('save', '') + '<span id="svp"></span>';
 const ICDEF = { hrt: 'e:❤️', b1: 'h_crown', b2: 'h_wheel', b3: 'h_trophy', b4: 'h_menu', b5: 'h_gear', rf: 'h_refresh', gf: 'gift', btb: 'bottle', gmn: 'h_menu', eb: 'smile', snd: 'send', fv: 'clap', fm: 'musp',
-  m_msg: 'u:img/ui/i_msg.webp', m_tab: 'table', m_inv: 'invite', m_bon: 'calendar', m_shop: 'bag', m_btl: 'bottle', m_ach: 'trophy', m_rul: 'help', m_vip: 'e:👑', m_lock: 'lock', m_unl: 'unlock', m_bg: 'palette', m_pan: 'shield',
+  m_msg: 'u:img/ui/i_msg.webp', m_tab: 'table', m_inv: 'invite', m_bon: 'calendar', m_shop: 'bag', m_btl: 'bottle', m_ach: 'trophy', m_rul: 'help', m_hlp: 'plane', m_vip: 'e:👑', m_lock: 'lock', m_unl: 'unlock', m_bg: 'palette', m_pan: 'shield',
   s_snd: 'vol', s_fs: 'expand', s_mus: 'music', s_prof: 'user', s_shop: 'bag', s_day: 'calendar', s_hrt: 'heart', s_inv: 'invite',
   pl_vol: 'p_vol', pl_mute: 'p_mute', pl_fav: 'p_star', pl_full: 'p_full', pl_next: 'p_next', pl_stop: 'p_stop', bvip: 'u:img/ui/vip_crown.svg' };
 let ICON = {};
@@ -289,10 +289,8 @@ const T0 = Date.now();   // kirish: ortiqcha kutish yo'q — server javob berish
   setTimeout(() => {
     $('bar0').style.display = 'none';
     if (MODE === 'msgs') { if (!me.gender || !(me.age >= 18)) return onboard(); connect(); openMsgs('msgs'); if (PEER0) setTimeout(() => openDM(PEER0, 'msgs'), 300); return; }
-    $('go').style.display = 'inline-flex';
-    let ag = ''; try { ag = sessionStorage.getItem('autoGo') || ''; sessionStorage.removeItem('autoGo'); } catch {}
-    if (ag === '1') $('go').click();   // «Qayta ulanish» bosilgan: o'yinga o'zi kiradi (oxirgi stolga)
-  }, Math.max(150, 700 - (Date.now() - T0)));
+    $('go').click();   // kirish animatsiyasidan so'ng — o'zi o'yinga (tasodifiy stolga; «Qayta ulanish»dan keyin — oxirgi stolga)
+  }, Math.max(150, 1800 - (Date.now() - T0)));   // kirish animatsiyasi (harflar) tugaguncha
 })();
 $('go').onclick = () => { if (!me.gender || !(me.age >= 18)) return onboard(); inGame = true; show('game'); connect(); };
 // ---- profil: jins + tug'ilgan sana (kun / oy / yil), yosh va burj o'zi hisoblanadi ----
@@ -401,7 +399,7 @@ function appVer(v) {
   if (!v) return; if (!appV0) { appV0 = v; return; } if (v === appV0) return;
   try { if (sessionStorage.getItem('appv') === v) return; sessionStorage.setItem('appv', v); } catch {}
   const busy = () => { const a = document.activeElement, i = $('inp'); return (a && /^(INPUT|TEXTAREA)$/.test(a.tagName)) || (i && i.value.trim()) || (room && room.state === 'spin'); };
-  const go = () => { if (busy()) return setTimeout(go, 3000); toast('🔄 Yangilanmoqda...'); setTimeout(() => location.reload(), 700); }; go();
+  const go = () => { if (busy()) return setTimeout(go, 3000); toast('🔄 Yangilanmoqda...'); keepRoom(); setTimeout(() => location.reload(), 700); }; go();
 }
 // barqaror ulanish: jim qolgan (o'lik) ulanishni tez aniqlash, darhol qayta ulanish, uzilish paytidagi xabarlarni saqlab yuborish
 let wsTry = 0, wsLast = 0, wsQ = [], wsUp = false, wsWake = 0;
@@ -423,7 +421,10 @@ function wsDrop(w, kill) {
   offSoon(); const d = [250, 800, 1500, 2500, 4000][wsTry++] || 5000; clearTimeout(connect.t); connect.t = setTimeout(connect, d);
 }
 // oxirgi stol: qayta ulanganda (yoki ilova yangilanganda) shu stolga qaytamiz
-function lastRoomId() { if (room && room.id) return room.id; try { return +sessionStorage.getItem('lastRoom') || 0; } catch { return 0; } }
+// oddiy kirishda — tasodifiy stol; faqat ilovani o'zimiz yangilaganda (qayta ulanish / yangi versiya) — oxirgi stolga
+let bootRoom = 0; try { bootRoom = +sessionStorage.getItem('rlRoom') || 0; sessionStorage.removeItem('rlRoom'); } catch {}
+function lastRoomId() { return (room && room.id) || bootRoom || 0; }
+function keepRoom() { try { const id = lastRoomId(); if (id) sessionStorage.setItem('rlRoom', id); } catch {} }
 // ulanish uzilsa: pastdan animatsiyali oyna (1.5 s dan uzoq davom etsa) — «Qayta ulanish» ilovani yangilab oxirgi stolga kiritadi
 let offT = 0;
 function offSoon() { if (offT || ($('offl') && $('offl').classList.contains('on'))) return; offT = setTimeout(() => { offT = 0; if (!wsUp && ws && !ws.final) offShow(); }, 1500); }
@@ -434,7 +435,7 @@ function offShow() {
       <p class="oft">Ulanish uzildi</p><p class="ofs">Qayta ulanmoqda<span class="dts"><i>.</i><i>.</i><i>.</i></span></p>
       <button class="ob pill3 gr" id="ofb">${I('h_refresh', '')} Qayta ulanish</button></div>`;
     document.body.appendChild(o);
-    $('ofb').onclick = () => { hap('medium'); try { const id = lastRoomId(); if (id) sessionStorage.setItem('lastRoom', id); sessionStorage.setItem('autoGo', inGame ? '1' : ''); } catch {} o.classList.add('go'); setTimeout(() => location.reload(), 250); };
+    $('ofb').onclick = () => { hap('medium'); keepRoom(); o.classList.add('go'); setTimeout(() => location.reload(), 250); };
   }
   void o.offsetWidth; o.classList.add('on'); hap('warning', 1);
 }
@@ -604,7 +605,7 @@ function on(m) {
     case 'gesture': onGesture(m); break;
     case 'media': playMedia(m); break;
     case 'rname': if (room && room.hid) { room.name = m.name; hdr(); } break;
-    case 'room': room = m; try { sessionStorage.setItem('lastRoom', m.id); } catch {} room.deco = room.deco || {}; room.lips = room.lips || {}; room.kc = room.kc || {}; kicks = {}; for (const k of m.kicks || []) kicks[k.uid] = { by: k.by, end: Date.now() + k.ms };
+    case 'room': room = m; room.deco = room.deco || {}; room.lips = room.lips || {}; room.kc = room.kc || {}; kicks = {}; for (const k of m.kicks || []) kicks[k.uid] = { by: k.by, end: Date.now() + k.ms };
       $('chat').innerHTML = ''; sys(`🍾 ${m.id}-stolga xush kelibsiz! Navbatingiz kelganda butilkaga bosing.`); pairHide(); clearInterval(ptimer); drawSeats(); botRot = 0; setBottle(0, 0);
       $('btl').style.opacity = 1; $('btl').classList.remove('my'); $('hint').style.display = 'none';
       playMedia(m.media || { stop: 1 }); m.chat.forEach(addMsg); $('newm').classList.remove('on');
@@ -1301,14 +1302,16 @@ const canLock = () => me && ((me.perms || []).includes('lock') || isOwner());
 const canBg = () => me && room && (!room.owner || isOwner() || (me.perms || []).includes('bg'));   // hamma (sotib olingan stolda — egasi)
 $('b4').onclick = e => {
   e.stopPropagation(); const p = $('pop');
-  const it = [['m_msg', "openMsgs('game')", 'Xabarlar', 'bl'], ['m_tab', 'tables()', 'Stollar', 'or'], ['m_inv', 'invite()', 'Taklif', 'gr'], ['m_bon', 'dailyUI()', 'Bonus', 'pk'], ['m_shop', 'shopUI()', 'Shop', 'yl'], ['m_btl', 'bottlesUI()', 'Butilka', 'gr'], ['m_ach', 'ach()', 'Yutuqlar', 'yl'], ['m_vip', 'vipUI()', 'VIP', 'pu'], ['m_rul', 'rules()', 'Qoidalar', 'gy']];
+  // ixcham menyu: stollar — xona raqamida, shop — mrbon balansida, butilka — ☰ chat menyusida, panel — sozlamalarda
+  const it = [['m_msg', "openMsgs('game')", 'Xabarlar', 'bl'], ['m_ach', 'ach()', 'Yutuqlar', 'yl'], ['m_inv', 'invite()', 'Taklif qilish', 'gr'], ['m_vip', 'vipUI()', 'VIP', 'pu'],
+    ['m_bg', 'themeDlg()', 'Fon almashtirish', 'pk'], ['m_rul', 'rules()', 'Qoida', 'gy'], ['m_hlp', 'helpTg()', 'Yordam', 'bl']];
   if (canLock()) it.push([room && room.locked ? 'm_unl' : 'm_lock', "S({t:'lock'})", 'Qulf', 'yl']);
-  if (canBg()) it.push(['m_bg', 'themeDlg()', 'Fon', 'pk']);
-  if (staff()) it.push(['m_pan', 'panel()', 'Panel', 'pu']);
   p.innerHTML = it.map(([k, f, t, c]) => `<button class="pmi" onclick="${f};$('pop').classList.remove('on')"><span class="b3 ${c}${icPicK(k) ? ' pic' : ''}">${ic(k)}</span><small>${t}</small>${k === 'm_msg' && dmUnread ? `<em>${dmUnread > 99 ? '99+' : dmUnread}</em>` : ''}</button>`).join(''); p.classList.toggle('on');
 };
 document.addEventListener('click', e => { if (!e.target.closest('#pop')) $('pop').classList.remove('on'); });
 $('hrt').onclick = () => shop(); $('b1').onclick = () => passUI(); $('b2').onclick = () => wheelUI(); $('b3').onclick = () => ratings(); $('b5').onclick = () => settings(); $('tbn').onclick = () => tables(); $('rf').onclick = () => { S({ t: 'switch' }); hap('light'); };
+// yordam: Telegram guruhi
+function helpTg() { const u = 'https://t.me/thspinsprt'; try { if (tg && tg.openTelegramLink) return tg.openTelegramLink(u); } catch {} window.open(u, '_blank'); }
 // ---- VIP = Telegram Premium (yoki Premium pass): imkoniyatlar jadvali ----
 async function vipUI() {
   const r = await apiF('shop', {}, () => vipUI()), v = !!me.vip, ps = !!me.pass, price = (r.ok && r.pass && r.pass.s) || 500;

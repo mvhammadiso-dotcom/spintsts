@@ -191,7 +191,9 @@ const server = http.createServer(async (req, res) => {
   return require('./static').serve(req, res, PUB, p, MIME, url.search);   // siqish + ETag/304 + versiyali css/js
 });
 
-const wss = new WebSocketServer({ server, path: '/ws', maxPayload: 2048 });
+server.keepAliveTimeout = 120000; server.headersTimeout = 125000;   // Render proksisi eski ulanishni qayta ishlatganda 502/uzilish bo'lmasin
+// katta xabarlar (hello, sovg'alar ro'yxati) siqilib yuboriladi — sekin internetda ham tez
+const wss = new WebSocketServer({ server, path: '/ws', maxPayload: 2048, perMessageDeflate: { threshold: 1024, zlibDeflateOptions: { level: 4 }, serverNoContextTakeover: true, clientNoContextTakeover: true, concurrencyLimit: 8 } });
 wss.on('connection', ws => {
   let bucket = 24, authed = false, pend = false;
   const iv = setInterval(() => { bucket = Math.min(24, bucket + 10); }, 1000);
@@ -207,7 +209,7 @@ wss.on('connection', ws => {
       if (core.isBanned(u) && !core.isAdmin(u.id)) { game.send(ws, { t: 'banned', msg: banMsg(u) }); return ws.close(); }
       if (!u.gender || !(u.age >= 18)) { game.send(ws, { t: 'profile' }); return ws.close(); }
       const SUB = require('./sub');
-      const go = () => { authed = true; clearTimeout(hs); game.connect(ws, u, !!m.noJoin);
+      const go = () => { authed = true; clearTimeout(hs); game.connect(ws, u, !!m.noJoin, +m.room || 0);
         if (SUB.enabled()) SUB.check(u.id).then(s => { if (!s.on || ws.readyState !== 1) return;   // obuna bonusi / taklif
           if (s.got) { game.send(ws, { t: 'hearts', v: s.hearts, d: 0 }); game.send(ws, { t: 'subok', got: s.got, ch: s.ch }); }
           else if (!s.member && !s.unknown) game.send(ws, Object.assign({ t: 'subask' }, s)); }).catch(() => {}); };
@@ -217,6 +219,7 @@ wss.on('connection', ws => {
       }
       return go();
     }
+    if (m.t === 'ping') return game.send(ws, { t: 'pong' });   // ilova ulanish tirikligini tekshiradi
     // har bir xabarda blokni qayta tekshirish
     if (core.isBanned(user(ws.uid)) && !core.isAdmin(ws.uid)) { game.send(ws, { t: 'banned', msg: banMsg(user(ws.uid)) }); return ws.close(); }
     if (m.t === 'spin') game.spin(ws); else if (m.t === 'choice') game.choice(ws, m.v);
@@ -231,7 +234,8 @@ wss.on('connection', ws => {
   ws.on('close', () => { clearInterval(iv); clearInterval(alive); clearTimeout(hs); if (authed) game.disconnect(ws); });
   ws.on('error', () => {});
 });
-server.listen(PORT, '0.0.0.0', () => { console.log('Server: http://localhost:' + PORT); setTimeout(() => temoji.load().catch(() => {}), 2500); });
+process.env.APP_BUILD = require('./static').buildId(PUB);
+server.listen(PORT, '0.0.0.0', () => { console.log('Server: http://localhost:' + PORT); setTimeout(() => require('./static').warm(PUB), 200); setTimeout(() => temoji.load().catch(() => {}), 2500); });
 // reklama: har biri o'z oralig'ida barcha o'yin chatlariga
 setInterval(() => { try { require('./promo').tick(game.bcastAll); } catch (e) { console.error('promo', e.message); } }, 30000).unref();
 if (process.env.RENDER_EXTERNAL_URL) setInterval(() => { fetch(process.env.RENDER_EXTERNAL_URL + '/health').catch(() => {}); }, 9 * 60 * 1000).unref();   // Render bepul rejada uxlab qolmasin

@@ -19,7 +19,7 @@ const nextId = () => { while (core.SPECIAL.includes(rid) || rooms.has(rid)) rid+
 function newRoom(id) {
   id = id || nextId(); const t = db.tables[id] || {};
   const r = { id, seats: Array(SEATS).fill(null), state: 'wait', turn: null, target: null, ch: {}, timer: null, chat: [], deco: {}, lips: {}, kc: {}, kicks: new Map(),
-    locked: !!t.locked, theme: THEMES.includes(t.theme) || (t.theme === 'img' && t.img) ? t.theme : 'auto', img: t.img || '', bottle: core.BOTTLES.some(b => b[0] === t.bottle) ? t.bottle : 'green', btBy: null };
+    locked: !!t.locked, theme: THEMES.includes(t.theme) || (t.theme === 'img' && t.img) ? t.theme : 'auto', img: t.img || '', bottle: core.BOTTLES.some(b => b[0] === t.bottle) ? t.bottle : 'green', btBy: null, thAt: +t.thAt || 0, btAt: +t.btAt || 0 };
   rooms.set(r.id, r); return r;
 }
 const members = r => r.seats.filter(Boolean);
@@ -69,7 +69,7 @@ function join(ws, want, skip) {   // want: stol raqami (raqam orqali kirish — 
     // avval qarama-qarshi jins kutayotgan stolni tanlaymiz
     r = list.find(x => x.state === 'wait' && needG(x) === g) || list[0] || newRoom();
   }
-  const uid = ws.uid, seat = bestSeat(r); r.seats[seat] = uid; ws.room = r.id;
+  const uid = ws.uid, seat = bestSeat(r); r.seats[seat] = uid; ws.room = r.id; ws.roomAt = Date.now();
   if (r.id !== core.CEO_ROOM) { const u = user(uid); u.rt = [r.id, ...(u.rt || []).filter(x => x !== r.id)].slice(0, 10); }   // so'nggi 10 ta stol (maxfiy xona yozilmaydi)
   { const u = user(uid); delete u.deco; delete u.lipsT; delete r.deco[uid]; delete r.lips[uid]; r.kc[uid] = 0; }   // stolga har kirishda toza: sovg'alar va o'pich izlari yo'q
   send(ws, roomState(r)); bcast(r, { t: 'join', seat, p: card(uid), deco: r.deco[uid] || null, lips: r.lips[uid] ? 1 : 0 });
@@ -386,13 +386,14 @@ dm.setInvHook((from, to, id) => {
   const r = rooms.get(id); if (!r || !ceoOpen() || seatOf(r, from) < 0) return { ok: false, msg: "Taklif yuborib bo'lmaydi" };
   return { ok: true, name: core.ceoRoomName() };
 });
-function connect(ws, u, noJoin) {
+function connect(ws, u, noJoin, want) {   // want: qayta ulanganda oxirgi stol (kirish mumkin bo'lsa)
   const old = online.get(u.id); if (old && old !== ws) { send(old, { t: 'kicked', msg: 'Boshqa qurilmadan kirildi' }); old.close(); }
   ws.uid = u.id; online.set(u.id, ws); core.adminDay(u.id);   // admin: yangi kunda balans 11 000
-  send(ws, Object.assign({ t: 'hello', me: Object.assign(card(u.id), { bd: u.bd || '', tour: u.tour || 0 }), gifts: loadGifts(), gestures: gestList(), levels: core.LEVELS, emoji: core.canEmoji(u.id), icons: db.icons || {}, season: core.seasonOf(), sbg: db.seasonBg || {}, promos: require('./promo').active(u.id), mbot: process.env.MUSIC_BOT_TOKEN ? require('./musicbot').botName() : '', blk: u.blk || [], dmu: dm.unreadTotal(u.id) }, imgMaps()));
+  send(ws, Object.assign({ t: 'hello', ver: process.env.APP_BUILD || '', me: Object.assign(card(u.id), { bd: u.bd || '', tour: u.tour || 0, myTh: u.myTh || null, myBt: u.myBt || '' }), gifts: loadGifts(), gestures: gestList(), levels: core.LEVELS, emoji: core.canEmoji(u.id), icons: db.icons || {}, season: core.seasonOf(), sbg: db.seasonBg || {}, promos: require('./promo').active(u.id), mbot: process.env.MUSIC_BOT_TOKEN ? require('./musicbot').botName() : '', blk: u.blk || [], dmu: dm.unreadTotal(u.id) }, imgMaps()));
   if (u.vipMsg) { const on = u.vipMsg === 'on'; delete u.vipMsg; setTimeout(() => notice(ws, on ? '👑 Telegram Premium aniqlandi — siz endi VIPsiz!' : "Telegram Premium tugagan — VIP o'chirildi. Premium pass bilan yana VIP bo'lishingiz mumkin"), 1500); }
   send(ws, costs(u.id));
-  if (!noJoin) join(ws);
+  if (want && !rooms.has(want) && !core.SPECIAL.includes(want)) want = 0;   // stol yopilib ketgan bo'lsa — oddiy tanlov
+  if (!noJoin) join(ws, want || 0);
 }
 function disconnect(ws) { if (ws.uid && online.get(ws.uid) === ws) online.delete(ws.uid); leave(ws); }
 core.setHooks(uid => { const ws = online.get(String(uid)); if (ws) { send(ws, { t: 'banned' }); ws.close(); } }, () => online.size, (uid, o) => send(online.get(String(uid)), o),
@@ -412,27 +413,40 @@ function list(uid) {
   return { ceo: core.isSuper(uid) || open ? { id: core.CEO_ROOM, name: core.ceoRoomName(), n: cr ? members(cr).length : 0, open: open ? 1 : 0, own: core.isSuper(uid) ? 1 : 0 } : undefined, rooms: rs.filter(r => !core.SPECIAL.includes(r.id) && r.id !== core.CEO_ROOM).map(r => ({ id: r.id, n: members(r).length, locked: r.locked, ban: !!banLeft(uid, r.id) })).sort((a, b) => a.id - b.id),
     special: core.SPECIAL.filter(id => id === 7 || core.tableFree(id) || core.onSale(id)).map(id => { const r = rooms.get(id), t = db.tables[id] || {}; return { id, vip: id === 7, n: r ? members(r).length : 0, price: id === 7 ? 0 : core.TPRICE[id], owner: t.owner ? (ownerOf(id) || {}).name || 'Egasi' : null, mine: !!(t.owner && String(t.owner) === String(uid)), can: !access(uid, id), locked: r ? r.locked : !!t.locked, sold: id === 7 || core.tableFree(id) }; }) };
 }
+const ROOM_HOP = Math.max(0, +(process.env.ROOM_HOP_SEC ?? 10)) * 1000;
 function switchRoom(ws, id) {
   const cur = ws.room; id = +id || 0;
   if (id && id === cur) return;
+  const wait = cur ? Math.ceil((ROOM_HOP - (Date.now() - (ws.roomAt || 0))) / 1000) : 0;   // stolga kirgach 10 soniya boshqasiga o'tib bo'lmaydi
+  if (wait > 0) return notice(ws, `⏳ Boshqa stolga ${wait} soniyadan keyin o'tish mumkin`);
   if (id) { const why = access(ws.uid, id); if (why) return notice(ws, why); const r = rooms.get(id); if (r && members(r).length >= SEATS) return notice(ws, "Stol to'lgan"); if (!r && !core.SPECIAL.includes(id) && !(id >= 1 && id <= 999999) && !(id === core.CEO_ROOM && ceoHost(ws.uid))) return notice(ws, "Stol raqami noto'g'ri"); }
   leave(ws); join(ws, id || 0, cur);
 }
 function canManage(ws, perm) { const r = rooms.get(ws.room); if (!r) return null; const t = db.tables[r.id]; return (core.can(ws.uid, perm) || (t && String(t.owner) === ws.uid)) ? r : null; }
-function persist(r) { if (core.SPECIAL.includes(r.id)) { db.tables[r.id] = Object.assign(db.tables[r.id] || {}, { locked: r.locked, theme: r.theme, img: r.img || '', bottle: r.bottle || 'green' }); touch(); } }
+function persist(r) { if (core.SPECIAL.includes(r.id)) { db.tables[r.id] = Object.assign(db.tables[r.id] || {}, { locked: r.locked, theme: r.theme, img: r.img || '', bottle: r.bottle || 'green', thAt: r.thAt || 0, btAt: r.btAt || 0 }); touch(); } }
 function lock(ws) { const r = canManage(ws, 'lock'); if (!r) return notice(ws, "Ruxsat yo'q"); r.locked = !r.locked; persist(r); bcast(r, { t: 'lock', locked: r.locked }); }
 // stol foni: hamma o'zgartira oladi (sotib olingan stolda — egasi va adminlar). Rasm: Premium pass / admin / creator
 const lastTh = new Map();
 function theme(ws, m) {
-  const r = rooms.get(ws.room); if (!r) return; const t = db.tables[r.id], u = user(ws.uid);
+  const u = user(ws.uid), now = Date.now();
+  if (m.for === 'me') {   // o'zim uchun: faqat shu o'yinchi ko'radi (hamma stolda), boshqalarga ta'sir qilmaydi
+    if (m.theme === 'reset') { u.myTh = null; touch(); return send(ws, { t: 'myth', th: null }); }
+    if (!core.isAdmin(ws.uid) && now - (lastTh.get(ws.uid + 'm') || 0) < 1500) return notice(ws, 'Biroz kuting'); lastTh.set(ws.uid + 'm', now);
+    if (m.theme === 'img') {
+      if (!(core.isAdmin(ws.uid) || core.hasPass(u))) return notice(ws, "🔒 Rasm qo'yish faqat Premium pass, admin va creator uchun");
+      const img = String(m.img || ''); if (!require('./media').bgOk(img)) return notice(ws, 'Rasm topilmadi'); u.myTh = { theme: 'img', img };
+    } else { if (!THEMES.includes(m.theme)) return; u.myTh = { theme: m.theme, img: '' }; }
+    touch(); return send(ws, { t: 'myth', th: u.myTh });
+  }
+  const r = rooms.get(ws.room); if (!r) return; const t = db.tables[r.id];
   if (t && t.owner && String(t.owner) !== ws.uid && !core.can(ws.uid, 'bg')) return notice(ws, "Bu stol foni faqat egasi tomonidan o'zgartiriladi");
-  const now = Date.now(); if (!core.isAdmin(ws.uid) && now - (lastTh.get(ws.uid) || 0) < 4000) return notice(ws, 'Biroz kuting'); lastTh.set(ws.uid, now);
+  if (!core.isAdmin(ws.uid) && now - (lastTh.get(ws.uid) || 0) < 4000) return notice(ws, 'Biroz kuting'); lastTh.set(ws.uid, now);
   if (m.theme === 'img') {
     if (!(core.isAdmin(ws.uid) || core.hasPass(u))) return notice(ws, "🔒 Rasm qo'yish faqat Premium pass, admin va creator uchun");
     const img = String(m.img || ''); if (!require('./media').bgOk(img)) return notice(ws, 'Rasm topilmadi');
     r.theme = 'img'; r.img = img;
   } else { if (!THEMES.includes(m.theme)) return; r.theme = m.theme; r.img = ''; }
-  persist(r); bcast(r, { t: 'theme', theme: r.theme, img: r.img || '', by: u.name });
+  r.thAt = r.theme === 'auto' ? 0 : now; persist(r); bcast(r, { t: 'theme', theme: r.theme, img: r.img || '', by: u.name });
 }
 // stol butilkasi: mrbon evaziga tanlanadi, stoldagi hamma o'yinchi uchun bir xil. Qo'ygan odamdan boshqasi BOTTLE_LOCK (2 daq) o'tgach almashtira oladi
 const BT_LOCK = (+process.env.BOTTLE_LOCK || 120) * 1000;
@@ -454,6 +468,14 @@ function bottlePrice(uid, map) {
   return { ok: true, msg: n ? `🍾 ${n} ta butilka narxi saqlandi` : "O'zgarish yo'q", list: L };
 }
 function bottle(ws, m) {
+  if (m.for === 'me') {   // o'zim uchun: faqat o'zimga ko'rinadi, barcha stollarda; qaytarish bepul
+    const u = user(ws.uid); if (!m.k || m.k === 'reset') { u.myBt = ''; touch(); return send(ws, { t: 'mybt', k: '' }); }
+    const b = core.BOTTLES.find(x => x[0] === String(m.k)); if (!b) return notice(ws, 'Butilka topilmadi'); if (u.myBt === b[0]) return notice(ws, 'Bu butilka allaqachon sizda');
+    const cost = core.isAdmin(ws.uid) ? 0 : core.btPrice(b);
+    if ((u.hearts || 0) < cost) return send(ws, { t: 'notice', shop: 1, msg: `💔 Mrbon yetarli emas (❤ ${cost} kerak)` });
+    if (cost) { u.hearts -= cost; send(ws, { t: 'hearts', v: u.hearts, d: -cost }); }
+    u.myBt = b[0]; touch(); return send(ws, { t: 'mybt', k: b[0], n: b[1] });
+  }
   const r = rooms.get(ws.room); if (!r) return; const b = core.BOTTLES.find(x => x[0] === String(m.k || '')); if (!b) return notice(ws, 'Butilka topilmadi');
   if (r.bottle === b[0]) return notice(ws, 'Bu butilka allaqachon stolda');
   const u = user(ws.uid), now = Date.now(), staff = core.isAdmin(ws.uid);
@@ -461,7 +483,24 @@ function bottle(ws, m) {
   const cost = staff ? 0 : core.btPrice(b);
   if ((u.hearts || 0) < cost) return send(ws, { t: 'notice', shop: 1, msg: `💔 Mrbon yetarli emas (❤ ${cost} kerak)` });
   if (cost) { u.hearts -= cost; send(ws, { t: 'hearts', v: u.hearts, d: -cost }); }
-  r.bottle = b[0]; r.btBy = { id: ws.uid, name: u.name, until: now + BT_LOCK }; persist(r); touch();
+  r.bottle = b[0]; r.btBy = { id: ws.uid, name: u.name, until: now + BT_LOCK }; r.btAt = b[0] === 'green' ? 0 : now; persist(r); touch();
   bcast(r, { t: 'bottle', k: b[0], n: b[1], by: u.name, uid: ws.uid, left: BT_LOCK });
 }
-module.exports = { bcastAll, ceoOpen, ceoRename, ceoRecheck, itemsGet, itemsSave, imgMaps, giftPrice, bottlePrice, bottle, recent, media, mediaStop, mediaEnd, gift, gesture, kick, save, list, switchRoom, lock, theme, access, connect, disconnect, spin, choice, chat, send, online, leave, join, rooms };
+// «barcha uchun» qo'yilgan fon va butilka: 24 soat hech kim o'zgartirmasa — stol o'z foni (fasl foni) va oddiy butilkaga qaytadi (sotib olingan stollardan tashqari)
+const RESET_MS = Math.max(1 / 3600, +(process.env.TABLE_RESET_H || 24)) * 3600 * 1000;
+function resetTick(now = Date.now()) {
+  const owned = id => { const t = db.tables[id]; return !!(t && t.owner); };
+  for (const r of rooms.values()) {
+    if (owned(r.id)) continue;
+    if (r.theme !== 'auto') { if (!r.thAt) r.thAt = now; else if (now - r.thAt >= RESET_MS) { r.theme = 'auto'; r.img = ''; r.thAt = 0; persist(r); bcast(r, { t: 'theme', theme: 'auto', img: '', auto: 1 }); } }
+    if (r.bottle !== 'green') { if (!r.btAt) r.btAt = now; else if (now - r.btAt >= RESET_MS) { r.bottle = 'green'; r.btBy = null; r.btAt = 0; persist(r); const g = core.BOTTLES.find(x => x[0] === 'green'); bcast(r, { t: 'bottle', k: 'green', n: g ? g[1] : '', auto: 1 }); } }
+  }
+  for (const [id, t] of Object.entries(db.tables || {})) {   // hozir bo'sh (xotirada yo'q) stollar
+    if (rooms.has(+id) || t.owner) continue; let ch = false;
+    if (t.theme && t.theme !== 'auto') { if (!t.thAt) { t.thAt = now; ch = true; } else if (now - t.thAt >= RESET_MS) { t.theme = 'auto'; t.img = ''; t.thAt = 0; ch = true; } }
+    if (t.bottle && t.bottle !== 'green') { if (!t.btAt) { t.btAt = now; ch = true; } else if (now - t.btAt >= RESET_MS) { t.bottle = 'green'; t.btAt = 0; ch = true; } }
+    if (ch) touch();
+  }
+}
+setInterval(resetTick, Math.max(1, +(process.env.TABLE_RESET_TICK_S || 300)) * 1000).unref();
+module.exports = { resetTick, bcastAll, ceoOpen, ceoRename, ceoRecheck, itemsGet, itemsSave, imgMaps, giftPrice, bottlePrice, bottle, recent, media, mediaStop, mediaEnd, gift, gesture, kick, save, list, switchRoom, lock, theme, access, connect, disconnect, spin, choice, chat, send, online, leave, join, rooms };

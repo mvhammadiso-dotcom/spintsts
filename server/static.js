@@ -36,12 +36,29 @@ function serve(req, res, pub, p, mime, query) {
     let c; try { c = entry(f, st, isIdx ? indexT(pub) : null); } catch { res.writeHead(404); return res.end('404'); }
     h.ETag = c.etag; h.Vary = 'Accept-Encoding';
     if (req.headers['if-none-match'] === c.etag) { res.writeHead(304, h); return res.end(); }
-    const ae = String(req.headers['accept-encoding'] || ''); let b = c.body;
-    if (b.length > 600) {
-      if (/\bbr\b/.test(ae)) { c.br = c.br || zlib.brotliCompressSync(c.body, { params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 10, [zlib.constants.BROTLI_PARAM_SIZE_HINT]: c.body.length } }); b = c.br; h['Content-Encoding'] = 'br'; }
-      else if (/\bgzip\b/.test(ae)) { c.gz = c.gz || zlib.gzipSync(c.body, { level: 9 }); b = c.gz; h['Content-Encoding'] = 'gzip'; }
-    }
-    h['Content-Length'] = b.length; res.writeHead(200, h); res.end(req.method === 'HEAD' ? undefined : b);
+    const ae = String(req.headers['accept-encoding'] || ''), enc = c.body.length > 600 ? (/\bbr\b/.test(ae) ? 'br' : /\bgzip\b/.test(ae) ? 'gzip' : '') : '';
+    const end = b => { h['Content-Length'] = b.length; res.writeHead(200, h); res.end(req.method === 'HEAD' ? undefined : b); };
+    if (!enc) return end(c.body);
+    pack(c, enc).then(z => { if (z) h['Content-Encoding'] = enc; end(z || c.body); });
   });
 }
-module.exports = { serve };
+// siqish alohida oqimda (asinxron) — katta fayl siqilayotganda server boshqa so'rovlarni kutib qolmaydi
+function pack(c, enc) {
+  const k = enc === 'br' ? 'brP' : 'gzP';
+  return c[k] || (c[k] = new Promise(ok => enc === 'br'
+    ? zlib.brotliCompress(c.body, { params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 10, [zlib.constants.BROTLI_PARAM_SIZE_HINT]: c.body.length } }, (e, z) => ok(e ? null : z))
+    : zlib.gzip(c.body, { level: 9 }, (e, z) => ok(e ? null : z))));
+}
+// ishga tushganda asosiy fayllarni oldindan siqib qo'yamiz — birinchi kirgan ham tez ochadi
+function warm(pub) {
+  let n = 0; const walk = d => { let l = []; try { l = fs.readdirSync(path.join(pub, d), { withFileTypes: true }); } catch {} for (const e of l) { const r = path.join(d, e.name);
+    if (e.isDirectory()) { if (/^(js|css)$/.test(r)) walk(r); } else if (/\.(js|css)$/.test(e.name)) { try { const f = path.join(pub, r), c = entry(f, fs.statSync(f)); if (c.body.length > 600) { pack(c, 'br'); pack(c, 'gzip'); n++; } } catch {} } } };
+  walk('js'); walk('css'); return n;
+}
+// ilova versiyasi: js/css/html o'zgarsa o'zgaradi — ochiq ilovalar yangi versiyani darhol oladi
+function buildId(pub) {
+  const parts = []; const walk = d => { let l = []; try { l = fs.readdirSync(path.join(pub, d), { withFileTypes: true }); } catch {} for (const e of l.sort((a, b) => a.name < b.name ? -1 : 1)) { const r = path.join(d, e.name);
+    if (e.isDirectory()) { if (/^(js|css)$/.test(r)) walk(r); } else if (/\.(js|css|html)$/.test(e.name)) { try { parts.push(r + ':' + hash(fs.readFileSync(path.join(pub, r)))); } catch {} } } };
+  walk('.'); walk('js'); walk('css'); return hash(Buffer.from(parts.join('|')));
+}
+module.exports = { serve, warm, buildId };

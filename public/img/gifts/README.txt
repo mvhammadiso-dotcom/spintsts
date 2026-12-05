@@ -35,3 +35,5 @@ sakrab-sakrab boradi, har sakrashda "vaq" ovozi (g070_2_s4_hop.png). Avatarda bi
 Eski nom -> yangi nom: server/gifts_renamed.json (creator o'rnatgan narx va rasmlar avtomatik yangi nomga ko'chadi).
 2026-12 (2-qism): yana 89 ta sovg'a almashtirildi, 86 ta yangi (g176–g261). Ochilish shartlari kodda cho'ziladi: fayl nomidagi s/k pog'onasi
   → kamida 10 000 (+2 000 har pog'ona). Masalan k12 → 💋10 000, s4 → ⭐10 000, k332 → 💋90 000.
+2026-12 (3-qism): 34 ta eski rasm yangilandi (bayroqlar, kepkalar, kuz bargi/gulchambari, uzuklar, kokteyllar, shlyapalar, choy...), 9 ta yangi: g262–g270
+  (Tojikiston kepkasi, Daiquiri, Martini, romantik sham, shar, 4 rangli tosh — «_stk», profilga yopishadi).

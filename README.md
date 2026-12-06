@@ -404,3 +404,13 @@ Admin/creator menyusi botda: /admin, /creator; o'yinda ☰ → 🛡 panel.
   (yarim chizilgan rasm chiqmaydi), xato yoki osilib qolsa o'zi qayta so'raydi. Rasm versiyasi — mazmun xeshi: deploy'dan keyin rasmlar qayta yuklanmaydi.
   Oldindan yuklash navbat bilan (6 ta, tokcha ochiq bo'lsa 2 ta; sekin internetda 1 ta). Avatar rasmi kelmasa — ism harfi ko'rinadi.
 - **Mavsumiy pass** jadvali (BEPUL · Sana · PREMIUM) yana ustunlar bo'yicha tekis.
+
+## Tezlik, klaviatura, markazlash, creator chat (2026-12, 8-qism)
+- **Qotish tuzatildi**: taymerning yuzdan bir soniyalari endi CSS animatsiya (raqamlar tasmasi) — har kadrda JS/layout yo'q.
+  Bo'sh stolda asosiy oqim yuki ~390 → ~45 ms/s (4× sekinlashtirilgan protsessorda).
+- **Yozish paytida stol kichraymaydi**: klaviatura ochilsa stol balandligi muzlatiladi, chat va yozish qatori stolning pastki qismi ustida turadi.
+- **Butilka har doim markazda**: quti nisbati qat'iy (1:3.04), rasm ichida o'rtada; markazdan qochgan butilka rasmlari (frost, globe, knit, maple, potion, sakura, disco, chortoq, redbull) to'g'rilandi.
+  Fasl likopchalari (kuz, qish, bahor, yangi yil) aniq markazga surildi; «deco» fonining doirasi butilka markaziga moslanadi.
+- **Creator uchun «💬 Chatga o'tish»** (profil oynasining eng pastida): username bo'lsa — Telegram'da to'g'ridan-to'g'ri shaxsiy chat;
+  bo'lmasa — bot creator'ga «Shaxsiy chatga o'tish» tugmasini yuboradi (`/api/tgchat`, faqat creator).
+- **❤️ Love fon** (Fonni almashtirish ro'yxatida): qizil fon, oq «XO» va yuraklar; butilka ostida tinch doira — butilka yaxshi ko'rinadi.

@@ -1823,7 +1823,7 @@ function hbClock() {
   const live = !!(HBS && room && inGame && ws && wsUp), now = Date.now();
   if (HBS && HBS.ot !== hbSync.base) hbSync = { base: HBS.ot, ot: HBS.ot || 0, at: now, run: live };
   if (hbSync.run) hbSync.ot += (now - hbSync.at) / 1000; hbSync.at = now; hbSync.run = live;
-  const e = $('hbc'); if (e) e.hidden = !HBS; tmrRow(); clkHb();
+  const e = $('hbc'); if (e) e.hidden = !HBS; tmrRow(); clkHb(); if (HBV && $('hbring')) hbRing();
 }
 // tez soat 00:00:00:00 — soat:daqiqa:soniya matni soniyada BIR marta yangilanadi (soniya chegarasiga moslab),
 // yuzdan birlar esa CSS animatsiya (raqamlar tasmasi, transform) — JS ham, layout ham ishlamaydi: o'yin qotmaydi
@@ -1851,21 +1851,48 @@ document.addEventListener('visibilitychange', () => { clkHb(); clkFr(); });
 function tmrRow() { const on = !!($('hbc') && !$('hbc').hidden) || !!($('frc') && !$('frc').hidden), g = $('game'); if (g && g.classList.contains('tmro') !== on) g.classList.toggle('tmro', on); }
 setInterval(hbClock, 1000);
 function hbOpenAuto() { if (!inGame || !$('game').classList.contains('on')) return setTimeout(hbOpenAuto, 300); whenFree(() => hbUI()); }   // kirishda birinchi — soat bonusi (kunlik bonus undan keyin)
+// ⏱ Soat bonusi oynasi: markazda — sekundomer siferblati (1/3/6 soat belgilari halqada), ostida pog'onalar yo'li,
+// pastda — kunlik faollik bellashuvi (shohsupa + ro'yxat)
+let HBV = null;   // ochiq oyna ma'lumoti (halqa va "keyingi bonus" har soniyada yangilanadi)
+const hbNum = n => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+const hbLeft = sec => { sec = Math.max(0, Math.ceil(sec / 60)); const h = Math.floor(sec / 60), m = sec % 60; return h ? (m ? `${h} soat ${m} daq` : `${h} soat`) : `${m} daq`; };
+function hbRing() {
+  const v = HBV, svg = $('hbring'); if (!v || !svg) return; const ot = hbSync.ot + (hbSync.run ? (Date.now() - hbSync.at) / 1000 : 0), L = v.last * 3600, C = 2 * Math.PI * 86;
+  svg.querySelector('.pr').style.strokeDashoffset = C * (1 - Math.min(1, ot / L));
+  v.tiers.forEach(([h], i) => { const n = svg.querySelector(`.nd${i}`); if (n) n.classList.toggle('on', ot >= h * 3600 || !!(v.otG & (1 << i))); });
+  const nx = v.tiers.findIndex(([h], i) => !(v.otG & (1 << i)) && ot < h * 3600), e = $('hbnx'); if (!e) return;
+  const t = nx < 0 ? '<b>Hammasi olindi</b><small>Ertaga yana</small>' : `<b>+${hbNum(v.tiers[nx][1])} mrbon</b><small>${hbLeft(v.tiers[nx][0] * 3600 - ot)} qoldi</small>`;
+  if (e.innerHTML !== t) { e.innerHTML = t; e.classList.toggle('done', nx < 0); }
+  v.tiers.forEach(([h], i) => { const st = $('hbs' + i); if (!st) return; const got = !!(v.otG & (1 << i)) || ot >= h * 3600, x = got ? 'Olindi' : i === nx ? hbLeft(h * 3600 - ot) + ' qoldi' : 'Kutilmoqda';
+    if (st.textContent !== x) st.textContent = x; st.parentNode.classList.toggle('ok', got); st.parentNode.classList.toggle('nx', i === nx); });
+}
 async function hbUI() {
-  const r = await api('hb'); if (!r.ok) return toast(r.msg || 'Xato'); HBS = Object.assign(HBS || {}, r.me); const c = r.cfg, st = r.me, last = c.tiers[c.tiers.length - 1];
-  const tier = ([h, mb], i) => { const need = h * 3600, got = st.otG & (1 << i), pc = Math.min(100, Math.round(st.ot / need * 100));
-    return `<div class="hbt${got ? ' ok' : ''}"><div class="hbth"><b>${hrsTxt(h)}</b><span>+${fmtK(mb)} mrbon${i === c.tiers.length - 1 && c.free ? ` · 🎉 ${c.free} daq bepul` : ''}</span><i>${got ? '✓' : pc + '%'}</i></div><div class="bb"><i style="width:${pc}%"></i></div></div>`; };
-  modal(`<div class="hbw"><p class="mt">⏱ Soat bonusi</p>
-    <div class="hbme"><span class="hbclk">⏱</span><div><small>Bugun o'yinda</small><b id="hbot"></b></div></div>
-    ${c.tiers.map(tier).join('')}
-    <p class="hint2">Stolda o'tirgan har daqiqa hisoblanadi; pog'onaga yetishingiz bilan mrbon o'zi tushadi. Har kuni 00:00 da yangidan.</p>
-    <div class="sec">🏆 Faollik bellashuvi — bugun</div>
-    <div class="hbpts">${[['💬', 'Chatda xabar', c.pts.chat], ['🎵', "Musiqa qo'yish", c.pts.music], ['🎬', "Video qo'yish", c.pts.video], ['🪙', 'Mrcoin ishlatish', c.pts.coin]].map(([e, t, v]) => `<span>${emoImg(e)} ${t} <b>+${v}</b></span>`).join('')}</div>
-    <div class="hbmy"><b>Siz: ${fmtK(st.ap)} ball${st.rank ? ` · ${st.rank}-o'rin` : ''}</b><small>⏳ <span id="lgcd">${cdTxt(r.end)}</span> · TOP 10 qo'shimcha mrbon oladi</small></div>
-    ${r.top.map(p => `<div class="lr${p.r <= 3 ? ' t3' : ''}">${av(p)}<div class="n"><span class="rno">${p.r <= 3 ? medImg(p.r, 'medl') : p.r}</span> ${esc(p.name)}</div><div class="v lgv">${fmtK(p.v)}<small>+${fmtK(c.rank[p.r - 1] || 0)}</small></div></div>`).join('') || `<p class="lgemp">Bugun hali hech kim ball yig'madi — birinchi bo'ling!</p>`}
-    <div class="hbrw">${c.rank.map((v, i) => `<span>${i + 1}-o'rin <b>+${fmtK(v)}</b></span>`).join('')}</div>
-    <button class="ob pill3 gr" onclick="closeM()">Davom etish</button></div>`);
-  lgData = { end: r.end }; clearInterval(lgTick.t); lgTick.t = setInterval(lgTick, 1000); hbClock();
+  const r = await api('hb'); if (!r.ok) return toast(r.msg || 'Xato'); HBS = Object.assign(HBS || {}, r.me); const c = r.cfg, st = r.me;
+  const last = c.tiers[c.tiers.length - 1][0], C = 2 * Math.PI * 86; HBV = { tiers: c.tiers, last, otG: st.otG };
+  // halqa: 0 soat — tepada, soat yo'nalishida; har soatda kichik chiziq, pog'onalarda sovg'a tugunchasi
+  const pt = (h, R) => { const a = (h / last) * 2 * Math.PI - Math.PI / 2; return [110 + R * Math.cos(a), 110 + R * Math.sin(a)]; };
+  const ticks = Array.from({ length: Math.floor(last) }, (_, i) => { const [x1, y1] = pt(i + 1, 70), [x2, y2] = pt(i + 1, 76); return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/>`; }).join('');
+  const nodes = c.tiers.map(([h], i) => { const [x, y] = pt(h, 86); return `<g class="nd nd${i}" transform="translate(${x} ${y})"><circle r="15"/><text y="5">${i + 1}</text></g>`; }).join('');
+  const tier = ([h, mb], i) => `<div class="hbs${i === c.tiers.length - 1 ? ' fin' : ''}"><i class="dot">${i + 1}</i><b>${hrsTxt(h)}</b><span class="mb">+${hbNum(mb)}</span>${i === c.tiers.length - 1 && c.free ? `<span class="fr">+${c.free} daq bepul</span>` : ''}<small id="hbs${i}"></small></div>`;
+  const R = c.rank || [], top = r.top || [], P = [top[1], top[0], top[2]];
+  const pod = [2, 1, 3].map((n, k) => { const p = P[k]; return `<div class="pd p${n}">${p ? `<div class="pa">${av(p)}${medImg(n, 'pm')}</div><div class="pn">${esc(p.name)}</div><div class="pv">${hbNum(p.v)} ball</div>` : `<div class="pa ghost"><div class="ph"></div>${medImg(n, 'pm')}</div><div class="pn">Bo'sh</div><div class="pv">—</div>`}<div class="st"><b>+${fmtK(R[n - 1] || 0)}</b><small>mrbon</small></div></div>`; }).join('');
+  const rest = top.slice(3).map(p => `<div class="hr${p.id === me.id ? ' me' : ''}"><span class="rk">${p.r}</span>${av(p)}<span class="nm2">${esc(p.name)}</span><span class="pt">${hbNum(p.v)}</span><span class="rw">+${fmtK(R[p.r - 1] || 0)}</span></div>`).join('');
+  const meRow = st.rank && st.rank <= 10 ? '' : `<div class="hr me"><span class="rk">${st.rank || '—'}</span>${av(me)}<span class="nm2">Siz</span><span class="pt">${hbNum(st.ap)}</span><span class="rw">${st.ap ? 'TOP 10 ga kiring' : 'Hali ball yo\'q'}</span></div>`;
+  const rules = [['💬', 'Xabar', c.pts.chat], ['🎵', 'Musiqa', c.pts.music], ['🎬', 'Video', c.pts.video], ['🪙', 'Mrcoin', c.pts.coin]].map(([e, t, v]) => `<div class="ru">${emoImg(e)}<b>+${v}</b><small>${t}</small></div>`).join('');
+  modal(`<div class="hb2"><p class="mt">Soat bonusi</p>
+    <div class="dial"><svg id="hbring" viewBox="0 0 220 220" aria-hidden="true"><defs><linearGradient id="hbg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffc94d"/><stop offset="1" stop-color="#ff7a45"/></linearGradient><radialGradient id="hbf" cx="50%" cy="42%" r="62%"><stop offset="0" stop-color="#352a6e"/><stop offset="1" stop-color="#17122f"/></radialGradient></defs>
+      <circle class="face" cx="110" cy="110" r="102"/><circle class="tr" cx="110" cy="110" r="86"/><g class="tk">${ticks}</g>
+      <circle class="pr" cx="110" cy="110" r="86" stroke-dasharray="${C}" stroke-dashoffset="${C}" transform="rotate(-90 110 110)"/>${nodes}</svg>
+      <div class="dc"><small>Bugun stolda</small><b id="hbot"></b><span id="hbnx"></span></div></div>
+    <div class="hbpath">${c.tiers.map(tier).join('')}</div>
+    <p class="hbnote">Stolda o'tirgan har daqiqa hisoblanadi, bonus o'zi tushadi. Har kuni 00:00 da hisob yangidan boshlanadi.</p>
+    <div class="hbsec"><b>Faollik bellashuvi</b><span>⏳ <span id="lgcd">${cdTxt(r.end)}</span></span></div>
+    <div class="rules">${rules}</div>
+    <div class="pod">${pod}</div>
+    ${rest}${meRow}
+    ${top.length ? '' : `<p class="hbemp">Bugun hali hech kim ball yig'madi. Chatda yozing yoki musiqa qo'ying — birinchi bo'ling!</p>`}
+    <button class="ob pill3 gr" onclick="closeM()">Davom etish</button></div>`, 'hbm');
+  lgData = { end: r.end }; clearInterval(lgTick.t); lgTick.t = setInterval(lgTick, 1000); hbClock(); hbRing();
 }
 // bepul vaqt: yuqori qatorda soat sanaydi
 function frcTick() {

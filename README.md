@@ -427,3 +427,11 @@ Admin/creator menyusi botda: /admin, /creator; o'yinda ☰ → 🛡 panel.
 - **Tokcha**: Gifts va MrGifts boshida — Musiqa, Video, O'pish, Pomidor. Bottles'da Musiqa/Video yo'q.
 - **Noir, Zumrad, Safir, Ametist, Bordo** va boshqa fonlarning nur doirasi butilka markaziga moslanadi.
 - **Shaxsiy xabarlar**: yozish qatori bitta toza panel (ilova, matn, ovoz alohida fonlarsiz); rasmni ochganda «⬇ Rasmni saqlash».
+
+## Soat bonusi oynasi, X qalpog'i, yorug' rejim (2026-12, 10-qism)
+- **Soat bonusi oynasi qayta chizildi**: markazda sekundomer siferblati — bugungi vaqt (00:00:00:00), 6 soatlik halqa
+  (to'lib boradi), 1/3/6 soat tugunchalari (olinganda yashil), ichida «keyingi bonus: +X mrbon · N daq qoldi».
+  Ostida pog'onalar yo'li 1 → 2 → 3 (Olindi / qoldi / Kutilmoqda). Faollik bellashuvi: ball qoidalari, TOP 3 shohsupa
+  (har o'rinning mrbon mukofoti bilan), 4–10 ro'yxat, o'zingiz TOP 10 da bo'lmasangiz — «Siz» qatori.
+- **X tugmasi**: fasl qalpog'i (qor, gul, barg) endi X ga yopishib turadi (umumiy `.b3:after` uslubi qalpoqni ezib, ajratib qo'yardi).
+- **Yorug' rejim birinchi**: sahifa ochilishi bilanoq yorug' (qorong'i «chaqnash» yo'q); qorong'ini tanlaganlarga — darhol qorong'i.

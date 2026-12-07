@@ -35,6 +35,7 @@ const server = http.createServer(async (req, res) => {
     const A = /^[\w.-]+\.(mp3|ogg|m4a|wav|aac)$/i; let l = [];
     try { l = fs.readdirSync(path.join(PUB, 'sfx')).filter(f => A.test(f)); } catch {}
     try { l = l.concat(fs.readdirSync(path.join(PUB, 'sfx', 'gifts')).filter(f => A.test(f)).map(f => 'gifts/' + f)); } catch {}
+    l = l.map(f => { try { return f + '?v=' + require('./static').fileHash(path.join(PUB, 'sfx', f)).slice(0, 8); } catch { return f; } });   // ovoz almashsa — kesh yangilanadi
     return json(res, l); }
   if (url.pathname === '/temoji-list') { temoji.list().then(l => json(res, l)).catch(() => json(res, [])); return; }
   if (url.pathname.startsWith('/temoji/')) { const k = url.pathname.slice(8).replace(/\.json$/, '');

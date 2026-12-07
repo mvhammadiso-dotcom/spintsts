@@ -480,25 +480,34 @@ function layout() {
   const t = $('tbl'), W = t.clientWidth, H = t.clientHeight; if (!W || !H) return;
   t.style.setProperty('--ss', Math.max(30, Math.min(W * .2175, H * .205 - 16, 105)) + 'px');   // profillar 1.5× (10 → 15); balandlik yetmasa — ism sig'adigan qilib   // past stolda ham ism va o'rindiqlar ustma-ust tushmasin
   t.style.setProperty('--fw', Math.min(W * .5, H * .6, 250) + 'px');
-  const bw = Math.max(18, Math.min(W * .083, H * .086, 42)), b = $('btl'); b.style.width = bw + 'px'; b.style.marginLeft = -bw / 2 + 'px'; b.style.marginTop = -(bw * 3.04) / 2 + 'px';   // butilka ~15% kattaroq
+  const bw = Math.max(18, Math.min(W * .083, H * .086, 42)), b = $('btl'); b.style.width = bw + 'px'; b.style.marginLeft = -bw / 2 + 'px'; b.style.marginTop = -(bw * 3.04) / 2 + 'px'; b.style.height = bw * 3.04 + 'px';   // quti balandligi aniq (eski WebView'da aspect-ratio bo'lmasa ham butilka markazda)
   // fon doirasi (deco) butilka markaziga moslanadi: stol tepadan surilgan bo'lsa ham doira — aynan butilka atrofida
   const tw = $('tw'), cx = t.offsetLeft + W / 2, cy = t.offsetTop + H * .545, TH = tw.clientHeight || H;
   tw.style.setProperty('--bcx', cx + 'px'); tw.style.setProperty('--bcy', cy + 'px'); tw.style.setProperty('--fwp', Math.min(W * .5, H * .6, 250) + 'px'); tw.style.setProperty('--dsz', Math.max(TH * 1.15, cy * 2, (TH - cy) * 2, tw.clientWidth) + 'px');
-  if (room && room.state === 'turn') hint(room.turn); stPos();
+  if (room && room.state === 'turn') hint(room.turn); stPos(); geoReset();
 }
 try { new ResizeObserver(layout).observe($('tbl')); } catch { addEventListener('resize', layout); }
+// o'rindiqlar: faqat O'ZGARGAN o'rindiq qayta chiziladi (har raunddan keyin 12 tasini qaytadan qurish qotishga sabab edi)
 function drawSeats() {
-  const t = $('tbl'); t.querySelectorAll('.seat').forEach(e => e.remove()); seatEls = [];
-  const prev = drawSeats.p || {}, cur = {};
+  const t = $('tbl'), old = seatEls.filter(e => e && e.isConnected && e.parentNode === t); seatEls = [];
+  const prev = drawSeats.p || {}, cur = {}, byIx = []; old.forEach(e => { if (e._ix !== undefined) byIx[e._ix] = e; });
+  t.querySelectorAll('.seat').forEach(e => { if (!old.includes(e)) e.remove(); });
   room.seats.forEach((p, i) => {
-    const e = document.createElement('div'); if (p) cur[p.id] = 1;
-    e.className = 'seat' + (p ? '' : ' empty') + (p && !prev[p.id] ? ' nw' : '') + (p && p.vip ? ' vip' : '') + (p && frameOk(p.frame) ? ' hasfr' + (frameRound(p.frame) ? ' fround' : '') + (frameNamed(p.frame) ? ' fnamed' : '') : '');
-    if (p && vipHide.has(p.id)) e.style.visibility = 'hidden';
-    const q = SP[i] || [50, 50]; e.style.left = q[0] + '%'; e.style.top = q[1] > 70 ? `min(${q[1]}%, calc(100% - var(--ss, 60px) * .62 - 24px))` : q[1] + '%';   // pastki qator: ism kesilmasin
-    e.innerHTML = p ? `${av(p).replace(/<\/div>$/, marksHtml(p.id) + '</div>')}${p.frame ? frameSvg(p.frame, '', p.name) : ''}${(room.kc || {})[p.id] ? `<div class="kb"><b>${fmtK(room.kc[p.id])}</b></div>` : ''}${lipHtml(p.id)}${decoHtml(p.id)}${p.nn && npMeta(p.nn) ? `<div class="nm nmp">${nnHtml(p.nn, p)}</div>` : `<div class="nm">${label(p)}</div>`}` : '<div class="ph"></div>';
+    if (p) cur[p.id] = 1;
+    const cls = 'seat' + (p ? '' : ' empty') + (p && p.vip ? ' vip' : '') + (p && frameOk(p.frame) ? ' hasfr' + (frameRound(p.frame) ? ' fround' : '') + (frameNamed(p.frame) ? ' fnamed' : '') : '');
+    const hid = !!(p && vipHide.has(p.id)), q = SP[i] || [50, 50], top = q[1] > 70 ? `min(${q[1]}%, calc(100% - var(--ss, 60px) * .62 - 24px))` : q[1] + '%';   // pastki qator: ism kesilmasin
+    const html = p ? `${av(p).replace(/<\/div>$/, marksHtml(p.id) + '</div>')}${p.frame ? frameSvg(p.frame, '', p.name) : ''}${(room.kc || {})[p.id] ? `<div class="kb"><b>${fmtK(room.kc[p.id])}</b></div>` : ''}${lipHtml(p.id)}${decoHtml(p.id)}${p.nn && npMeta(p.nn) ? `<div class="nm nmp">${nnHtml(p.nn, p)}</div>` : `<div class="nm">${label(p)}</div>`}` : '<div class="ph"></div>';
+    const sig = cls + '|' + top + '|' + hid + '|' + (p ? p.id : '') + '|' + html.replace(/\bfr\d+/g, 'fr');
+    let e = byIx[i];
+    if (e && e._sig === sig) { byIx[i] = null; seatEls[i] = e; if (p) e.onclick = () => seatTap(p); if (!hid && e.style.visibility === 'hidden') e.style.visibility = ''; return; }
+    e = document.createElement('div'); e._sig = sig; e._ix = i;
+    e.className = cls + (p && !prev[p.id] ? ' nw' : '');
+    if (hid) e.style.visibility = 'hidden';
+    e.style.left = q[0] + '%'; e.style.top = top; e.innerHTML = html;
     if (p) { e.dataset.uid = p.id; e.onclick = () => seatTap(p); }
-    t.appendChild(e); seatEls[i] = e;
+    if (byIx[i]) { byIx[i].replaceWith(e); byIx[i] = null; } else t.appendChild(e); seatEls[i] = e;
   });
+  byIx.forEach(e => e && e.remove());
   drawSeats.p = cur; geoReset(); mark(); hdr(); kickTick(); requestAnimationFrame(clampNames); stPos(); clearTimeout(stPos.t); stPos.t = setTimeout(stPos, 600);
 }
 // stoldagi ism ramkasi stol chetidan chiqib ketmasin
@@ -548,14 +557,16 @@ let botRot = 0;
 const ctr = el => { const r = el.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
 // o'lchamlar keshi: ko'p sovg'a ketma-ket kelganda har biri uchun sahifani qayta o'lchamaymiz (qotmasin)
 const GEO = { t: 0, m: new Map() };
-const geo = (k, f) => { const now = performance.now(); if (now - GEO.t > 700) { GEO.m.clear(); GEO.t = now; } if (!GEO.m.has(k)) GEO.m.set(k, f()); return GEO.m.get(k); };
+const geo = (k, f) => { const now = performance.now(); if (now - GEO.t > 4000) { GEO.m.clear(); GEO.t = now; } if (!GEO.m.has(k)) GEO.m.set(k, f()); return GEO.m.get(k); };   // stol o'lchami o'zgarsa (layout/drawSeats/resize) — geoReset
 const geoReset = () => { GEO.m.clear(); GEO.t = 0; };
 addEventListener('resize', geoReset);
 const seatXY = uid => geo('c' + uid, () => { const e = seatEl(uid); return e ? ctr(e) : ctr($('tbl')); });
 const seatRect = uid => geo('r' + uid, () => { const e = seatEl(uid); return e ? e.getBoundingClientRect() : null; });
-const angTo = uid => { const [sx, sy] = seatXY(uid), [bx, by] = ctr($('btl')); return (Math.atan2(sx - bx, -(sy - by)) * 180 / Math.PI + 360) % 360; };
+const angTo = uid => { const [sx, sy] = seatXY(uid), [bx, by] = geo('btl', () => ctr($('btl'))); return (Math.atan2(sx - bx, -(sy - by)) * 180 / Math.PI + 360) % 360; };
 function setBottle(rot, ms) { const b = $('btl'); b.style.transition = ms ? `transform ${ms}ms cubic-bezier(.12,.6,.1,1),opacity .35s` : 'opacity .35s'; b.style.transform = `rotate(${rot}deg)`; }
-const status = (t, pulse) => { const s = $('st'); if (s.textContent !== t) { s.textContent = t; s.className = ''; void s.offsetWidth; stPos(); } s.className = pulse ? 'pulse' : 'fi'; };
+const status = (t, pulse) => { const s = $('st'); status.c = pulse ? 'pulse' : 'fi';
+  if (s.textContent !== t) { s.textContent = t; s.className = ''; stPos(); cancelAnimationFrame(status.r); status.r = requestAnimationFrame(() => { status.r = requestAnimationFrame(() => { status.r = 0; s.className = status.c; }); }); }
+  else if (!status.r) s.className = status.c; };
 // holat yozuvi o'yinchilar ismi ustiga tushmasin: odatiy joyi band bo'lsa — butilka aylanasidan tepada yoki pastda bo'sh joyga
 function stPos() {
   cancelAnimationFrame(stPos.r); stPos.r = requestAnimationFrame(() => {
@@ -563,8 +574,8 @@ function stPos() {
     s.removeAttribute('data-p'); const tr = t.getBoundingClientRect(); if (!tr.height) return;
     const rg = document.createRange(); rg.selectNodeContents(s); const tb = rg.getBoundingClientRect(), sr = s.getBoundingClientRect();
     const th = tb.height || 18, cx = sr.left + sr.width / 2, x0 = cx - tb.width / 2 - 4, x1 = cx + tb.width / 2 + 4;
-    const box = []; seatEls.forEach(e => { if (!e || e.classList.contains('empty')) return; box.push(e.getBoundingClientRect()); e.querySelectorAll('.nm').forEach(n => box.push(n.getBoundingClientRect())); });
-    const br = b.getBoundingClientRect(), cy = br.top + br.height / 2, R = (parseFloat(b.style.width) || 30) * 1.55 + 4;
+    const box = geo('stbox', () => { const a = []; seatEls.forEach(e => { if (!e || e.classList.contains('empty')) return; a.push(e.getBoundingClientRect()); e.querySelectorAll('.nm').forEach(n => a.push(n.getBoundingClientRect())); }); return a; });
+    const br = geo('btlR', () => b.getBoundingClientRect()), cy = br.top + br.height / 2, R = (parseFloat(b.style.width) || 30) * 1.55 + 4;
     const cost = y => { let c = 0; for (const r of box) { const w = Math.min(x1, r.right) - Math.max(x0, r.left), h = Math.min(y + th, r.bottom) - Math.max(y, r.top); if (w > 0 && h > 0) c += w * h; }
       if (y < tr.top + 2) c += (tr.top + 2 - y) * 999; if (y + th > tr.bottom - 2) c += (y + th - tr.bottom + 2) * 999; return c; };
     const C = [tb.top, cy - R - th, cy + R].map(y => [y, cost(y)]); let best = C[0]; for (const c of C) if (c[1] < best[1] - 1) best = c;
@@ -623,7 +634,9 @@ function chatAct(m) {
 }
 const chAct = {};
 function chSetReply(id) { const m = chAct.m; if (!m || m.id !== id) return; chReply = m; const r = $('rbar'); r.innerHTML = `${I('reply', 'rpi')}<div><b>${esc(m.name)}</b><span>${emoHtml(esc(String(m.text).slice(0, 80)))}</span></div><button class="b3 rd" onclick="chReply=null;$('rbar').classList.remove('on')">${I('close', '')}</button>`; r.classList.add('on'); $('inp').focus(); }
-function push(d, uid) { const c = $('chat'); c.appendChild(d); while (c.children.length > 80) c.firstChild.remove(); c.scrollTop = c.scrollHeight; if (uid !== me.id && ($('stk').classList.contains('on') || $('emo').classList.contains('on'))) $('newm').classList.add('on'); }
+// chat: yangi qator darhol qo'shiladi, pastga aylantirish esa kadrda BIR marta (har xabarda sahifani majburan o'lchamaymiz — qotmasin)
+let chR = 0; const chatDown = () => { if (chR) return; chR = requestAnimationFrame(() => { chR = 0; const c = $('chat'); c.scrollTop = c.scrollHeight; }); };
+function push(d, uid) { const c = $('chat'); c.appendChild(d); if (c.children.length > 92) while (c.children.length > 80) c.firstChild.remove(); chatDown(); if (uid !== me.id && ($('stk').classList.contains('on') || $('emo').classList.contains('on'))) $('newm').classList.add('on'); }
 function sys(t, cls = '') { const d = document.createElement('div'); d.className = 'sysm ' + cls; d.innerHTML = emoHtml(esc(t)); push(d, ''); }
 const WAITTXT = { f: "Qizlarni kutyapmiz\no'yinni boshlash uchun", m: "Yigitlarni kutyapmiz\no'yinni boshlash uchun", '': "O'yinchilar kutilmoqda..." };
 const waitStatus = need => { const s = $('st'); status(WAITTXT[need || ''] || WAITTXT['']); s.style.whiteSpace = 'pre-line'; };
@@ -765,8 +778,8 @@ const lockMsg = x => {
 };
 const gLock = g => { if (freeU() || (me.ue && me.ue[cpKey(g.e)])) return ''; if (g.vip && !me.vip) return 'vip'; if (g.lg && myLg() < g.lg) return 'lg'; if (g.k && (me.kisses || 0) < g.k) return 'k'; if (g.s && Math.floor((me.kisses || 0) / 2) < g.s) return 's'; return ''; };
 const GI = (e, m) => isKis(e) ? kissImg('gi kiss') : String(e).startsWith('img/') ? imgL('gi' + (m ? ' mono' : ''), e) : `<span class="ge">${emoImg(e, '')}</span>`;
-function openTray(mode) { tab = mode; if (mode === 'gift' || mode === 'bottle') lqLast = mode; emoOff(); buildTray(); imWatch(); $('stk').classList.add('on'); $('cp').classList.add('tray'); $('game').classList.add('tray'); $('newm').classList.remove('on'); lqNav(); }
-// har uch bo'lim (Gifts · MrGifts · Bottles) boshida — Musiqa va Video (stolga qo'yish)
+function openTray(mode) { tab = mode; if (mode === 'gift' || mode === 'bottle') lqLast = mode; emoOff(); buildTray.open = 1; buildTray(); buildTray.open = 0; imWatch(); $('stk').classList.add('on'); $('cp').classList.add('tray'); $('game').classList.add('tray'); $('newm').classList.remove('on'); lqNav(); }
+// Gifts va MrGifts boshida — Musiqa va Video (stolga qo'yish)
 function mediaTiles(g) {
   [['music', 'fm', 'Musiqa'], ['video', 'fv', 'Video']].forEach(([k, id, t]) => {
     const x = gifts.find(y => y.kind === k), b = document.createElement('button'); b.className = 'mdt';
@@ -837,7 +850,8 @@ function lqMove(b) {
   addEventListener('resize', kbSync); if (window.visualViewport) visualViewport.addEventListener('resize', kbSync); baseH = vh(); }
 function trayOff() { if (selMode) { selMode = false; giftSel = []; markSel(); } $('stk').classList.remove('on'); $('cp').classList.remove('tray'); $('game').classList.remove('tray'); const g = $('grp'); if (g) g.classList.remove('on'); $('newm').classList.remove('on'); }
 function buildTray() {
-  if (!me) return; if (tab === 'bottle') return buildBottleTray(); const g = $('sg'), isG = tab === 'gift';
+  if (!me) return; if (!buildTray.open && !$('stk').classList.contains('on')) return;   // yopiq tokcha qayta qurilmaydi (o'yin paytida qotmasin) — ochilganda quriladi
+  if (tab === 'bottle') return buildBottleTray(); const g = $('sg'), isG = tab === 'gift';
   let who, tt;
   if (!isG) { who = av(me); tt = `<small>Animatsiyali stikerlar</small><b><i class="coin"></i> ${freeU() ? '∞' : fmtK(me.coins ?? 0)} mrcoin</b>`; }
   else if (selMode) { const ps = giftSel.map(pl).filter(Boolean);
@@ -852,7 +866,9 @@ function buildTray() {
       return `<button class="sgc ${k.slice(1)}${on ? ' on' : ''}${ids.length ? '' : ' off'}" onclick="selGrp('${k}')">${I(q[0], '')}<span>${{ '@m': 'Yigitlar', '@f': 'Qizlar', '@all': 'Hamma' }[k]}</span><i>${ids.length}</i></button>`; }).join('')}</div>` : ''}`;
   g.innerHTML = '';
   if (isG) mediaTiles(g);
-  if (isG) gifts.map((x, i) => ({ x, i })).filter(({ x }) => !x.kind && (gsub === 'mr') === isMrGift(x)).sort((p, q) => (q.x.kind ? 1 : 0) - (p.x.kind ? 1 : 0)).forEach(({ x, i }, n) => {
+  // Gifts va MrGifts: eng tepada Musiqa, Video, keyin O'pish va Pomidor (ikkala bo'limda ham)
+  const pinR = x => x.fx === 'kiss' ? 2 : x.fx === 'splat' ? 1 : 0;
+  if (isG) gifts.map((x, i) => ({ x, i })).filter(({ x }) => !x.kind && (pinR(x) || (gsub === 'mr') === isMrGift(x))).sort((p, q) => pinR(q.x) - pinR(p.x)).forEach(({ x, i }, n) => {
     const lk = x.kind ? '' : lockMsg(x), b = document.createElement('button'); b.style.animationDelay = Math.min(n, 20) * .015 + 's';
     if (lk) b.className = 'lk'; if (x.magic) b.classList.add('mg'); if (n > 24) b.style.animation = 'none';
     const lab = x.magic && !lk ? `<span class="h">❤</span><span id="mqc">${staff() ? 'BEPUL' : x.c * mq}</span>` : x.kind ? (freeU() ? '<span style="color:var(--gr2)">BEPUL</span>' : `<span class="h">❤</span>${x.c}`)
@@ -925,9 +941,11 @@ function sndOut(c) {
 // fayl ovozlari (mp3) ham Web Audio orqali: bir marta yuklanib, xotirada turadi; HTML <audio> boshqa ovozlarni to'xtatib qo'ymaydi
 const SBUF = new Map();
 function bufLoad(src) { const c = ac(); if (!c || !src) return null; let p = SBUF.get(src); if (!p) { p = fetch(src).then(r => r.arrayBuffer()).then(a => new Promise((ok, no) => c.decodeAudioData(a, ok, no))).catch(() => null); SBUF.set(src, p); } return p; }
-function playBuf(src, v = .85) {
-  const c = ac(), p = bufLoad(src); if (!c || !p) return;
-  p.then(b => { if (!b) return; const s = c.createBufferSource(), g = c.createGain(); g.gain.value = v * SND.vm; s.buffer = b; s.connect(g).connect(sndOut(c)); s.start(); });
+function playBuf(src, v = .85, o = {}) {
+  const c = ac(), p = bufLoad(src); if (!c || !p) return; const vol = v * SND.vm;
+  p.then(b => { if (!b) return; const s = c.createBufferSource(), g = c.createGain(), t = c.currentTime + (o.at || 0); s.buffer = b; if (o.rate) s.playbackRate.value = o.rate;
+    g.gain.setValueAtTime(vol, t); s.connect(g).connect(sndOut(c)); s.start(t);
+    if (o.dur && o.dur < b.duration) { g.gain.setValueAtTime(vol, t + o.dur - .07); g.gain.linearRampToValueAtTime(.0001, t + o.dur); s.stop(t + o.dur + .02); } });
 }
 function tone(f0, f1, dur, type = 'sine', vol = .2, delay = 0) {
   const c = ac(); if (!c) return; const t = c.currentTime + delay, o = c.createOscillator(), g = c.createGain();
@@ -956,8 +974,10 @@ const SFX = {
   splat: () => { noise(.3, .45, 'lowpass', 1400, 200, .8); tone(170, 45, .28, 'sine', .4); noise(.18, .15, 'highpass', 3000, 1500, .7, .05); },
   magic: () => { [523, 659, 784, 1046, 1318].forEach((f, i) => tone(f, f * 1.02, .5, 'triangle', .07, i * .08)); noise(.8, .03, 'highpass', 4000, 8000, .5, .1); },
   spin: ms => { const n = Math.floor(ms / 1000 * 9); for (let i = 0; i < n; i++) { const t = (i / n) ** 1.7 * ms / 1000; tone(1200, 900, .03, 'square', .025, t); } },
-  kiss: () => { const t = Date.now(); if (t - (SFX.kT || 0) < 900) return; SFX.kT = t; if (SFXF.kiss) return playF(SFXF.kiss, .9);   // bir vaqtda ikki o'pich — bitta ovoz   // o'pish ovozi: public/sfx/kiss.mp3
-    tone(170, 140, .09, 'sine', .05); noise(.035, .45, 'bandpass', 2600, 1700, 3, .07); tone(1900, 520, .05, 'sine', .22, .07); noise(.06, .12, 'highpass', 5000, 3000, .8, .09); noise(.12, .05, 'bandpass', 900, 600, 2, .1); },
+  kiss: () => { const t = Date.now(); if (t - (SFX.kT || 0) < 900) return; SFX.kT = t; if (SFXF.kiss) return playF(SFXF.kiss, .9); SFX.kissRaw(); },   // bir vaqtda ikki o'pich — bitta ovoz   // o'pish ovozi: public/sfx/kiss.mp3
+  kissRaw: () => { tone(170, 140, .09, 'sine', .05); noise(.035, .45, 'bandpass', 2600, 1700, 3, .07); tone(1900, 520, .05, 'sine', .22, .07); noise(.06, .12, 'highpass', 5000, 3000, .8, .09); noise(.12, .05, 'bandpass', 900, 600, 2, .1); },
+  fill: () => SFX.pour(.4),   // suv to'lishi (fayl bo'lmasa): public/sfx/fill.mp3
+  gulp: () => { tone(320, 180, .09, 'sine', .14); tone(300, 160, .09, 'sine', .1, .13); },
   slap: () => { noise(.07, .7, 'highpass', 2600, 1800, .7); noise(.12, .35, 'bandpass', 1400, 600, 1); tone(220, 70, .14, 'sine', .35); },
   thud: () => { tone(120, 50, .25, 'sine', .35); noise(.12, .12, 'lowpass', 600, 200); },
   coin: () => { tone(1568, 1568, .08, 'square', .05); tone(2093, 2093, .25, 'square', .05, .08); },
@@ -1074,7 +1094,7 @@ const sfx = (k, ...a) => { try { const now = Date.now(); if (!SND.on || now - (s
   if (SFXF[k]) return playBuf(SFXF[k], .8); if (SFX[k]) SFX[k](...a); } catch {} };
 
 // ---------- sovg'a uchishi va effektlari ----------
-const SPLAT = 'M0-30C9-31 12-22 20-24 29-27 34-17 28-9 25-4 36 1 33 9 30 16 21 14 18 22 15 30 5 27 0 33-6 38-12 28-18 25-26 21-33 14-29 6-35 0-37-8-27-12-30-21-24-27-15-23-9-30 0-30Z';
+const SPLAT = 'M0-30C9-31 12-22 20-24 29-27 34-17 28-9 25-4 36 1 33 9 30 16 21 14 18 22 15 30 5 27 0 33-6 38-12 28-18 25-26 21-33 14-29 6-35 0-37-8-27-12-30-21-24-27-15-23-9-30-4-31 0-30Z';
 function splatSvg(k) {
   const egg = k === 'egg', c1 = egg ? '#fffdf3' : '#e2321e', c2 = egg ? '#efe6cf' : '#b51d10';
   return `<svg viewBox="-50 -50 100 100"><path d="${SPLAT}" fill="${c1}" stroke="${c2}" stroke-width="1.5"/><circle cx="38" cy="-26" r="4.5" fill="${c1}"/><circle cx="-40" cy="18" r="4" fill="${c1}"/><circle cx="12" cy="42" r="3.2" fill="${c1}"/><circle cx="-22" cy="-39" r="2.8" fill="${c1}"/><circle cx="43" cy="24" r="2.2" fill="${c1}"/>`
@@ -1097,8 +1117,40 @@ function giftVoice(m, soft) {
   try { if (GS) playF(GS, soft ? .4 : .85); else if (isHop(m.e)) croak(0, 1); else if (m.magic) sfx('magic'); else if (gc && SFX['g_' + gc]) sfx('g_' + gc); else sfx(drink ? 'clink' : m.slot === 'hat' ? 'sparkle' : 'pop'); }
   finally { SND.vm = 1; }
 }
-const gFlyT = {};
-const gFlyOnce = m => { const k = m.from + '|' + m.e, t = Date.now(), p = gFlyT[k] || 0; gFlyT[k] = t; return t - p > 1400; };
+// ---------- sovg'a ovozlari ----------
+// uchib ketayotganda: HAR BIR sovg'a uchun bittadan o'z ovozi (qisqa) — hammasi yetib borguncha tugaydi;
+// hammasi yetib borgach: BITTA to'liq ovoz. Kalit — yuboruvchi + sovg'a (bir nechta odamga yuborilganda ham)
+const GSQ = {}, gFlyT = {};
+const gFlyOnce = m => { const k = m.from + '|' + m.e, t = Date.now(), p = gFlyT[k] || 0; gFlyT[k] = t; return t - p > 1400; };   // mashina sovg'asi uchun
+const gsKind = m => m.fx === 'kiss' ? 'kiss' : m.fx === 'stick' ? 'stick' : (m.fx === 'splat' || m.fx === 'egg') ? 'splat' : m.magic ? 'magic' : m.slot === 'drk' ? 'drink' : isHop(m.e) ? 'frog' : m.slot === 'hat' ? 'hat' : 'gift';
+const sndK = (k, o = {}) => { if (!SND.on) return; if (SFXF[k]) return playBuf(SFXF[k], o.v || .8, o); const f = SFX[k + 'Raw'] || SFX[k]; if (f) try { f(); } catch {} };
+const catSnd = (gc, o = {}) => { if (SFXF['cat_' + gc]) return playBuf(SFXF['cat_' + gc], o.v || .8, o); if (SFX['g_' + gc]) try { SFX['g_' + gc](); } catch {} };
+function gFlySnd(m, k) {   // uchishdagi qisqa ovoz
+  if (!SND.on) return; const GS = giftSnd(m.e), gc = gcat(m.e), r = .94 + Math.random() * .12; SND.vm = .6;
+  try {
+    if (k === 'kiss') return sndK('kiss', { v: .7, rate: r }); if (k === 'drink') return sndK('fill', { v: .7, rate: r, dur: .42 });
+    if (k === 'splat' || k === 'stick') return sndK('whoosh', { v: .6 }); if (k === 'frog') return croak(0, 1);
+    if (GS) return playBuf(GS, .55, { dur: .34, rate: r }); if (k === 'magic') return sndK('magic');
+    if (gc && (SFXF['cat_' + gc] || SFX['g_' + gc])) return catSnd(gc, { v: .55, dur: .34, rate: r });
+    sndK(k === 'hat' ? 'sparkle' : 'pop');
+  } finally { SND.vm = 1; }
+}
+function gLandSnd(m, k) {   // hammasi yetib borgach — bitta, to'liq
+  if (!SND.on) return; const GS = giftSnd(m.e), gc = gcat(m.e);
+  if (k === 'kiss') return sndK('kiss', { v: .95 }); if (k === 'stick') return sndK('stick'); if (k === 'splat') return sndK('splat');
+  if (k === 'drink') { sndK('clink'); return sndK('gulp', { v: .7, at: .16 }); } if (k === 'frog') return croak(0, 1); if (k === 'magic') return sndK('magic');
+  if (GS) return playBuf(GS, .9); if (gc && (SFXF['cat_' + gc] || SFX['g_' + gc])) return catSnd(gc, { v: .9 });
+  sndK(k === 'hat' ? 'sparkle' : 'chime');
+}
+function gSndStart(m, fly) {
+  const key = m.from + '|' + m.e, now = performance.now(), Q = GSQ[key] || (GSQ[key] = { next: 0, n: 0 }), k = gsKind(m), gap = k === 'drink' ? 200 : k === 'kiss' ? 170 : 150;
+  Q.n++; Q.m = m; Q.k = k; clearTimeout(Q.t); Q.t = setTimeout(() => { delete GSQ[key]; }, Math.max(fly, 300) + 4000);   // yo'qolib qolgan sovg'a hisobni buzmasin
+  const at = Math.max(now + 30, Q.next); if (fly && at < now + fly - 280) { Q.next = at + gap; setTimeout(() => gFlySnd(m, k), at - now); }
+}
+function gSndLand(m) {
+  const key = m.from + '|' + m.e, Q = GSQ[key]; if (!Q) return gLandSnd(m, gsKind(m)); Q.n = Math.max(0, Q.n - 1); if (Q.n) return;
+  clearTimeout(Q.t); Q.t = setTimeout(() => { if (Q.n) return; delete GSQ[key]; gLandSnd(Q.m, Q.k); }, 90);
+}
 function speedOf(from) { const now = Date.now(), c = combo[from] && now - combo[from].t < 2500 ? combo[from] : { n: 0 }; c.n++; c.t = now; combo[from] = c; return c.n <= 2 ? 1 : c.n <= 10 ? 1 - (c.n - 2) * .055 : .4; }
 function onGift(m) {
   const A = pl(m.from), B = pl(m.to); if (m.from === me.id) setHearts(m.h);
@@ -1138,30 +1190,31 @@ function onGift(m) {
     }
   }
   // juda ko'p sovg'a birdan kelsa: bir vaqtda 8 tadan ortig'i uchmaydi — to'g'ridan-to'g'ri joyiga qo'yiladi (telefon qotmaydi)
-  if (flyN >= 8 && !m.mk) { setTimeout(() => giftLand(m, batch, frog), 120); return; }
+  if (flyN >= 8 && !m.mk) { gSndStart(m, 0); setTimeout(() => giftLand(m, batch, frog), 120); return; }
   const sp = batch ? .4 : speedOf(m.from), drink = m.slot === 'drk' && !m.magic;
   const stick = m.fx === 'stick', kiss = m.fx === 'kiss' || stick, spin = m.fx === 'kiss' || frog, FLY = Math.round(2600 * Math.max(.6, sp));
   const f = document.createElement('div'); f.className = 'gfl' + (drink ? ' drink' : ''); flyN++;
   f.innerHTML = drink ? `<img class="gi base" src="${esc(m.e)}" alt=""><span class="fw" style="animation-duration:${FLY}ms"><img class="gi fill${m.mono ? ' mono' : ''}" src="${esc(m.e)}" alt="" style="animation-duration:${FLY}ms"></span><i class="bub"></i><i class="bub"></i><i class="bub"></i>` : GI(m.e, m.mono);
   f.style.left = x1 - 23 + 'px'; f.style.top = y1 - 23 + 'px'; document.body.appendChild(f);
   // to'g'ri chiziq bo'ylab; o'lchami — turadigan joyidagi o'lcham; o'pich va qurbaqa aylanib boradi; uchishda ovoz yo'q
-  const sw = se ? se.getBoundingClientRect().width : 60, PCT = m.mk ? (stick ? .64 : m.fx === 'kiss' ? .42 : .5) * (m.mk.s || 1) : m.slot === 'hat' ? .48 : .4;
-  const dx = x2 - x1, dy = y2 - y1, fs = Math.max(.3, Math.min(2.2, (tw || sw * PCT) / 46)), a1 = m.mk && kiss ? m.mk.a : 0, a0 = spin ? a1 - 720 : a1;
-  const T = (x, y, a) => `translate(${x}px,${y}px) scale(${fs}) rotate(${a}deg)`;
-  const kf = [{ transform: T(0, 0, a0), opacity: 0 }, { transform: T(dx * .04, dy * .04, a0 + (a1 - a0) * .04), opacity: 1, offset: .05 }, { transform: T(dx, dy, a1), opacity: 1 }];
-  if (!batch && gFlyOnce(m) && sndGap('l', 230)) { sfx('whoosh'); if (!m.mk) setTimeout(() => { sfxT['g_' + gcat(m.e)] = 0; giftVoice(m, 1); }, 120); }   // yuborilayotganda — o'z ovozi
-  try { f.animate(kf, { duration: FLY, easing: 'linear', fill: 'forwards' }); } catch { f.style.transform = T(0, 0, a1); f.style.transition = `transform ${FLY}ms linear`; requestAnimationFrame(() => f.style.transform = T(dx, dy, a1)); }
+  const sw = se ? (seatRect(m.to) || { width: 60 }).width : 60, PCT = m.mk ? (stick ? .64 : m.fx === 'kiss' ? .42 : .5) * (m.mk.s || 1) : m.slot === 'hat' ? .48 : .4;
+  // o'lcham: uchishda katta (avatarning ~90%) — ko'rinib tursin; yetib borganda joyidagi o'lchamga kichrayadi
+  const dx = x2 - x1, dy = y2 - y1, fs = Math.max(.3, Math.min(2.2, (tw || sw * PCT) / 46)), fb = Math.max(fs, Math.min(1.7, sw * .9 / 46)), a1 = m.mk && kiss ? m.mk.a : 0, a0 = spin ? a1 - 720 : a1;
+  const T = (x, y, a, k) => `translate(${x}px,${y}px) scale(${k}) rotate(${a}deg)`, Aq = q => a0 + (a1 - a0) * q;
+  const kf = [{ transform: T(0, 0, a0, fb * .6), opacity: 0 }, { transform: T(dx * .05, dy * .05, Aq(.05), fb), opacity: 1, offset: .06 }, { transform: T(dx * .72, dy * .72, Aq(.72), fb), opacity: 1, offset: .72 }, { transform: T(dx, dy, a1, fs), opacity: 1 }];
+  gSndStart(m, FLY);
+  try { f.animate(kf, { duration: FLY, easing: 'linear', fill: 'forwards' }); } catch { f.style.transform = T(0, 0, a1, fb); f.style.transition = `transform ${FLY}ms linear`; requestAnimationFrame(() => f.style.transform = T(dx, dy, a1, fs)); }
   setTimeout(() => {   // yetib borganda — bitta ovoz
     room.deco = room.deco || {}; const d = (room.deco[m.to] = room.deco[m.to] || {}); const s2 = seatEl(m.to);
     if (m.mk) {
       (d.mk = d.mk || []).push(m.mk); if (d.mk.length > 6) d.mk.shift(); f.remove();
       if (s2) { const ph = s2.querySelector('.ph'); const all = ph.querySelectorAll('.mk'); if (all.length >= 6) all[0].remove(); ph.insertAdjacentHTML('beforeend', markHtml(m.mk, 1)); }
-      const one = !batch && gOnce(m);
-      if (stick) { if (one) sfx('stick'); if (m.to === me.id) hap('medium'); }
-      else if (m.fx === 'kiss') { if (one) sfx('kiss');
+      gSndLand(m);
+      if (stick) { if (m.to === me.id) hap('medium'); }
+      else if (m.fx === 'kiss') {
         if (s2) { s2.querySelectorAll('.gst.kissfx').forEach(x => x.remove()); const g = document.createElement('div'); g.className = 'gst kissfx'; g.innerHTML = iosEmo('💋', 1); s2.appendChild(g); tgMount(g);   // 💋 Telegram animatsiyasi
           setTimeout(() => g.classList.add('out'), 2600); setTimeout(() => g.remove(), 3100); } }
-      else { if (one) sfx('splat'); if (m.to === me.id) hap('heavy'); }
+      else { if (m.to === me.id) hap('heavy'); }
       return;
     }
     f.style.opacity = 0; giftLand(m, batch, frog);
@@ -1177,7 +1230,7 @@ function giftLand(m, batch, frog) {
   if (s2) { const cur = s2.querySelector('.dc.' + sl);
     if (cur && cur.getAttribute('src') === m.e) { try { cur.animate([{ scale: '1' }, { scale: '1.18' }, { scale: '1' }], { duration: 260, easing: 'ease-out' }); } catch {} }
     else { s2.querySelectorAll('.dc.' + sl).forEach(x => x.remove()); const nm = s2.querySelector('.nm'); if (nm) nm.insertAdjacentHTML('beforebegin', `<img class="dc ${sl}${m.mono ? ' mono' : ''}" src="${esc(m.e)}" alt="" decoding="async">`); } }
-  if (!batch && gOnce(m) && sndGap('a', 180)) { for (const k in sfxT) if (k.startsWith('g_') || k === 'clink' || k === 'sparkle' || k === 'pop' || k === 'magic') sfxT[k] = 0; giftVoice(m); }   // yetib borganda — o'z ovozi
+  gSndLand(m);   // hammasi yetib borgach — bitta ovoz
   if (m.to === me.id && sndGap('h', 400)) hap('light');
   if (frog && m.to === me.id) hap('light');
 }
@@ -1414,7 +1467,7 @@ function pqRun() {
   for (const Q of [PQ, PQX]) while (Q.n < lim && Q.q.length) {
     const u = Q.q.shift(); if (IMOK.has(u)) continue; Q.n++;
     const im = new Image(); let done = 0; im.decoding = 'async'; try { im.fetchPriority = 'low'; } catch {}
-    const fin = ok => { if (done++) return; clearTimeout(to); Q.n--; if (ok) IMOK.add(u); else { im.src = ''; if (!pqRun.bad.has(u)) { pqRun.bad.add(u); Q.q.push(u); } } setTimeout(pqRun, ok ? 0 : 400); };
+    const fin = ok => { if (done++) return; clearTimeout(to); Q.n--; if (ok) IMOK.add(u); else { im.src = ''; if (!pqRun.bad.has(u)) { pqRun.bad.add(u); Q.q.push(u); } } if (ok) setTimeout(pqRun, 0); else if (!pqRun.t) pqRun.t = setTimeout(() => { pqRun.t = 0; pqRun(); }, 400); };
     const to = setTimeout(() => fin(false), 15000); im.onload = () => fin(true); im.onerror = () => fin(false); im.src = u;
   }
 }
@@ -1780,7 +1833,7 @@ function clkSet(el, ms, run, down, pre) {
   if (!el) return; if (!el.querySelector('.tms')) el.innerHTML = clkHtml(pre, down);
   ms = Math.max(0, ms); const sec = Math.floor(ms / 1000), z = n => String(n).padStart(2, '0'), s = el.querySelector('.tms');
   const t = `${z(Math.floor(sec / 3600))}:${z(Math.floor(sec / 60) % 60)}:${z(sec % 60)}`; if (s.textContent !== t) s.textContent = t;
-  const r = el.querySelector('.csr'), a = r.getAnimations ? r.getAnimations()[0] : null; if (!a) return;
+  const r = el.querySelector('.csr'); let a = r._a; if (!a || a.playState === 'idle') a = r._a = r.getAnimations ? r.getAnimations()[0] : null; if (!a) return;   // getAnimations uslubni qayta hisoblatadi — bir marta olinadi
   const pe = down ? 999 - ms % 1000 : ms % 1000; let d = Math.abs((a.currentTime || 0) % 1000 - pe); d = Math.min(d, 1000 - d);
   if (d > 45 || (run ? a.playState !== 'running' : a.playState !== 'paused')) { try { a.currentTime = pe; run ? a.play() : a.pause(); } catch {} }
 }
@@ -2060,7 +2113,7 @@ async function buildBottleTray() {
   if (!btList) { g.innerHTML = '<div class="mload" style="grid-column:1/-1"><i></i></div>'; const r = await apiQ('bottles'); if (!r.ok) return toast(r.msg || 'Xato'); btList = r.list; if (tab !== 'bottle') return; }
   const c = btList.find(x => x.k === ((me && me.myBt) || (room && room.bottle) || 'green')) || btList[0], by = room && room.btBy;
   $('sth').innerHTML = `<div class="who"><span class="b3 yl" style="width:34px;height:34px"><img src="${btImg(c.k)}" alt="" style="height:26px;width:auto"></span></div><div class="tt"><small>${me && me.myBt ? 'Sizning butilkangiz' : 'Stol butilkasi' + (by && by.name ? ' · ' + esc(by.name) : '')}</small><b>${esc(c.n)}</b></div>${B3('gift', 'yl', `onclick="openTray('gift')" aria-label="mode"`)}${B3('plus', 'gr', `id="gplus" onclick="shop()" aria-label="plus"`)}`;
-  g.innerHTML = ''; mediaTiles(g); g.insertAdjacentHTML('beforeend', `<div class="segrow">${segFor(btFor, 'btForSet')}${mine && me.myBt ? `<button class="segx" onclick="S({t:'bottle',k:'reset',for:'me'})">↺ Stol butilkasi</button>` : ''}</div>`);
+  g.innerHTML = ''; g.insertAdjacentHTML('beforeend', `<div class="segrow">${segFor(btFor, 'btForSet')}${mine && me.myBt ? `<button class="segx" onclick="S({t:'bottle',k:'reset',for:'me'})">↺ Stol butilkasi</button>` : ''}</div>`);
   btList.forEach((x, n) => {
     const b = document.createElement('button'), on = x.k === cur; b.className = 'btt' + (on ? ' on' : ''); b.style.animationDelay = Math.min(n, 20) * .015 + 's'; if (n > 24) b.style.animation = 'none';
     b.innerHTML = `${on ? `<i class="ok">${I('check', '')}</i>` : ''}${imgL('gi bti', btImg(x.k))}<small>${on ? `<span style="color:var(--gr2)">${mine ? '✓ Sizda' : '✓ Stolda'}</span>` : !x.p ? '<span style="color:var(--gr2)">Bepul</span>' : staff() ? '<span style="color:var(--gr2)">BEPUL</span>' : `<span class="h">❤</span>${fmtK(x.p)}`}</small>`;

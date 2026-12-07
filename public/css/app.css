@@ -485,14 +485,14 @@ svg.si{fill:none!important;stroke:currentColor;stroke-width:1.9;stroke-linecap:r
 /* ---- stol: boy qorong'i fonlar, halqa platforma ---- */
 #game{background:var(--bg0)}
 #wood{display:none}
-#tw{background:radial-gradient(ellipse 85% 70% at 50% 52%,#4a2c1a 0%,#24150d 55%,#0d0705 100%)}
-#tw:before{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(92deg,#ffffff06 0 1px,#0000 1px 6px),radial-gradient(ellipse at 50% 50%,#0000 50%,#0000008c 100%)}
-#tw[data-th=dark]{background:radial-gradient(ellipse 85% 70% at 50% 52%,#2a2833 0%,#131219 55%,#060609 100%)}
-#tw[data-th=green]{background:radial-gradient(ellipse 85% 70% at 50% 52%,#17603f 0%,#0a2a1c 55%,#030d08 100%)}
-#tw[data-th=blue]{background:radial-gradient(ellipse 85% 70% at 50% 52%,#1f3d78 0%,#0d1b38 55%,#040812 100%)}
-#tw[data-th=purple]{background:radial-gradient(ellipse 85% 70% at 50% 52%,#4a2378 0%,#1e0f33 55%,#0a0512 100%)}
-#tw[data-th=rose]{background:radial-gradient(ellipse 85% 70% at 50% 52%,#6e1a3a 0%,#2c0a18 55%,#100307 100%)}
-#tw[data-th]:not([data-th=wood]):before{background:radial-gradient(ellipse at 50% 50%,#0000 50%,#0000008c 100%),repeating-radial-gradient(circle at 50% 50%,#ffffff04 0 2px,#0000 2px 5px)}
+#tw{background:radial-gradient(ellipse 85% 70% at var(--bcx,50%) var(--bcy,52%),#4a2c1a 0%,#24150d 55%,#0d0705 100%)}
+#tw:before{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(92deg,#ffffff06 0 1px,#0000 1px 6px),radial-gradient(ellipse at var(--bcx,50%) var(--bcy,50%),#0000 50%,#0000008c 100%)}
+#tw[data-th=dark]{background:radial-gradient(ellipse 85% 70% at var(--bcx,50%) var(--bcy,52%),#2a2833 0%,#131219 55%,#060609 100%)}
+#tw[data-th=green]{background:radial-gradient(ellipse 85% 70% at var(--bcx,50%) var(--bcy,52%),#17603f 0%,#0a2a1c 55%,#030d08 100%)}
+#tw[data-th=blue]{background:radial-gradient(ellipse 85% 70% at var(--bcx,50%) var(--bcy,52%),#1f3d78 0%,#0d1b38 55%,#040812 100%)}
+#tw[data-th=purple]{background:radial-gradient(ellipse 85% 70% at var(--bcx,50%) var(--bcy,52%),#4a2378 0%,#1e0f33 55%,#0a0512 100%)}
+#tw[data-th=rose]{background:radial-gradient(ellipse 85% 70% at var(--bcx,50%) var(--bcy,52%),#6e1a3a 0%,#2c0a18 55%,#100307 100%)}
+#tw[data-th]:not([data-th=wood]):before{background:radial-gradient(ellipse at var(--bcx,50%) var(--bcy,50%),#0000 50%,#0000008c 100%),repeating-radial-gradient(circle at var(--bcx,50%) var(--bcy,50%),#ffffff04 0 2px,#0000 2px 5px)}
 #tw[data-th=img]:before{background:linear-gradient(#0006,#0004 40%,#0007)}
 #tw[data-th] #flw{filter:none!important}
 #flw{width:var(--fw,50%);overflow:visible}
@@ -854,9 +854,9 @@ img.npico{flex:none;width:92px;height:auto}
 .nptl b{font-size:12.5px}.nptl small{font-size:11px;color:var(--t2);display:flex;align-items:center;gap:3px}.nptl small .si{width:12px;height:12px;color:#f0508c}
 .nptl .ok{position:absolute;right:6px;top:6px;color:#3ecf8e;width:16px;height:16px;z-index:2}
 /* rasmli stol fonlari */
-#tw[data-th=damask]{background:radial-gradient(ellipse 80% 70% at 50% 50%,#0000 35%,#0009 100%),#2a0d13 url(../img/bg/damask.webp) center/cover}
+#tw[data-th=damask]{background:radial-gradient(ellipse 80% 70% at var(--bcx,50%) var(--bcy,50%),#0000 35%,#0009 100%),#2a0d13 url(../img/bg/damask.webp) center/cover}
 #tw[data-th=deco]{background:radial-gradient(ellipse 85% 75% at var(--bcx,50%) var(--bcy,54.5%),#0000 50%,#0009 100%),#050505 url(../img/bg/deco.webp) calc(var(--bcx,50%) - var(--dsz,115vh) / 2) calc(var(--bcy,54.5%) - var(--dsz,115vh) / 2)/var(--dsz,auto 115%) var(--dsz,) no-repeat}
-#tw[data-th=cream]{background:linear-gradient(#1a120bcc,#1a120b00 17%),radial-gradient(ellipse 85% 75% at 50% 50%,#0000 40%,#3a2a1870 100%),#efe6d4 url(../img/bg/cream.webp) center/340px repeat}
+#tw[data-th=cream]{background:linear-gradient(#1a120bcc,#1a120b00 17%),radial-gradient(ellipse 85% 75% at var(--bcx,50%) var(--bcy,50%),#0000 40%,#3a2a1870 100%),#efe6d4 url(../img/bg/cream.webp) center/340px repeat}
 #tw[data-th=cream] #hint,#tw[data-th=cream] #st{color:#2e2010;text-shadow:0 1px 0 #fffb,0 0 8px #fff8}
 #tw[data-th=damask] #wood,#tw[data-th=deco] #wood,#tw[data-th=cream] #wood{display:none}
 #tw[data-th=cream] .nm{color:#2b2014;text-shadow:0 1px 0 #fff9}
@@ -940,8 +940,8 @@ img.npico{flex:none;width:92px;height:auto}
 #tw[data-th=wood]{background:#d98a3c url(../img/bg/wood.webp) center/cover}
 #tw[data-th=birch]{background:#f2b878 url(../img/bg/birch.webp) center/cover}
 #tw[data-th=wood2]{background:#7a3410 url(../img/bg/wood2.webp) center/cover}
-#tw[data-th=walnut]{background:radial-gradient(ellipse 85% 70% at 50% 52%,#4a2c1a 0%,#24150d 55%,#0d0705 100%)}
-#tw.wd:before{background:radial-gradient(ellipse 95% 85% at 50% 52%,#0000 58%,#4a1e0538 100%),linear-gradient(#5a26081f,#0000 18%)!important}
+#tw[data-th=walnut]{background:radial-gradient(ellipse 85% 70% at var(--bcx,50%) var(--bcy,52%),#4a2c1a 0%,#24150d 55%,#0d0705 100%)}
+#tw.wd:before{background:radial-gradient(ellipse 95% 85% at var(--bcx,50%) var(--bcy,52%),#0000 58%,#4a1e0538 100%),linear-gradient(#5a26081f,#0000 18%)!important}
 #rose{position:absolute;left:50%;top:54.5%;width:calc(var(--fw,50%) * 1.22);transform:translate(-50%,-50%);display:none;pointer-events:none;user-select:none;transition:opacity .35s}
 #tw.wd #rose{display:block}#tw.wd #flw{display:none}
 #tw[data-th=wood2] #rose{filter:sepia(.3) saturate(1.1) brightness(.82) hue-rotate(-8deg)}
@@ -2044,7 +2044,8 @@ html[data-season]:not([data-season=none]) #mf.on:not(.xl):not(.mini){padding-top
 @keyframes sgin{from{transform:scale(.9)}to{transform:none}}
 /* ichimlik to'lishi: clip-path o'rniga ikki qarama-qarshi siljish (GPU'da, har kadrda qayta chizilmaydi) */
 .gfl.drink .fw{position:absolute;inset:0;overflow:hidden;animation:fwup linear forwards;will-change:transform}
-.gfl.drink .fw .fill{clip-path:none!important;animation:fwin linear forwards!important;will-change:transform}
+/* !important qisqa yozuvda davomiylikni 0 qilib qo'yardi — ichki rasm qarama-qarshi siljimay, «ikkita stakan» bo'lib ko'rinardi */
+.gfl.drink .fw .fill{clip-path:none!important;animation-name:fwin!important;animation-timing-function:linear!important;animation-fill-mode:forwards!important;will-change:transform}
 @keyframes fwup{0%{transform:translateY(100%)}15%{transform:translateY(92%)}100%{transform:none}}
 @keyframes fwin{0%{transform:translateY(-100%)}15%{transform:translateY(-92%)}100%{transform:none}}
 /* animatsiyali emojilar toifalari — pastdagi «suyuq oyna» (Gifts menyusi kabi) */
@@ -2149,3 +2150,15 @@ img.il{transition:opacity .2s}img.il:not(.ld){opacity:0!important}
 /* ❤️ Love fon: qizil, oq «XO» va yuraklar; butilka ostida tinch doira — butilka yaxshi ko'rinsin */
 #tw[data-th=love]{background:radial-gradient(circle at var(--bcx,50%) var(--bcy,54.5%),#b0000fe6 0,#b0000fd0 calc(var(--fwp,200px) * .5),#b0000f00 calc(var(--fwp,200px) * .5 + 18px)),radial-gradient(ellipse 85% 75% at var(--bcx,50%) var(--bcy,54.5%),#0000 55%,#3d00068c 100%),#c8000e url(../img/bg/love.webp?v=2612062) center/cover no-repeat}
 #tw[data-th=love] #wood{display:none}
+/* tezlik: chat va uchayotgan sovg'alar o'zgarsa — butun sahifa qayta hisoblanmaydi */
+#chat{contain:content}
+.gfl{contain:layout style}
+/* rasm ko'rish: pastda «Rasmni saqlash» */
+#imv{flex-direction:column;gap:14px}#imv .imvb{display:flex;gap:10px}#imv .imvb .pill3{min-width:120px;padding:10px 16px;font-size:14px}
+/* shaxsiy xabar: yozish qatori — bitta toza panel (ilova, matn, ovoz alohida fonlarsiz) */
+#dmv #dmx{background:var(--tgBar)!important;border-radius:24px!important;box-shadow:0 1px 4px #0000002e!important;padding:2px 4px!important;align-items:center;gap:0;position:relative}
+#dmv #dmx .dmc{background:none;box-shadow:none;width:42px;height:42px}
+#dmv #dmx .dmc.snd{background:var(--tgAc);width:38px;height:38px;margin:2px}
+#dmv .dmpill{background:none!important;box-shadow:none!important;padding:0 4px;min-height:42px}
+html[data-season]:not([data-season=none]) #dmv #dmx .dmc::after,html[data-season]:not([data-season=none]) #dmv .dmpill::before{display:none}
+html[data-season]:not([data-season=none]) #dmv #dmx::before{content:'';position:absolute;left:14px;right:14px;top:0;aspect-ratio:var(--sga);max-height:40px;transform:translateY(calc(var(--sge) * -100%));background:var(--smenu) center top/100% 100% no-repeat;pointer-events:none;z-index:2}

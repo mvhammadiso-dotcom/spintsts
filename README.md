@@ -414,3 +414,16 @@ Admin/creator menyusi botda: /admin, /creator; o'yinda ☰ → 🛡 panel.
 - **Creator uchun «💬 Chatga o'tish»** (profil oynasining eng pastida): username bo'lsa — Telegram'da to'g'ridan-to'g'ri shaxsiy chat;
   bo'lmasa — bot creator'ga «Shaxsiy chatga o'tish» tugmasini yuboradi (`/api/tgchat`, faqat creator).
 - **❤️ Love fon** (Fonni almashtirish ro'yxatida): qizil fon, oq «XO» va yuraklar; butilka ostida tinch doira — butilka yaxshi ko'rinadi.
+
+## Qotish, sovg'a ovozlari, ichimlik animatsiyasi (2026-12, 9-qism)
+- **Qotish**: o'rindiqlar endi faqat o'zgarganda qayta chiziladi (har raunddan keyin 12 tasini qaytadan qurish to'xtadi);
+  yopiq sovg'a tokchasi o'yin paytida qayta qurilmaydi; chat pastga aylantirish kadrda bir marta; o'lchamlar keshi stol o'zgarganda yangilanadi;
+  holat yozuvi majburiy reflow'siz. 4× sekin protsessorda 5 kishilik o'yin: uzun vazifalar 14 → 3–9, eng uzuni ~340 → ~120–170 ms.
+- **Xato tuzatildi**: pomidor dog'ining SVG yo'li buzuq edi (konsolda xato, dog' chizilmasdi).
+- **Sovg'a ovozlari**: uchib ketayotganda har bir sovg'a uchun bittadan o'z ovozi (yetib borguncha tugaydi), hammasi yetib borgach — bitta to'liq ovoz.
+  Ichimliklar: uchishda «suv to'lishi» (`sfx/fill.mp3`), yetganda — jiring + qultum. O'pish ovozi tuzatildi (oldingi faylda 1,3 s shovqin bor edi).
+  Toifa ovozlari Kenney.nl (CC0) yozuvlaridan: tanga, metall, kishan, mato, poshna, pichoq, sovg'a qutisi, soat, kubok, toj (`sfx/cat_*.mp3`).
+- **Uchayotgan sovg'a** avatarning ~90% o'lchamida uchadi va joyiga yetganda kichrayadi. Ichimlik to'lish animatsiyasi tuzatildi (ichki rasm siljimay qolardi).
+- **Tokcha**: Gifts va MrGifts boshida — Musiqa, Video, O'pish, Pomidor. Bottles'da Musiqa/Video yo'q.
+- **Noir, Zumrad, Safir, Ametist, Bordo** va boshqa fonlarning nur doirasi butilka markaziga moslanadi.
+- **Shaxsiy xabarlar**: yozish qatori bitta toza panel (ilova, matn, ovoz alohida fonlarsiz); rasmni ochganda «⬇ Rasmni saqlash».

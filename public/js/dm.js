@@ -133,8 +133,17 @@ function dmUpsert(m) {
   el.insertAdjacentHTML('beforeend', (!last || dayKey(last.at) !== dayKey(m.at) ? dayHtml(m.at) : '') + bub(m)); dmTails(); dmWire(); if (atB || m.f === me.id) el.scrollTop = el.scrollHeight;
 }
 function jumpTo(id) { const e = $('dmm').querySelector(`[data-id="${id}"]`); if (!e) return; e.scrollIntoView({ block: 'center', behavior: 'smooth' }); e.classList.remove('fl'); void e.offsetWidth; e.classList.add('fl'); }
-function viewImg(src) { const v = $('imv'); v.innerHTML = `<img src="${esc(src)}" alt="">`; v.classList.add('on'); }
-$('imv').onclick = () => $('imv').classList.remove('on');
+function viewImg(src) { const v = $('imv'); v.dataset.src = src; v.innerHTML = `<img src="${esc(src)}" alt=""><div class="imvb"><button class="pill3 gr" data-a="save">⬇ Rasmni saqlash</button><button class="pill3 ol" data-a="x">Yopish</button></div>`; v.classList.add('on'); }
+$('imv').onclick = e => { const a = e.target.closest('[data-a]'); if (a && a.dataset.a === 'save') { e.stopPropagation(); return imgSave($('imv').dataset.src); } if (e.target.tagName === 'IMG') return; $('imv').classList.remove('on'); };
+// rasmni telefonga saqlash: Telegram'ning o'z yuklab olish oynasi (8.0+), bo'lmasa — brauzer orqali
+function imgSave(src) {
+  if (!src) return; const u = new URL(src, location.href), ext = (u.pathname.match(/\.(jpe?g|png|webp|gif)$/i) || [, 'jpg'])[1], name = 'spin_' + Date.now() + '.' + ext;
+  if (u.origin === location.origin && /^\/media\/dm\//.test(u.pathname)) u.searchParams.set('dl', '1');
+  const W = window.Telegram && Telegram.WebApp;
+  try { if (W && W.downloadFile && W.isVersionAtLeast && W.isVersionAtLeast('8.0')) { W.downloadFile({ url: u.href, file_name: name }, ok => { if (ok) toast('⬇ Rasm saqlanmoqda'); }); return; } } catch {}
+  fetch(u.href).then(r => { if (!r.ok) throw 0; return r.blob(); }).then(b => { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = name; document.body.appendChild(a); a.click();
+    setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 2000); toast('⬇ Rasm saqlandi'); }).catch(() => toast("Rasmni saqlab bo'lmadi"));
+}
 // xabar ustiga bosish: reaksiya, javob, tahrirlash, nusxa
 function msgAct(id) {
   const m = dmMsgs.find(x => x.id === id); if (!m) return; const mine = m.f === me.id;

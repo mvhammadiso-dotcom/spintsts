@@ -153,9 +153,9 @@ function dmUpload(req, res, json) {
     prune(); json(res, { ok: true, url: '/media/dm/' + file });
   });
 }
-function rangeSend(req, res, f, type) {
+function rangeSend(req, res, f, type, extra) {
   let st; try { st = fs.statSync(f); } catch { res.writeHead(404); return res.end(); }
-  const m = /bytes=(\d*)-(\d*)/.exec(req.headers.range || ''), head = { 'Content-Type': type, 'Accept-Ranges': 'bytes', 'Cache-Control': 'public, max-age=86400' };
+  const m = /bytes=(\d*)-(\d*)/.exec(req.headers.range || ''), head = Object.assign({ 'Content-Type': type, 'Accept-Ranges': 'bytes', 'Cache-Control': 'public, max-age=86400' }, extra || {});
   if (m) {
     let s = m[1] ? +m[1] : st.size - (+m[2] || 0), e = m[1] && m[2] ? Math.min(+m[2], st.size - 1) : st.size - 1;
     if (!(s >= 0 && s <= e)) { res.writeHead(416, { 'Content-Range': `bytes */${st.size}` }); return res.end(); }
@@ -165,7 +165,9 @@ function rangeSend(req, res, f, type) {
 }
 function dmServe(req, res, name) {
   if (!/^dm_[0-9a-f]{16}\.(jpg|png|webp|webm|ogg|m4a|mp3|aac)$/.test(name)) { res.writeHead(404); return res.end(); }
-  rangeSend(req, res, path.join(MDIR, name), DMT[path.extname(name)]);
+  // ?dl=1 — «Rasmni saqlash»: Telegram'ning yuklab olish oynasi uchun fayl sifatida beriladi
+  const dl = /[?&]dl=1\b/.test(req.url || '') ? { 'Content-Disposition': `attachment; filename="spin_${name.slice(3)}"`, 'Access-Control-Allow-Origin': '*' } : null;
+  rangeSend(req, res, path.join(MDIR, name), DMT[path.extname(name)], dl);
 }
 // video muqovasi (Telegram'dagi kichik rasm) — bir marta yuklab olinadi
 const thPend = new Map();
